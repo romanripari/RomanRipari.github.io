@@ -16,7 +16,8 @@ button:disabled{opacity:.4;cursor:default}
 #stage{position:absolute;left:0;top:0;width:1400px;height:900px;transform-origin:0 0}
 .card{flex-shrink:0;width:66px;height:102px;border-radius:5px;background-repeat:no-repeat;background-size:900% 500%;box-shadow:0 2px 5px #0009;display:inline-block;vertical-align:top}
 .card.mini{width:44px;height:68px;border-radius:4px}
-.card.mini.stack{margin-top:-40px}
+.card.mini.stack{margin-top:-30px}
+.zstar{font-size:11px;color:#c4c8d2;text-align:center;margin-bottom:2px}
 .tip{position:fixed;transform:translate(-50%,-100%);background:#111;color:#fff;padding:4px 8px;border-radius:6px;font-size:13px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;z-index:10}
 .tip.on{opacity:1}
 .card.bad{outline:3px solid #ff1a1a;outline-offset:1px;box-shadow:0 0 10px 3px #ff1a1a}
@@ -312,9 +313,11 @@ function botChoose(i){
   const W={L:wL,R:wR,C:cen.length?wC:-1};
   const H={L:S.rev.lat[lIdx].hier,R:S.rev.lat[rIdx].hier,C:S.rev.cen?S.rev.cen.hier:'YCM'};
   // Tipos: lo más fuerte donde conviene ganar, lo más débil donde conviene perder
+  // A veces el bot especula: no va con todo, así no siempre hay empates
+  const spec=Math.random()<0.3;
   let best=null,bs=-1e9;
   for(const pm of PERMS){
-    const sc=W.L*(3-H.L.indexOf(pm[0]))+W.R*(3-H.R.indexOf(pm[1]))+W.C*(3-H.C.indexOf(pm[2]))+Math.random()*0.5;
+    const sc=W.L*(3-H.L.indexOf(pm[0]))+W.R*(3-H.R.indexOf(pm[1]))+W.C*(3-H.C.indexOf(pm[2]))+Math.random()*(spec?6:0.5);
     if(sc>bs){bs=sc;best=pm;}
   }
   const type={L:best[0],R:best[1],C:best[2]};
@@ -323,7 +326,7 @@ function botChoose(i){
   const h2=[...p.hand].sort((a,b)=>b-a);
   const bid={};
   for(const f of order){
-    const v=W[f]>0?h2.shift():h2.pop();
+    const v=W[f]>0?(spec?h2.splice(Math.floor(Math.random()*Math.min(2,h2.length)),1)[0]:h2.shift()):h2.pop();
     bid[f]={t:type[f],v};
   }
   return bid;
@@ -540,6 +543,7 @@ function render(){
       const cs=p.zone.filter(c=>c.color===col);
       if(!cs.length) return;
       const colEl=el('div','zcol');
+      colEl.appendChild(el('div','zstar',`★ ${cs.reduce((s,c)=>s+c.stars,0)}`));
       cs.forEach((c,k)=>{
         colEl.appendChild(cardEl(c,false,'mini'+(k>0?' stack':'')+(badSet.has(c)?' bad':'')));
       });

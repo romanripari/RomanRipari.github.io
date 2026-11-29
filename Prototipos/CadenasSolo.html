@@ -66,14 +66,12 @@ const NB=i=>{const r=Math.floor(i/COLS),c=i%COLS,o=[];if(r>0)o.push(i-COLS);if(r
 const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
 let S=null, ROUND=0, TOTAL=0, TOTB=0, RIV=0;
 
-// 16 cartas: 4 pares (fila 1-4 con columna 5-8). 12 cartas: una coordenada por celda, sale de a una.
+// Una coordenada por celda (16 o 12 según el modo), sale de a una, en orden aleatorio.
 function makePairs(){
-  if(ROWS===3){ S.seq=shuffle(Array.from({length:12},(_,i)=>i)); S.pairIdx=0; return; }
-  const lo=shuffle([1,2,3,4]), hi=shuffle([5,6,7,8]);
-  S.pairs=lo.map((r,i)=>[r,hi[i]]); S.pairIdx=0;
+  S.seq=shuffle(Array.from({length:NCELL},(_,i)=>i)); S.pairIdx=0;
 }
-const coordCount=()=>ROWS===3?12:4;
-const coordIdx=()=>ROWS===3?S.seq[S.pairIdx]:(()=>{const [r,c]=S.pairs[S.pairIdx]; return (r-1)*4+(c-5)})();
+const coordCount=()=>NCELL;
+const coordIdx=()=>S.seq[S.pairIdx];
 // mueve toda la pila de x a y (la de arriba queda arriba); lo que ya estaba en y queda debajo
 function moveTop(x,y){
   const pile=[...S.under[x],S.board[x]];
@@ -249,11 +247,11 @@ function render(){
     b.appendChild(d);
   }
   const pr=document.getElementById('pairs'); pr.innerHTML='';
-  if(ROWS===3){
+  {
     const ci2=coordIdx(), s=document.createElement('span'); s.className='pill';
     s.style.background='#ff5f1f'; s.textContent=`${'ABCD'[ci2%COLS]}${Math.floor(ci2/COLS)+1}`; pr.appendChild(s);
     const q=document.createElement('span'); q.textContent=` quedan ${S.seq.length-S.pairIdx-1} en el mazo`; q.style.fontSize='13px'; pr.appendChild(q);
-  } else S.pairs.forEach(([r,c],i)=>{const s=document.createElement('span');s.className='pill';s.style.background=COL[1];s.style.opacity=i===S.pairIdx?'1':'0.5';if(i===S.pairIdx)s.style.boxShadow='0 0 0 3px #ff5f1f';s.textContent=`${r}-${c} (${'ABCD'[c-5]}${r})`;pr.appendChild(s)});
+  }
   const sh=document.getElementById('shown'); sh.innerHTML='';
   S.shown.forEach((c,i)=>{const d=document.createElement('div');d.className='card nat'+(S.pending?' ok':'');d.style.background=COL[c.c];d.innerHTML=`<div class="num">${c.v}</div>${FILE[c.v]?`<img src="Cartas/${FILE[c.v]}" alt="${NAMES[c.v]}">`:''}<div class="nm">${NAMES[c.v]}</div>`;d.onclick=()=>placeNat(i);sh.appendChild(d)});
   const pz=document.getElementById('presas'); pz.innerHTML=''; S.presas.forEach(c=>{const s=document.createElement('span');s.className='pill';s.style.background=COL[c.c];s.textContent=`${c.v} ${NAMES[c.v]}`;pz.appendChild(s)});

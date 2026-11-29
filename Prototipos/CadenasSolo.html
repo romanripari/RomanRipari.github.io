@@ -91,7 +91,7 @@ function newRound(){
   // coordenadas: color 1 (una carta por número, fuera de este mazo); naturaleza: 40 cartas de colores 2 y 3
   const nat=[];
   for(let v=1;v<=8;v++)for(let j=0;j<5;j++)nat.push({v,c:j<3?2:3});
-  S={board:shuffle(own),under:Array.from({length:NCELL},()=>[]),presas:[],rival:[],nat:shuffle(nat),shown:[],pairs:[],pairIdx:0,
+  S={board:shuffle(own),under:Array.from({length:NCELL},()=>[]),presas:[],rival:[],eatenSum:0,nat:shuffle(nat),shown:[],pairs:[],pairIdx:0,
      sel:null,chain:null,pending:false,placed:false,pushMode:false,boost:0,over:false,done:false};
   makePairs();
   S.shown=[S.nat.pop(),S.nat.pop()];
@@ -139,6 +139,7 @@ function act(m){
     // si se come una ajena, las propias que estaban debajo también se comen (van a Presas)
     const beneathOwn = target.c!==0 ? S.under[m.y].filter(c=>c.c===0) : [];
     if(target.c!==0) S.under[m.y]=S.under[m.y].filter(c=>c.c!==0);
+    S.eatenSum=(S.eatenSum||0)+target.v+beneathOwn.reduce((a,c)=>a+c.v,0);   // todo lo comido, propio o ajeno
     moveTop(m.x,m.y);
     if(S.boost){ const hi=S.presas.findIndex(c=>c.v===2); if(hi>=0) S.presas.splice(hi,1); S.boost=0; }
     if(target.c===0){
@@ -186,10 +187,10 @@ function endTurn(){
 }
 
 function ownVisible(){return S.board.filter(c=>c&&c.c===0).length}
-function roundScore(){return 2*S.presas.length}
+// puntos del jugador: suma de todo lo comido (propio o ajeno) menos 3 por cada carta visible en el tablero
+function roundScore(){return S.eatenSum - 3*S.board.filter(Boolean).length}
 function rivalScore(){return S.rival.reduce((a,c)=>a+c.v,0)}
 // modo B: suma de los valores de las cartas ajenas dentro de Presas
-function scoreB(){return S.presas.filter(c=>c.c!==0).reduce((a,c)=>a+c.v,0)}
 // ¿queda alguna jugada: comer, poder de hormiga/halcón, o empujar con escarabajo? (cuenta el hongo si lo tenés en Presas)
 function canMoveNow(){
   const any=()=>{
@@ -204,8 +205,8 @@ function canMoveNow(){
 function check(){
   if(S.over) return;
   if(ownVisible()<=1 || !canMoveNow()){
-    S.over=true; S.done=true; S.score=roundScore(); TOTAL+=S.score; TOTB+=scoreB(); RIV+=rivalScore();
-    msg(`Fin de la ronda ${ROUND}. Modo A: ${S.score}. Modo B: ${scoreB()}. Contrincante: ${rivalScore()}.`);
+    S.over=true; S.done=true; S.score=roundScore(); TOTAL+=S.score; RIV+=rivalScore();
+    msg(`Fin de la ronda ${ROUND}. Puntaje: ${S.score}. Contrincante: ${rivalScore()}.`);
   }
 }
 
@@ -229,7 +230,7 @@ function clickCell(i){
 
 function render(){
   document.getElementById('rnd').textContent=ROUND;
-  document.getElementById('tot').textContent=`Total A: ${TOTAL} · Total B: ${TOTB} · Contrincante: ${RIV}`;
+  document.getElementById('tot').textContent=`Total: ${TOTAL} · Contrincante: ${RIV}`;
   const b=document.getElementById('board'); b.innerHTML=''; b.style.gridTemplateRows=`repeat(${ROWS}, 124px)`;
   const ci=coordIdx(), tg=S.sel!==null?targetsOf(S.sel).map(m=>m.y):(S.pushMode&&S.sel!==null?pushTargets(S.sel).map(m=>m.y):[]);
   for(let i=0;i<NCELL;i++){
@@ -253,7 +254,7 @@ function render(){
   const sh=document.getElementById('shown'); sh.innerHTML='';
   S.shown.forEach((c,i)=>{const d=document.createElement('div');d.className='card nat'+(S.pending?' ok':'');d.style.background=COL[c.c];d.innerHTML=`<div class="num">${c.v}</div>${FILE[c.v]?`<img src="Cartas/${FILE[c.v]}" alt="${NAMES[c.v]}">`:''}<div class="nm">${NAMES[c.v]}</div>`;d.onclick=()=>placeNat(i);sh.appendChild(d)});
   const pz=document.getElementById('presas'); pz.innerHTML=''; S.presas.forEach(c=>{const s=document.createElement('span');s.className='pill';s.style.background=COL[c.c];s.textContent=`${c.v} ${NAMES[c.v]}`;pz.appendChild(s)});
-  document.getElementById('score').innerHTML=`Modo A (2 × cartas en Presas, incluidas propias): <b>${roundScore()}</b><br>Modo B (suma de ajenas en Presas): <b>${scoreB()}</b><br>Puntos Contrincante: <b>${rivalScore()}</b>`;
+  document.getElementById('score').innerHTML=`Comidas: <b>${S.eatenSum}</b> − 3 × visibles <b>${S.board.filter(Boolean).length}</b> = <b>${roundScore()}</b><br>Contrincante (no elegidas): <b>${rivalScore()}</b>`;
   const rv=document.getElementById('rival'); rv.innerHTML=''; S.rival.forEach(c=>{const s=document.createElement('span');s.className='pill';s.style.background=COL[c.c];s.textContent=`${c.v} ${NAMES[c.v]}`;rv.appendChild(s)});
   document.getElementById('btnHongo').disabled=!((S.presas.some(c=>c.v===2)||S.boost)&&!S.over&&S.chain===null);
   document.getElementById('btnHongo').textContent=S.boost?'No usar hongo':'Gastar hongo';
@@ -278,8 +279,8 @@ document.getElementById('mode').onchange=e=>{
 // cortar la ronda cuando veas que no sale nada útil
 document.getElementById('btnEnd').onclick=()=>{
   if(S.over||S.pending) return;
-  S.over=true; S.done=true; S.score=roundScore(); TOTAL+=S.score; TOTB+=scoreB(); RIV+=rivalScore();
-  msg(`Ronda ${ROUND} terminada a mano. Modo A: ${S.score}. Modo B: ${scoreB()}. Contrincante: ${rivalScore()}.`); render();
+  S.over=true; S.done=true; S.score=roundScore(); TOTAL+=S.score; RIV+=rivalScore();
+  msg(`Ronda ${ROUND} terminada a mano. Puntaje: ${S.score}. Contrincante: ${rivalScore()}.`); render();
 };
 // al terminar la ronda 3, se suma el último puntaje
 const origRender=render;

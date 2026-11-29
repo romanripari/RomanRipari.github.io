@@ -7,7 +7,7 @@
 <style>
   :root { --bg:#f4f1ea; --ink:#2a2a2a; --muted:#7a766d; --line:#d6d0c4; --accent:#3b6e8f; --mine:#d9644a; --green:#2e9e48; --magenta:#d600d6; --orange:#f08c00; --red:#c0392b;
     /* Colores de los jugadores: vos, bot 1, bot 2, bot 3 */
-    --c-vos:#c97866; --c-azul:#7e9caf; --c-verde:#8cb38c; --c-lila:#c4aadf; }
+    --c-vos:#75c1c5; --c-azul:#e57d65; --c-verde:#74a57c; --c-lila:#c06ba8; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); display:flex; justify-content:center; padding:20px 12px; }
   .wrap { width:100%; max-width:1040px; }
@@ -147,10 +147,6 @@
 
   <div class="controls">
     <label>Bots
-      <select id="cards">
-        <option value="16" selected>16 cartas (4x4)</option>
-        <option value="12">12 cartas (4x3)</option>
-      </select>
       <select id="bots">
         <option value="1">1 bot (2 jugadores)</option>
         <option value="2">2 bots (3 jugadores)</option>
@@ -201,7 +197,7 @@
     <details>
       <summary>Preparación</summary>
       <ul>
-        <li>Cada jugador tiene un cuadrado de 4 columnas (a-d) y 4 filas (16 cartas), o 3 filas (12 cartas) en el modo de 12. Sus cartas son de su color; en el modo de 16 van numeradas del 1 al 8 dos veces, y en el de 12 los números 1, 2, 3 y 8 aparecen una vez y el 4, 5, 6 y 7 dos veces.</li>
+        <li>Cada jugador tiene un cuadrado de 4 columnas (a-d) y 3 filas (12 cartas). Sus cartas son de su color. Los números 1, 2, 3 y 8 aparecen una vez y el 4, 5, 6 y 7 dos veces.</li>
         <li>La casilla a1 (arriba a la izquierda antes de girar el cuadrado) va marcada levemente.</li>
         <li>Los cuadrados se ubican en cruz: vos abajo, y los demás a tu izquierda, arriba y a tu derecha. Con 3 jugadores, los otros dos cuadrados quedan arriba a la izquierda y a la derecha, formando un triángulo.</li>
         <li>Debajo de cada cuadrado hay una tira: tus Presas.</li>
@@ -211,12 +207,12 @@
       <summary>Cómo se come</summary>
       <ul>
         <li>Para comer, elegís una carta visible de tu cuadrado (en magenta), sea tuya o ajena, y la movés UN espacio ortogonal sobre una carta más chica (en naranja). Solo se puede comer dentro de tu propio cuadrado.</li>
-        <li>Una carta puede comer a una carta más chica, pero como máximo 4 números menos que ella. Por ejemplo, el 16 come del 12 al 15.</li>
+        <li>Cada carta come solo a hasta dos números inmediatamente más bajos. Por ejemplo, el 5 come al 3 y al 4.</li>
         <li><b>Modo animales:</b> cada número es un organismo (1 Pasto, 2 Hongo, 3 Hormiga, 4 Escarabajo, 5 Araña, 6 Lagartija, 7 Benteveo, 8 Halcón), con 2 cartas de cada uno. Cada carta come solo a los números que indica su renglón "Come a", y no se usa la regla de distancia.</li>
         <li><b>Hongo en tus Presas:</b> al hacer una comida, podés gastarlo (botón "Gastar hongo") para ampliar en 1 el rango de comida de ese movimiento. La carta sale del juego y deja de contar en tus Presas. No es una acción: es solo la ampliación.</li>
         <li><b>Poder de la hormiga:</b> mientras una hormiga esté visible en un cuadrado, se desliza con su pila en línea ortogonal por espacios vacíos, hasta el próximo tope (otra carta o el borde). Reemplaza comer en tu turno: no comés ese turno. Arrastra todo lo que tenga debajo.</li>
         <li><b>Bots:</b> usan los poderes cuando les da más comidas.</li>
-        <li><b>Poder del escarabajo:</b> usa un escarabajo de tus Presas (botón "Usar escarabajo"). Empuja una pila de tu Terreno, sea de quien sea, a un hueco contiguo en línea recta (1, 2 o 3 espacios). No se puede empujar, saltar ni poner encima de otra carta. Reemplaza comer en tu turno.</li>
+        <li><b>Poder del escarabajo:</b> usa un escarabajo de tus Presas (botón "Usar escarabajo"). Empuja una pila de tu Terreno, sea de quien sea, hasta el tope: en línea recta, hasta el último hueco libre antes de otra carta o del borde. No se puede empujar, saltar ni poner encima de otra carta. Reemplaza comer en tu turno.</li>
         <li>Si hay alguna comida legal, tenés que comer (podés usar antes un poder de hormiga, halcón o escarabajo). Si no tenés ninguna comida, podés usar un poder, o salir de la ronda si no podés hacer nada.</li>
         <li>La pila que come se mueve ENTERA a la casilla comida, y su casilla de origen queda vacía.</li>
         <li><b>Si comés una carta propia visible:</b> toda su pila (con lo que tenga debajo) pasa al vecino de ese lado de tu cuadrado, en la MISMA posición (fila y columna). Al final del turno. No te resta puntos.</li>
@@ -258,7 +254,7 @@
   const PLAYER_NAMES = ['Lucía','Ana','Patri','Sofía','Carla','Laura','Julián','Bruno','Lucho','Nahuel','Augusto','Ale','Joaco','Gonza','Quimey','Facu','Pepo','Fer','Lito','Caco','Alf','Leo'];
   const LETTERS = ['a', 'b', 'c', 'd'];
   const COLS = 4;
-  let ROWS = 4;            // 4x4 (16 cartas) o 4x3 (12 cartas, según el modo)
+  let ROWS = 3;            // siempre 4x3 (12 cartas)
   const BOT_STEP = 333;   // 1/3 de segundo
   // false: mover solo si no hay comidas. true: mover también con comidas disponibles.
   const MOVE_ALWAYS = false;
@@ -320,7 +316,7 @@
   function newGame() {
     GEN++;
     N = +document.getElementById('bots').value + 1;
-    ROWS = document.getElementById('cards').value === '12' ? 3 : 4;
+    ROWS = 3;   // siempre 12 cartas
     ANIMAL = true;   // siempre modo animales
     document.body.classList.toggle('animal', ANIMAL);
     NAMES = ['Vos', ...shuffle(PLAYER_NAMES.slice()).slice(0, N - 1)];
@@ -863,21 +859,24 @@
   }
 
   // Escarabajo (modo animales): gasta un escarabajo de tus Presas para empujar una pila de tu Terreno
-  // a un hueco contiguo en línea recta (1, 2 o 3 espacios). Sin saltar ni empujar otras cartas. No ocupa turno.
+  // hasta el tope: en línea recta, hasta el último hueco libre antes de otra carta o del borde. Sin saltar ni empujar otras cartas. No ocupa turno.
   let PUSH = 0;
   // Hormiga (modo del humano): elegís la hormiga y después el espacio vacío a donde moverla
   let ANT = 0;
   let ANTSEL = null;
+  // Empuje hasta el tope: en cada dirección, la pila llega al último hueco libre antes de otra carta o del borde.
   function pushTargets(p, x) {
     const r0 = Math.floor(x / COLS), c0 = x % COLS, out = [];
     [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
-      for (let k = 1; k <= 3; k++) {
+      let last = null;
+      for (let k = 1; ; k++) {
         const r = r0 + dr * k, c = c0 + dc * k;
         if (r < 0 || r >= ROWS || c < 0 || c >= COLS) break;
         const y = r * COLS + c;
         if (S.quads[p][y].length !== 0) break;   // hay otra carta: no se empuja, no se pone encima ni se salta
-        out.push({ y });
+        last = y;
       }
+      if (last !== null) out.push({ y: last });
     });
     return out;
   }

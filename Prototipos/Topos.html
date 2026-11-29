@@ -59,7 +59,7 @@
   .under span { display:block; }
   .cell .mark { position:absolute; right:3px; top:1px; font-size:0.95rem; font-weight:700; text-shadow:0 0 3px rgba(0,0,0,.7); }
   .cell.can { box-shadow: inset 0 0 0 3px var(--magenta); background-image: linear-gradient(rgba(214,0,214,.22), rgba(214,0,214,.22)); }
-  /* Cartas que pueden reclutar: se resalta solo el número, y flechitas hacia donde reclutarían */
+  /* Agentes que pueden reclutar: se resalta solo el número, y flechitas hacia donde reclutarían */
   .numHL { background:var(--magenta); color:#fff; border-radius:4px; padding:0 3px; box-shadow:0 0 0 2px #fff; }
   /* Hormiga y escarabajo: se rodea el dibujo con magenta */
   .iconHL { box-shadow:0 0 0 3px var(--magenta); border-radius:6px; }
@@ -68,14 +68,14 @@
   .cell.selected { box-shadow: inset 0 0 0 3px #111, 0 0 0 3px #111; z-index:2; }
   .coord { position:absolute; font-size:0.7rem; color:#555; line-height:1; pointer-events:none; white-space:nowrap; font-weight:600; }
 
-  /* Modo animales: cada carta es un organismo con 4 renglones (número, ícono, nombre, datos).
-     Las cartas tienen proporción 5:7 y el texto escala con cqmin (el lado menor de la carta). */
+  /* Modo animales: cada agente es un organismo con 4 renglones (número, ícono, nombre, datos).
+     Los agentes tienen proporción 5:7 y el texto escala con cqmin (el lado menor de el agente). */
   body.animal .wrap { max-width:1240px; }
   body.animal #table { grid-template-columns:minmax(260px,1fr) 240px minmax(260px,1fr); }
   body.animal .layout { grid-template-columns:1fr 230px; }
-  /* La carta del modo animales mide todo en cqw respecto de su propio ancho (container en .cell).
-     .aIn es la capa que se contrarrota para que el texto quede derecho; sus tamaños son proporcionales a la carta. */
-  /* Fondo de la carta = color del dueño. El cuadro cremoso del centro lleva el ícono y el nombre. */
+  /* El agente del modo animales mide todo en cqw respecto de su propio ancho (container en .cell).
+     .aIn es la capa que se contrarrota para que el texto quede derecho; sus tamaños son proporcionales a el agente. */
+  /* Fondo de el agente = color del dueño. El cuadro cremoso del centro lleva el ícono y el nombre. */
   .cell.animal { container-type:inline-size; color:#fff; }
   .aIn { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:4cqw; text-align:center; }
   .aNum { font-size:26cqw; font-weight:800; line-height:1; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.6); }
@@ -98,13 +98,14 @@
   .pw.ready { box-shadow:0 0 0 3px var(--magenta); }
   .pw:disabled { opacity:.4; cursor:default; }
 
-  /* Zona de cartas reclutados: tira horizontal debajo del tablero */
+  /* Zona de agentes reclutados: tira horizontal debajo del tablero */
   .zone { display:flex; align-items:center; gap:3px; margin-top:8px; padding:4px 6px; border:1px dashed var(--line); border-radius:6px; min-height:30px; overflow-x:auto; }
   .ztag { font-size:0.72rem; color:var(--muted); flex:0 0 auto; margin-right:4px; }
   .zoneRow { display:flex; align-items:center; gap:6px; margin-top:8px; }
   .sideLbl { align-self:center; font-size:0.85rem; font-weight:700; color:var(--ink); white-space:nowrap; }
   .zchip { min-width:24px; height:22px; padding:0 4px; border-radius:4px; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:0.72rem; flex:0 0 auto; font-variant-numeric:tabular-nums; }
   .zown { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #555; }
+  .zchip.used { transform: rotate(90deg); }
   .zfor { box-shadow: 0 0 0 2px #222; }
 
   .centerBox { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px; padding:8px; min-height:90px; }
@@ -166,10 +167,10 @@
       <div class="box powers">
         <h2>Poderes (modo agentes)</h2>
         <ul class="powerList">
-          <li><b>Técnico (2), poder Pinchar:</b> en tus Presas, al hacer una reclutamiento podés gastarlo para ampliar en 1 el rango de reclutamiento de ese movimiento. Sale del juego y deja de contar en tus Presas.</li>
-          <li><b>Sombra (3), poder Caminar:</b> mientras esté visible, se desliza con su pila en línea ortogonal por espacios vacíos, hasta el próximo tope (otra carta o el borde). Reemplaza reclutar en tu turno.</li>
-          <li><b>007 (8), poder Cruzar la frontera:</b> mientras esté visible, salta una o más cartas o pilas en línea ortogonal y cae en el primer espacio vacío. Reemplaza reclutar en tu turno.</li>
-          <li><b>Chantajista (4), poder Carpetear:</b> en tus Presas, gastalo para empujar una pila de tu Terreno hasta 3 huecos en línea recta. No puede saltar ni empujar otras cartas. Reemplaza reclutar en tu turno.</li>
+          <li><b>Técnico (2), poder Pinchar:</b> en tus reclutados, al hacer un reclutamiento podés gastarlo para ampliar en 1 el rango de reclutamiento de ese movimiento. Se gasta una sola vez: queda girada y sigue contando para los números distintos.</li>
+          <li><b>Sombra (3), poder Caminar:</b> mientras esté visible, se desliza con su célula en línea ortogonal por espacios vacíos, hasta el próximo tope (otra agente o el borde). Reemplaza reclutar en tu turno.</li>
+          <li><b>007 (8), poder Cruzar la frontera:</b> mientras esté visible, salta una o más agentes o células en línea ortogonal y cae en el primer espacio vacío. Reemplaza reclutar en tu turno.</li>
+          <li><b>Chantajista (4), poder Carpetear:</b> en tus reclutados, gastalo para empujar una célula de tu Terreno hasta el tope, en línea recta. No puede saltar ni empujar otras agentes. Reemplaza reclutar en tu turno.</li>
         </ul>
       </div>
       <div class="box">
@@ -190,36 +191,36 @@
       <summary>Objetivo</summary>
       <p>Al final de la ronda cada jugador suma dos cosas. Gana el que MÁS puntos tiene.</p>
       <ul>
-        <li><b>Espacios vacíos:</b> 1 punto por cada espacio del propio Terreno que quedó sin carta.</li>
-        <li><b>Números distintos:</b> 1 punto por cada número distinto entre las cartas reclutados, incluidas las propias que quedaron abajo de una carta ajena.</li>
+        <li><b>Espacios vacíos:</b> 1 punto por cada espacio del propio Terreno que quedó sin agente.</li>
+        <li><b>Números distintos:</b> 1 punto por cada número distinto entre los agentes reclutados, incluidas las propias que quedaron abajo de un agente ajena.</li>
       </ul>
     </details>
     <details>
       <summary>Preparación</summary>
       <ul>
-        <li>Cada jugador tiene un cuadrado de 4 columnas (a-d) y 3 filas (12 cartas). Sus cartas son de su color. Los números 1, 2, 3 y 8 aparecen una vez y el 4, 5, 6 y 7 dos veces.</li>
+        <li>Cada jugador tiene un cuadrado de 4 columnas (a-d) y 3 filas (12 agentes). Sus agentes son de su color. Los números 1, 2, 3 y 8 aparecen una vez y el 4, 5, 6 y 7 dos veces.</li>
         <li>La casilla a1 (arriba a la izquierda antes de girar el cuadrado) va marcada levemente.</li>
         <li>Los cuadrados se ubican en cruz: vos abajo, y los demás a tu izquierda, arriba y a tu derecha. Con 3 jugadores, los otros dos cuadrados quedan arriba a la izquierda y a la derecha, formando un triángulo.</li>
-        <li>Debajo de cada cuadrado hay una tira: tus Presas.</li>
+        <li>Debajo de cada cuadrado hay una tira: tus reclutados.</li>
       </ul>
     </details>
     <details>
       <summary>Cómo se recluta</summary>
       <ul>
-        <li>Para reclutar, elegís una carta visible de tu cuadrado (en magenta), sea tuya o ajena, y la movés UN espacio ortogonal sobre una carta más chica (en naranja). Solo se puede reclutar dentro de tu propio cuadrado.</li>
-        <li>Cada carta recluta solo a hasta dos números inmediatamente más bajos. Por ejemplo, el 5 recluta al 3 y al 4.</li>
-        <li><b>Modo agentes:</b> cada número es un agente (1 Informante, 2 Técnico, 3 Sombra, 4 Chantajista, 5 Espía, 6 Topo, 7 Agente encubierto, 8 007), con 2 cartas de cada uno. Cada carta recluta solo a los números que indica su renglón "Recluta a", y no se usa la regla de distancia.</li>
-        <li><b>Técnico en tus Presas (poder Pinchar):</b> al reclutar, podés gastarlo (botón "Pinchar") para ampliar en 1 el rango de reclutamiento de ese movimiento. La carta sale del juego y deja de contar en tus Presas. No es una acción: es solo la ampliación.</li>
-        <li><b>Poder Caminar (ex hormiga):</b> mientras una Sombra esté visible en un cuadrado, se desliza con su pila en línea ortogonal por espacios vacíos, hasta el próximo tope (otra carta o el borde). Reemplaza reclutar en tu turno: no comés ese turno. Arrastra todo lo que tenga debajo.</li>
+        <li>Para reclutar, elegís un agente visible de tu cuadrado (en magenta), sea tuya o ajena, y la movés UN espacio ortogonal sobre un agente más chica (en naranja). Solo se puede reclutar dentro de tu propio cuadrado.</li>
+        <li>Cada agente recluta solo a hasta dos números inmediatamente más bajos. Por ejemplo, el 5 recluta al 3 y al 4.</li>
+        <li><b>Modo agentes:</b> cada número es un agente (1 Informante, 2 Técnico, 3 Sombra, 4 Chantajista, 5 Espía, 6 Topo, 7 Agente encubierto, 8 007), con 2 agentes de cada uno. Cada agente recluta solo a los números que indica su renglón "Recluta a", y no se usa la regla de distancia.</li>
+        <li><b>Técnico en tus reclutados (poder Pinchar):</b> al reclutar, podés gastarlo (botón "Pinchar") para ampliar en 1 el rango de reclutamiento de ese movimiento. El agente se gasta una sola vez: queda girada y sigue contando para los números distintos. No es una acción: es solo la ampliación.</li>
+        <li><b>Poder Caminar (ex hormiga):</b> mientras una Sombra esté visible en un cuadrado, se desliza con su célula en línea ortogonal por espacios vacíos, hasta el próximo tope (otra agente o el borde). Reemplaza reclutar en tu turno: no comés ese turno. Arrastra todo lo que tenga debajo.</li>
         <li><b>Bots:</b> usan los poderes cuando les da más reclutados.</li>
-        <li><b>Poder Carpetear (ex escarabajo):</b> usa un Chantajista de tus Presas (botón "Carpetear"). Empuja una pila de tu Terreno, sea de quien sea, hasta el tope: en línea recta, hasta el último hueco libre antes de otra carta o del borde. No se puede empujar, saltar ni poner encima de otra carta. Reemplaza reclutar en tu turno.</li>
+        <li><b>Poder Carpetear (ex escarabajo):</b> usa un Chantajista de tus reclutados (botón "Carpetear"). Empuja una célula de tu Terreno, sea de quien sea, hasta el tope: en línea recta, hasta el último hueco libre antes de otra agente o del borde. No se puede empujar, saltar ni poner encima de otra agente. Reemplaza reclutar en tu turno.</li>
         <li>Si hay alguna reclutamiento legal, tenés que reclutar (podés usar antes un poder de Sombra, 007 o Chantajista). Si no tenés ninguna reclutamiento, podés usar un poder, o salir de la ronda si no podés hacer nada.</li>
-        <li>La pila que recluta se mueve ENTERA a la casilla reclutamiento, y su casilla de origen queda vacía.</li>
-        <li><b>Si comés una carta propia visible:</b> toda su pila (con lo que tenga debajo) pasa al vecino de ese lado de tu cuadrado, en la MISMA posición (fila y columna). Al final del turno. No te resta puntos.</li>
-        <li><b>Si comés una carta ajena visible:</b> toda su pila va a tus Presas (la tira debajo de tu cuadrado). Ahí te resta 1 por cada carta de la pila.</li>
-        <li><b>Encadenar:</b> si después de reclutar, la misma carta puede volver a reclutar, sigue reclutando en el mismo turno.</li>
-        <li>Una pila propia cuya carta visible tiene número PAR pasa al vecino de la derecha; si es IMPAR, al de la izquierda. Se pone en la misma casilla, con todo lo que tenga abajo, y tapa lo que hubiera.</li>
-        <li>Las cartas tapadas se ven como números en la esquina inferior izquierda de la carta, separados por comas.</li>
+        <li>La célula que recluta se mueve ENTERA a la casilla reclutamiento, y su casilla de origen queda vacía.</li>
+        <li><b>Si comés un agente propia visible:</b> toda su célula (con lo que tenga debajo) pasa al vecino de ese lado de tu cuadrado, en la MISMA posición (fila y columna). Al final del turno. No te resta puntos.</li>
+        <li><b>Si comés un agente ajena visible:</b> toda su célula va a tus reclutados (la tira debajo de tu cuadrado). Ahí te resta 1 por cada agente de la célula.</li>
+        <li><b>Encadenar:</b> si después de reclutar, la misma agente puede volver a reclutar, sigue reclutando en el mismo turno.</li>
+        <li>Una célula propia cuya agente visible tiene número PAR pasa al vecino de la derecha; si es IMPAR, al de la izquierda. Se pone en la misma casilla, con todo lo que tenga abajo, y tapa lo que hubiera.</li>
+        <li>Los agentes tapadas se ven como números en la esquina inferior izquierda de el agente, separados por comas.</li>
       </ul>
     </details>
     <details>
@@ -231,16 +232,16 @@
     <details>
       <summary>Salir de la ronda</summary>
       <ul>
-        <li>Si no tenés reclutados ni movimientos válidos, salís de la ronda. Ya no jugás ni recibís cartas (las que te llegarían se van del juego). Tu Terreno y tus Presas quedan como están y cuentan para el puntaje.</li>
+        <li>Si no tenés reclutados ni movimientos válidos, salís de la ronda. Ya no jugás ni recibís agentes (las que te llegarían se van del juego). Tu Terreno y tus reclutados quedan como están y cuentan para el puntaje.</li>
       </ul>
     </details>
     <details>
       <summary>Fin de ronda</summary>
       <ul>
-        <li>La ronda termina cuando ya salieron todos los jugadores, o cuando a un jugador le queda una sola carta propia visible en su cuadrado.</li>
+        <li>La ronda termina cuando ya salieron todos los jugadores, o cuando a un jugador le queda una sola agente propia visible en su cuadrado.</li>
         <li>Puntaje de la ronda: según la modalidad elegida (ver Objetivo).</li>
-        <li>Se juegan 3 rondas. Cada ronda se rearma desde cero. Gana el que más puntos suma. En empate, gana el que tenga menos cartas en sus Presas.</li>
-        <li>Íconos: <span class="ic ic-vis"><i></i></span> cartas visibles en tu Terreno (restan 1 cada una).</li>
+        <li>Se juegan 3 rondas. Cada ronda se rearma desde cero. Gana el que más puntos suma. En empate, gana el que tenga menos agentes reclutadas.</li>
+        <li>Íconos: <span class="ic ic-vis"><i></i></span> agentes visibles en tu Terreno (restan 1 cada una).</li>
       </ul>
     </details>
   </section>
@@ -254,19 +255,19 @@
   const PLAYER_NAMES = ['Lucía','Ana','Patri','Sofía','Carla','Laura','Julián','Bruno','Lucho','Nahuel','Augusto','Ale','Joaco','Gonza','Quimey','Facu','Pepo','Fer','Lito','Caco','Alf','Leo'];
   const LETTERS = ['a', 'b', 'c', 'd'];
   const COLS = 4;
-  let ROWS = 3;            // siempre 4x3 (12 cartas)
+  let ROWS = 3;            // siempre 4x3 (12 agentes)
   const BOT_STEP = 333;   // 1/3 de segundo
   // false: mover solo si no hay reclutados. true: mover también con reclutados disponibles.
   const MOVE_ALWAYS = false;
   const ROUNDS = 3;
-  // Modo animales (toggle): 8 organismos, 2 cartas de cada uno. Quién recluta a quién:
+  // Modo animales (toggle): 8 organismos, 2 agentes de cada uno. Quién recluta a quién:
   const ANIMAL_NAMES = { 1:'Informante', 2:'Técnico', 3:'Sombra', 4:'Chantajista', 5:'Espía', 6:'Topo', 7:'Agente encubierto', 8:'007' };
   // Cada número recluta a los dos menores más cercanos (el 1 no recluta a nadie y el 2 solo puede reclutar al 1)
   const COME = { 1:[], 2:[1], 3:[1,2], 4:[2,3], 5:[3,4], 6:[4,5], 7:[5,6], 8:[6,7] };
   const LO_COMEN = {};
   for (const n in COME) for (const p of COME[n]) (LO_COMEN[p] ??= []).push(+n);
   let ANIMAL = false;
-  // Puntaje único: suma de los números de las cartas reclutados, menos 1 por cada carta visible en tu Terreno.
+  // Puntaje único: suma de los números de los agentes reclutados, menos 1 por cada agente visible en tu Terreno.
   // Íconos anteriores en SVG (ya no se usan; quedan de respaldo)
   const ICONS_SVG = {
     1: `<svg viewBox="0 0 100 100"><path d="M28 92 Q24 50 12 22 Q40 46 42 92Z" fill="#4a9b3c"/><path d="M50 92 Q48 40 50 8 Q62 44 58 92Z" fill="#6cbf4a"/><path d="M72 92 Q74 52 88 26 Q76 58 78 92Z" fill="#3c8a33"/></svg>`,
@@ -324,7 +325,7 @@
   function newGame() {
     GEN++;
     N = +document.getElementById('bots').value + 1;
-    ROWS = 3;   // siempre 12 cartas
+    ROWS = 3;   // siempre 12 agentes
     ANIMAL = true;   // siempre modo animales
     document.body.classList.toggle('animal', ANIMAL);
     NAMES = ['Vos', ...shuffle(PLAYER_NAMES.slice()).slice(0, N - 1)];
@@ -337,13 +338,13 @@
     runTurn();
   }
 
-  // Cada casilla es una pila de cartas: la de arriba (último elemento) es la visible.
+  // Cada casilla es una célula de agentes: la de arriba (último elemento) es la visible.
   function buildRound() {
     BOOST = 0;
     S.quads = [];
     for (let p = 0; p < N; p++) {
       // Modo animales: 1..8 con 2 copias cada uno. Modo números: 1..16.
-      // Modo 12 cartas: 1,2,3,8 una vez; 4,5,6,7 dos veces.
+      // Modo 12 agentes: 1,2,3,8 una vez; 4,5,6,7 dos veces.
       const deck = ANIMAL && ROWS === 3
         ? [1, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8]
         : ANIMAL
@@ -352,7 +353,7 @@
       const vals = shuffle(deck);
       S.quads.push(vals.map(v => [{ v, c: p }]));
     }
-    // Antes de arrancar: cada jugador entrega sus cartas de intercambio al jugador de su izquierda (p+1), en la misma casilla.
+    // Antes de arrancar: cada jugador entrega sus agentes de intercambio al jugador de su izquierda (p+1), en la misma casilla.
     // Ronda 1: B2. Ronda 2: B2 y B3. Ronda 3: B2, B3 y C3.
     const SWAP = [
       { idx: COLS * 1 + 1, name: 'B2' },   // fila 2, columna b
@@ -363,12 +364,12 @@
       const given = Array.from({ length: N }, (_, p) => S.quads[p][idx].pop());
       given.forEach((card, p) => S.quads[(p + 1) % N][idx].push(card));
     });
-    logLine(`Antes de empezar, cada jugador pasa sus cartas ${SWAP.map(s => s.name).join(', ')} a la izquierda.`);
+    logLine(`Antes de empezar, cada jugador pasa sus agentes ${SWAP.map(s => s.name).join(', ')} a la izquierda.`);
     S.turn = S.start;
     S.selected = null; S.chain = null; S.chainMove = false;
     S.roundOver = false; S.busy = false; S.lastNote = '';
     S.out = Array(N).fill(false);
-    S.zone = Array.from({ length: N }, () => []);   // zona de cartas reclutados de cada jugador
+    S.zone = Array.from({ length: N }, () => []);   // zona de agentes reclutados de cada jugador
     S.queue = [];
   }
 
@@ -377,17 +378,17 @@
     return a.length ? a[a.length - 1] : null;
   }
 
-  // Cartas propias visibles en el propio cuadrado (para la condición de fin de ronda)
+  // Agentes propias visibles en el propio cuadrado (para la condición de fin de ronda)
   function ownVisible(p) {
     return S.quads[p].filter(a => a.length && a[a.length - 1].c === p).length;
   }
 
-  // Cartas visibles de cualquier color en el propio cuadrado
+  // Agentes visibles de cualquier color en el propio cuadrado
   function visibleCount(p) {
     return S.quads[p].filter(a => a.length).length;
   }
 
-  // Suma de los valores de todas las cartas de la zona de reclutados (incluye las que estaban abajo de cada pila)
+  // Suma de los valores de todas los agentes de la zona de reclutados (incluye las que estaban abajo de cada célula)
   function zoneSum(p) {
     return S.zone[p].reduce((s, c) => s + c.v, 0);
   }
@@ -397,7 +398,7 @@
     return S.quads[p].reduce((s, a) => s + (a.length ? a[a.length - 1].v : 0), 0);
   }
 
-  // Cartas de la zona de cartas reclutados, separadas por dueño
+  // Agentes de la zona de agentes reclutados, separadas por dueño
   function zoneOwn(p) { return S.zone[p].filter(c => c.c === p).length; }
   function zoneFor(p) { return S.zone[p].filter(c => c.c !== p).length; }
 
@@ -425,8 +426,8 @@
     return out;
   }
 
-  // Recluta a una carta más chica, como máximo 4 números menos que ella
-  // BOOST = 1 cuando el humano gasta un hongo de sus Presas: amplía en 1 el rango de reclutamiento de este movimiento.
+  // Recluta a un agente más chica, como máximo 4 números menos que ella
+  // BOOST = 1 cuando el humano gasta un hongo de sus reclutados: amplía en 1 el rango de reclutamiento de este movimiento.
   let BOOST = 0;
   function canEat(a, b) {
     if (ANIMAL) {
@@ -437,7 +438,7 @@
     return a.v > b.v && a.v - b.v <= 4;
   }
 
-  // Reclutados: cualquier carta visible del propio cuadrado sobre una visible más chica, adyacente.
+  // Reclutados: cualquier agente visible del propio cuadrado sobre una visible más chica, adyacente.
   function legalMoves(p) {
     const moves = [];
     for (let i = 0; i < cellCount(); i++) {
@@ -451,14 +452,14 @@
     return moves;
   }
 
-  // Cuántas reclutados involucran a la carta de arriba de i si se mueve a j (vacía).
+  // Cuántas reclutados involucran a el agente de arriba de i si se mueve a j (vacía).
   // Cuenta tanto las que ella recluta como las que se la reclutan.
   function eatsInvolving(p, i, j) {
     const arr = S.quads[p][i];
     const card = arr[arr.length - 1];
     let n = 0;
     nbrs(j).forEach(k => {
-      // Tras mover, la casilla de origen muestra la carta de debajo
+      // Tras mover, la casilla de origen muestra el agente de debajo
       const y = k === i ? (arr.length >= 2 ? arr[arr.length - 2] : null) : topOf(p, k);
       if (!y) return;
       if (canEat(card, y)) n++;
@@ -479,9 +480,9 @@
     return ants;
   }
 
-  // Poder de la hormiga (modo animales): una hormiga visible en tu cuadrado mueve su pila un casillero
+  // Poder de la hormiga (modo animales): una hormiga visible en tu cuadrado mueve su célula un casillero
   // a un espacio vacío. Reemplaza reclutar en ese turno.
-  // La hormiga se desliza en línea recta (ortogonal) por espacios vacíos, hasta el próximo tope (carta o borde).
+  // La hormiga se desliza en línea recta (ortogonal) por espacios vacíos, hasta el próximo tope (agente o borde).
   function antMoves(p) {
     const moves = [];
     for (let i = 0; i < cellCount(); i++) {
@@ -489,10 +490,10 @@
       if (!a.length || a[a.length - 1].v !== 3) continue;   // 3 = Hormiga
       const r0 = Math.floor(i / COLS), c0 = i % COLS;
       [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
-        let last = -1;   // último espacio vacío antes del próximo tope (otra carta o el borde)
+        let last = -1;   // último espacio vacío antes del próximo tope (otra agente o el borde)
         for (let r = r0 + dr, c = c0 + dc; r >= 0 && r < ROWS && c >= 0 && c < COLS; r += dr, c += dc) {
           const y = r * COLS + c;
-          if (S.quads[p][y].length !== 0) break;   // tope: otra carta
+          if (S.quads[p][y].length !== 0) break;   // tope: otra agente
           last = y;
         }
         if (last >= 0) moves.push({ t: 'ant', q: p, x: i, y: last });   // solo se puede frenar en el espacio junto al tope
@@ -501,7 +502,7 @@
     return moves;
   }
 
-  // Poder del halcón (8): salta una o más cartas/pilas en línea ortogonal y cae en el primer espacio vacío.
+  // Poder del halcón (8): salta una o más agentes/células en línea ortogonal y cae en el primer espacio vacío.
   function hawkMoves(p) {
     const moves = [];
     for (let i = 0; i < cellCount(); i++) {
@@ -528,7 +529,7 @@
     const pile = S.quads[m.q][m.x].splice(0);
     S.quads[m.q][m.y].push(...pile);
     S.selected = null; S.chain = null; S.chainMove = false;
-    S.lastNote = `${NAMES[p]} movió su pila de ${labelOf(p, m.x)} a ${labelOf(p, m.y)}.`;
+    S.lastNote = `${NAMES[p]} movió su célula de ${labelOf(p, m.x)} a ${labelOf(p, m.y)}.`;
   }
 
   // Cuántas reclutados tendría el jugador después de mover la hormiga (sin dejar cambios).
@@ -541,7 +542,7 @@
     return n;
   }
 
-  // Máximo de reclutados seguidas (en cadena, de cualquier largo) que puede hacer una carta desde la casilla x.
+  // Máximo de reclutados seguidas (en cadena, de cualquier largo) que puede hacer un agente desde la casilla x.
   function chainFrom(p, x, depth) {
     if (depth === 0) return 0;
     let best = 0;
@@ -558,7 +559,7 @@
     return best;
   }
 
-  // Máximo de reclutados en cadena que puede hacer el jugador p en su tablero, con cualquiera de sus cartas.
+  // Máximo de reclutados en cadena que puede hacer el jugador p en su tablero, con cualquiera de sus agentes.
   function maxChain(p) {
     let best = 0;
     new Set(legalMoves(p).map(m => m.x)).forEach(x => { best = Math.max(best, chainFrom(p, x, Infinity)); });
@@ -569,7 +570,7 @@
   function botLegal(p) {
     BOOST = 0;
     const base = legalFor(p);
-    if (ANIMAL && S.zone[p].some(c => c.v === 2)) {
+    if (ANIMAL && S.zone[p].some(c => c.v === 2 && !c.used)) {
       const nBase = base.filter(m => m.t === 'eat').length;
       BOOST = 1;
       const boosted = legalFor(p);
@@ -584,20 +585,20 @@
   function humanCanMove() {
     if (legalFor(0).length > 0) return true;
     // Con el hongo (bonus de reclutamiento) también podrías reclutar: en ese caso no hay que salir
-    if (ANIMAL && S.zone[0].some(c => c.v === 2)) {
+    if (ANIMAL && S.zone[0].some(c => c.v === 2 && !c.used)) {
       const prev = BOOST;
       BOOST = 1;
       const n = legalFor(0).filter(m => m.t === 'eat').length;
       BOOST = prev;
       if (n > 0) return true;
     }
-    if (!ANIMAL || !S.zone[0].some(c => c.v === 4)) return false;
+    if (!ANIMAL || !S.zone[0].some(c => c.v === 4 && !c.used)) return false;
     return S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
   }
 
   // Bots: el mejor empuje del escarabajo, solo si les da más reclutados.
   function bestPush(p) {
-    if (!ANIMAL || !S.zone[p].some(c => c.v === 4)) return null;
+    if (!ANIMAL || !S.zone[p].some(c => c.v === 4 && !c.used)) return null;
     const base = legalMoves(p).length;
     let best = null;
     for (let x = 0; x < cellCount(); x++) {
@@ -625,9 +626,9 @@
     return best;
   }
 
-  // Se mueve la pila entera a la casilla reclutamiento, y se recluta la pila que había ahí.
-  // Pila con carta propia arriba: pasa entera al vecino al final del turno (sin penalidad).
-  // Pila con carta ajena arriba: va entera a la zona de cartas reclutados de quien recluta.
+  // Se mueve la célula entera a la casilla reclutamiento, y se recluta la célula que había ahí.
+  // Célula con agente propia arriba: pasa entera al vecino al final del turno (sin penalidad).
+  // Célula con agente ajena arriba: va entera a la zona de agentes reclutados de quien recluta.
   function doEat(p, m) {
     S.started = true; S.acted = true;
     const mover = S.quads[m.q][m.x].splice(0);
@@ -641,20 +642,20 @@
       logLine(`${NAMES[p]} reclutó el ${top.v} ${chipHtml(top.v, top.c)} en ${labelOf(p, m.y)} y lo pasa a ${NAMES[to]}`);
     } else {
       S.zone[p].push(...pile);
-      logLine(`${NAMES[p]} reclutó el ${top.v} ${chipHtml(top.v, top.c)} en ${labelOf(p, m.y)} y lo guarda en sus Presas`);
+      logLine(`${NAMES[p]} reclutó el ${top.v} ${chipHtml(top.v, top.c)} en ${labelOf(p, m.y)} y lo guarda en sus reclutados`);
     }
     return { pos: { q: m.q, x: m.y } };
   }
 
 
-  // Encadenar: si la misma carta puede volver a reclutar, sigue en el turno.
+  // Encadenar: si la misma agente puede volver a reclutar, sigue en el turno.
   function afterEat(p, res) {
     const cont = legalMoves(p).filter(m => m.q === res.pos.q && m.x === res.pos.x);
     if (cont.length > 0) {
       S.chain = res.pos;
       S.chainMove = false;
       S.selected = null;
-      S.lastNote = p === 0 ? 'Seguís reclutando con la misma carta.' : `${NAMES[p]} sigue reclutando con la misma carta.`;
+      S.lastNote = p === 0 ? 'Seguís reclutando con la misma agente.' : `${NAMES[p]} sigue reclutando con la misma agente.`;
       S.busy = p !== 0;
       render();
       if (p !== 0) later(botTurn);
@@ -666,20 +667,20 @@
     passNext(p);
   }
 
-  // Al final del turno pasan las pilas propias reclutados. Si el vecino ya salió, la pila se va del juego.
+  // Al final del turno pasan las células propias reclutados. Si el vecino ya salió, la célula se va del juego.
   function passNext(p) {
     if (S.queue.length === 0) { advance(p); return; }
-    const detail = S.queue.map(it => `${it.pile.length} carta(s) a ${NAMES[it.to]}${S.out[it.to] ? ' (se van del juego)' : ''}`).join(', ');
+    const detail = S.queue.map(it => `${it.pile.length} agente(s) a ${NAMES[it.to]}${S.out[it.to] ? ' (se van del juego)' : ''}`).join(', ');
     S.queue.forEach(it => {
       if (!S.out[it.to]) S.quads[it.to][it.idx].push(...it.pile);
     });
     S.queue = [];
-    S.lastNote = (p === 0 ? 'Pasaste' : `${NAMES[p]} pasó`) + ` las propias reclutados: ${detail}.`;
+    S.lastNote = (p === 0 ? 'Pasaste' : `${NAMES[p]} pasó`) + ` las propias reclutadas: ${detail}.`;
     render();
     later(() => advance(p));
   }
 
-  // Salir de la ronda: no jugás más, pero tu Terreno y tus Presas cuentan.
+  // Salir de la ronda: no jugás más, pero tu Terreno y tus reclutados cuentan.
   function passTurn(p, msg) {
     S.out[p] = true;
     S.selected = null;
@@ -697,7 +698,7 @@
 
   function endCheck() {
     if (activeCount() === 0) return true;                 // ya salieron todos
-    return S.quads.some((_, p) => visibleCount(p) <= 1);  // a alguien le queda una sola carta visible en su tablero (propia o ajena)
+    return S.quads.some((_, p) => visibleCount(p) <= 1);  // a alguien le queda una sola agente visible en su tablero (propia o ajena)
   }
 
   function nextActive(p) {
@@ -762,7 +763,7 @@
     return contEats(p, m) * 100 + (y.c === p ? 10 : 20) + y.v + Math.random();
   }
 
-  // Reclutados que la carta movida tendría desde su nueva casilla (incluye la carta de debajo que queda en el origen).
+  // Reclutados que el agente movida tendría desde su nueva casilla (incluye el agente de debajo que queda en el origen).
   function moveScore(p, m) {
     const arr = S.quads[p][m.x];
     const card = arr[arr.length - 1];
@@ -858,21 +859,21 @@
     runTurn();
   }
 
-  // Gasta un hongo de la zona de reclutados del humano: el rango se amplía en 1 y la carta sale del juego (deja de restar 1).
+  // Gasta un hongo de la zona de reclutados del humano: el rango se amplía en 1 y el agente queda gastada y sigue contando.
   function spendHongo(p = 0) {
-    const i = S.zone[p].findIndex(c => c.v === 2);
-    if (i >= 0) S.zone[p].splice(i, 1);
+    const c = S.zone[p].find(c => c.v === 2 && !c.used);
+    if (c) c.used = true;   // se gasta: queda girada en la mesa y sigue contando para los números distintos
     BOOST = 0;
     logLine(`${NAMES[p]} pinchó la línea: amplió en 1 el rango de reclutamiento.`);
   }
 
-  // Escarabajo (modo animales): gasta un escarabajo de tus Presas para empujar una pila de tu Terreno
-  // hasta el tope: en línea recta, hasta el último hueco libre antes de otra carta o del borde. Sin saltar ni empujar otras cartas. No ocupa turno.
+  // Escarabajo (modo animales): gasta un escarabajo de tus reclutados para empujar una célula de tu Terreno
+  // hasta el tope: en línea recta, hasta el último hueco libre antes de otra agente o del borde. Sin saltar ni empujar otras agentes. No ocupa turno.
   let PUSH = 0;
   // Hormiga (modo del humano): elegís la hormiga y después el espacio vacío a donde moverla
   let ANT = 0;
   let ANTSEL = null;
-  // Empuje hasta el tope: en cada dirección, la pila llega al último hueco libre antes de otra carta o del borde.
+  // Empuje hasta el tope: en cada dirección, la célula llega al último hueco libre antes de otra agente o del borde.
   function pushTargets(p, x) {
     const r0 = Math.floor(x / COLS), c0 = x % COLS, out = [];
     [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
@@ -881,7 +882,7 @@
         const r = r0 + dr * k, c = c0 + dc * k;
         if (r < 0 || r >= ROWS || c < 0 || c >= COLS) break;
         const y = r * COLS + c;
-        if (S.quads[p][y].length !== 0) break;   // hay otra carta: no se empuja, no se pone encima ni se salta
+        if (S.quads[p][y].length !== 0) break;   // hay otra agente: no se empuja, no se pone encima ni se salta
         last = y;
       }
       if (last !== null) out.push({ y: last });
@@ -893,8 +894,8 @@
     S.started = true; S.acted = true;
     const pile = S.quads[p][x].splice(0);
     S.quads[p][y].push(...pile);
-    const i = S.zone[p].findIndex(c => c.v === 4);   // 4 = Escarabajo
-    if (i >= 0) S.zone[p].splice(i, 1);
+    const c = S.zone[p].find(c => c.v === 4 && !c.used);   // 4 = Chantajista (Carpetear)
+    if (c) c.used = true;   // se gasta: sigue contando para los números distintos
     S.lastNote = `${NAMES[p]} carpeteó: empujó su célula de ${labelOf(p, x)} a ${labelOf(p, y)}.`;
   }
 
@@ -918,7 +919,7 @@
   // Columna de poderes a la derecha del propio Terreno: solo aparecen los que se pueden usar ahora.
   // Tooltips breves de cada poder
   const POWER_WORD = { 3: 'Caminar', 8: 'Cruzar', 4: 'Carpetear', 2: 'Pinchar' };
-  const POWER_TIP = { 3: 'Se desliza en línea hasta el próximo tope', 8: 'Cruza la frontera: salta una o más cartas hasta un espacio vacío', 4: 'Carpetea: empuja cualquier carta o célula', 2: 'Pincha la línea: amplía en 1 el rango para reclutar' };
+  const POWER_TIP = { 3: 'Se desliza en línea hasta el próximo tope', 8: 'Cruza la frontera: salta una o más agentes hasta un espacio vacío', 4: 'Carpetea: empuja cualquier agente o célula', 2: 'Pincha la línea: amplía en 1 el rango para reclutar' };
 
   // Los iconos quedan visibles siempre que el poder exista; fuera de tu turno aparecen apagados.
   function powerColumn() {
@@ -928,12 +929,12 @@
     // Cantidad: hormigas que pueden moverse, y escarabajos / hongos en la zona (se gastan al usarse)
     const antN = new Set(antMoves(0).map(m => m.x)).size;
     const hawkN = new Set(hawkMoves(0).map(m => m.x)).size;
-    const pushN = S.zone[0].filter(c => c.v === 4).length;
-    const hongoN = S.zone[0].filter(c => c.v === 2).length;
+    const pushN = S.zone[0].filter(c => c.v === 4 && !c.used).length;
+    const hongoN = S.zone[0].filter(c => c.v === 2 && !c.used).length;
     // Listo para usar: se resalta el ícono de afuera (solo en tu turno)
-    const pushReady = S.zone[0].some(c => c.v === 4) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
+    const pushReady = S.zone[0].some(c => c.v === 4 && !c.used) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
     let hongoReady = false;
-    if (S.zone[0].some(c => c.v === 2)) {
+    if (S.zone[0].some(c => c.v === 2 && !c.used)) {
       const prev = BOOST;
       BOOST = 0; const nb = legalFor(0).filter(m => m.t === 'eat').length;
       BOOST = 1; const nB = legalFor(0).filter(m => m.t === 'eat').length;
@@ -1012,7 +1013,7 @@
         }
         return;
       }
-      if (S.chain) return;   // con cadena, la misma carta sigue sola
+      if (S.chain) return;   // con cadena, la misma agente sigue sola
       if (q === sel.q && i === sel.x) { S.selected = null; render(); return; }
       S.selected = legal.some(m => m.q === q && m.x === i) ? { q, x: i } : null;
     } else {
@@ -1024,7 +1025,7 @@
   // Solo se puede salir si no hay reclutados
   function humanPass() {
     if (S.turn !== 0 || S.busy || S.roundOver || S.gameOver || S.chain || PUSH || ANT || S.acted) return;
-    passTurn(0, 'Saliste de la ronda. Tu Terreno y tus Presas quedan como están y ya no recibís cartas.');
+    passTurn(0, 'Saliste de la ronda. Tu Terreno y tus reclutados quedan como están y ya no recibís agentes.');
   }
 
   // ← vecino de la izquierda, → vecino de la derecha, ✕ va a tu zona de reclutados, ▫ espacio vacío
@@ -1068,10 +1069,10 @@
     return `<span class="zchip" style="background:${COLORS[c]};display:inline-flex;vertical-align:middle;transform:none">${label}</span>`;
   }
 
-  // Carta del modo animales: 4 renglones. El número va con marco del color del dueño.
-  // El contenido se contrarrota para verse derecho; en laterales ocupa el lado largo de la carta.
+  // Agente del modo animales: 4 renglones. El número va con marco del color del dueño.
+  // El contenido se contrarrota para verse derecho; en laterales ocupa el lado largo de el agente.
   function animalHTML(c, rot, side) {
-    // La carta gira junto con el tablero de su dueño (sin contrarrotar el contenido)
+    // El agente gira junto con el tablero de su dueño (sin contrarrotar el contenido)
     const pos = 'left:0;top:0;width:100%;height:100%';
     const eat = COME[c.v];
     const dataLine = eat.length ? `<div class="aData">✕ ${eat.join(',')}</div>` : '<div></div>';
@@ -1096,13 +1097,13 @@
     document.getElementById('scoreText').textContent = SCORE_TEXT;
   }
 
-  // Resalta solo el número de la carta (no el borde de la casilla)
+  // Resalta solo el número de el agente (no el borde de la casilla)
   function hiNum(d) {
     const n = d.querySelector('.aNum, .num');
     if (n) n.classList.add('numHL');
   }
 
-  // Flechas de la carta elegida: cada reclutamiento posible y las que siguen en su cadena. No cambia el tablero.
+  // Flechas de el agente elegida: cada reclutamiento posible y las que siguen en su cadena. No cambia el tablero.
   function chainArrows(p, x) {
     const arrows = [];
     const walk = pos => {
@@ -1127,7 +1128,7 @@
     if (n) n.classList.add('iconHL'); else hiNum(d);
   }
 
-  // Flechitas pequeñas hacia cada casilla donde esa carta podría reclutar
+  // Flechitas pequeñas hacia cada casilla donde esa agente podría reclutar
   function dirArrows(d, i, rot, targets) {
     const r0 = Math.floor(i / COLS), c0 = i % COLS;
     targets.forEach(y => {
@@ -1155,9 +1156,9 @@
     const eatsH = legal.filter(m => m.t === 'eat');
     const sel = S.chain ? { q: S.chain.q, x: S.chain.x } : S.selected;
     const seats = seatsFor(N);
-    // Resaltado: reclutar / desarmar = número; usar un poder = ícono. Con un poder elegido, solo se resaltan sus cartas.
+    // Resaltado: reclutar / desarmar = número; usar un poder = ícono. Con un poder elegido, solo se resaltan sus agentes.
     const canTurnH = S.turn === 0 && !S.busy && !S.roundOver && !S.gameOver && !S.chain;
-    // Flechas solo cuando elegiste una carta magenta para reclutar (y sus cadenas posibles)
+    // Flechas solo cuando elegiste un agente magenta para reclutar (y sus cadenas posibles)
     const selEat = (sel && S.turn === 0 && legal.some(m => m.t === 'eat' && m.q === sel.q && m.x === sel.x))
       ? chainArrows(sel.q, sel.x) : [];
     const tableEl = document.getElementById('table');
@@ -1189,8 +1190,8 @@
       // Caja del tablero: laterales con ancho y alto invertidos
       const wrap = document.createElement('div');
       wrap.className = 'boardWrap';
-      // Modo animales: la carta es 5:7, así que el tablero entero también (4x4 cartas = 20:28)
-      // Las cartas miden lo mismo en 16 y en 12 cartas: el tablero se achica en alto (o en ancho si está de costado), no la carta.
+      // Modo animales: el agente es 5:7, así que el tablero entero también (4x4 agentes = 20:28)
+      // Los agentes miden lo mismo en 16 y en 12 agentes: el tablero se achica en alto (o en ancho si está de costado), no el agente.
       const hUnits = 5 * ROWS / 4;   // 5 con 4 filas, 3.75 con 3 filas
       // De costado, la altura la dan las 4 columnas (no cambia). Arriba o abajo, la altura la dan las filas.
       wrap.style.aspectRatio = ANIMAL ? (side ? '5 / 4' : `4 / ${hUnits}`) : (side ? `${ROWS} / 4` : `4 / ${ROWS}`);
@@ -1215,9 +1216,9 @@
         const d = document.createElement('div');
         const col = i % COLS;
         d.className = 'cell ' + (c ? '' : 'empty');
-        if (i === 0 && c) d.classList.add('start');   // a1 solo se marca cuando tiene carta
+        if (i === 0 && c) d.classList.add('start');   // a1 solo se marca cuando tiene agente
         if (c) {
-          // Tooltip: la carta visible, y si hay pila, las de abajo (de arriba hacia abajo)
+          // Tooltip: el agente visible, y si hay célula, las de abajo (de arriba hacia abajo)
           const nm = v => ANIMAL ? `${v} ${ANIMAL_NAMES[v]}` : `${v}`;
           let tip = nm(c.v);
           if (arr.length > 1) tip += '\nAbajo:\n' + arr.slice(0, -1).reverse().map(x => nm(x.v)).join('\n');
@@ -1237,14 +1238,14 @@
             d.appendChild(num);
           }
           if (arr.length > 1) {
-            // Números tapados, uno debajo del otro. Ocupan el alto del número de la carta.
-            // Modo animales: arriba a la izquierda de la carta. Modo números: esquina inferior izquierda de la pantalla.
+            // Números tapados, uno debajo del otro. Ocupan el alto del número de el agente.
+            // Modo animales: arriba a la izquierda de el agente. Modo números: esquina inferior izquierda de la pantalla.
             const uw = document.createElement('div');
             uw.className = 'uwrap';
             const under = document.createElement('div');
             under.className = 'under';
             const n = arr.length - 1;
-            // Tamaño fijo, igual que cuando hay una sola carta tapada; si hay muchas, van una debajo de otra
+            // Tamaño fijo, igual que cuando hay una sola agente tapada; si hay muchas, van una debajo de otra
             const stackFs = ANIMAL ? '16cqw' : 'clamp(0.6rem,1.6vw,0.8rem)';
             under.style.fontSize = stackFs;
             if (ANIMAL) {
@@ -1325,14 +1326,14 @@
       wrap.appendChild(grid);
       box.appendChild(wrap);
 
-      // Zona de cartas reclutados: tira horizontal debajo del tablero (no gira)
+      // Zona de agentes reclutados: tira horizontal debajo del tablero (no gira)
       const zone = S.zone[p];
       const chips = zone.map(c =>
-        `<span class="zchip ${c.c === p ? 'zown' : 'zfor'}" style="background:${COLORS[c.c]};" title="${c.c === p ? 'propia' : 'ajena'}">${c.v}</span>`
+        `<span class="zchip ${c.c === p ? 'zown' : 'zfor'}${c.used ? ' used' : ''}" style="background:${COLORS[c.c]};" title="${c.c === p ? 'propia' : 'ajena'}${c.used ? ' (gastada)' : ''}">${c.v}</span>`
       ).join('');
       const zoneEl = document.createElement('div');
       zoneEl.className = 'zone';
-      const strip = `<span class="ztag">Presas (${zone.length})</span>${chips}`;
+      const strip = `<span class="ztag">Reclutados (${zone.length})</span>${chips}`;
       zoneEl.innerHTML = strip;
       box.appendChild(zoneEl);
 
@@ -1342,7 +1343,7 @@
       if (N === 4 && p === 0) box.style.marginTop = '-120px';      // Vos sube
     }
 
-    // Indicación de lados para tu zona: afuera de tu cuadrado, a la altura del medio, hacia donde van las pilas
+    // Indicación de lados para tu zona: afuera de tu cuadrado, a la altura del medio, hacia donde van las células
     const sidePos = seats.pos[0];
     const impL = document.createElement('div');
     impL.className = 'sideLbl';
@@ -1375,14 +1376,14 @@
 
     let text;
     if (S.gameOver) {
-      // Gana el de menos puntos (en modo puntos positivos, el de más); en empate, el que tenga menos cartas en sus Presas
+      // Gana el de menos puntos (en modo puntos positivos, el de más); en empate, el que tenga menos agentes reclutadas
       const max = Math.max(...S.totals);
       let tied = S.totals.map((t, i) => (t === max ? i : -1)).filter(i => i >= 0);
       let why = '';
       if (tied.length > 1) {
         const minZ = Math.min(...tied.map(i => S.zone[i].length));
         tied = tied.filter(i => S.zone[i].length === minZ);
-        why = ` Desempate por cartas en Presas: ${minZ}.`;
+        why = ` Desempate por agentes reclutadas: ${minZ}.`;
       }
       const won = tied.includes(0);
       const who = tied.map(i => NAMES[i]).join(' y ');
@@ -1394,18 +1395,18 @@
     } else if (S.turn !== 0) {
       text = `Turno de ${NAMES[S.turn]}…`;
     } else if (S.chain) {
-      text = 'Podés seguir reclutando con la misma carta (naranja), o tocar Listo para terminar el turno.';
+      text = 'Podés seguir reclutando con la misma agente (naranja), o tocar Listo para terminar el turno.';
     } else if (sel) {
       const kind = legal.find(m => m.q === sel.q && m.x === sel.x);
       text = kind && kind.t === 'ant'
-          ? 'Poder de movimiento: elegí el espacio vacío (▫) al que va su pila. Reemplaza reclutar en este turno.'
-          : 'Recluta moviéndola un espacio sobre una carta naranja. Tocá la misma para cancelar.';
+          ? 'Poder de movimiento: elegí el espacio vacío (▫) al que va su célula. Reemplaza reclutar en este turno.'
+          : 'Recluta moviéndola un espacio sobre un agente naranja. Tocá la misma para cancelar.';
     } else if (legal.length === 0) {
       text = 'No tenés movimientos válidos.';
     } else if (eatsH.length === 0) {
       text = 'No tenés reclutados. Podés usar un poder, o salir de la ronda.';
     } else {
-      text = 'Tu turno: elegí una carta magenta para reclutar.';
+      text = 'Tu turno: elegí un agente magenta para reclutar.';
     }
     if (S.lastNote && !S.gameOver && !S.roundOver) text = S.lastNote + ' ' + text;
 
@@ -1427,7 +1428,7 @@
     center.style.marginTop = N === 3 ? '70px' : '';   // en 3 jugadores, más abajo para no pisar a los otros
     center.style.position = 'relative';
     center.style.zIndex = '2';   // el turno siempre visible sobre los recuadros que se cuelan
-    center.style.pointerEvents = 'none';   // no tapa los clics de las cartas; solo los botones
+    center.style.pointerEvents = 'none';   // no tapa los clics de los agentes; solo los botones
     const endMsg = S.gameOver ? `<div class="msgText"><b>${text}</b></div>` : '';
     center.innerHTML = `${endMsg}${tag}${btn}`;
     tableEl.appendChild(center);
@@ -1448,7 +1449,7 @@
     const b = e.target.closest('button');
     const id = b ? b.id : '';
     if (id === 'nextRound') nextRound();
-    if (id === 'passBtn' && confirm('¿Salir de la ronda? Dejás de jugar en esta ronda, pero tu Terreno y tus Presas cuentan.')) humanPass();
+    if (id === 'passBtn' && confirm('¿Salir de la ronda? Dejás de jugar en esta ronda, pero tu Terreno y tus reclutados cuentan.')) humanPass();
     if (id === 'pwHongo') { BOOST = BOOST ? 0 : 1; render(); }
     if (id === 'pwPush') togglePush();
     if (id === 'pwAnt') toggleAnt(3);

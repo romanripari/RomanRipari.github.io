@@ -105,6 +105,7 @@
   .sideLbl { align-self:center; font-size:0.85rem; font-weight:700; color:var(--ink); white-space:nowrap; }
   .zchip { min-width:24px; height:22px; padding:0 4px; border-radius:4px; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:0.72rem; flex:0 0 auto; font-variant-numeric:tabular-nums; }
   .zown { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #555; }
+  .zchip.used { transform: rotate(90deg); }
   .zfor { box-shadow: 0 0 0 2px #222; }
 
   .centerBox { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px; padding:8px; min-height:90px; }
@@ -561,7 +562,7 @@
   function botLegal(p) {
     BOOST = 0;
     const base = legalFor(p);
-    if (ANIMAL && S.zone[p].some(c => c.v === 2)) {
+    if (ANIMAL && S.zone[p].some(c => c.v === 2 && !c.used)) {
       const nBase = base.filter(m => m.t === 'eat').length;
       BOOST = 1;
       const boosted = legalFor(p);
@@ -576,20 +577,20 @@
   function humanCanMove() {
     if (legalFor(0).length > 0) return true;
     // Con el hongo (bonus de comida) también podrías comer: en ese caso no hay que salir
-    if (ANIMAL && S.zone[0].some(c => c.v === 2)) {
+    if (ANIMAL && S.zone[0].some(c => c.v === 2 && !c.used)) {
       const prev = BOOST;
       BOOST = 1;
       const n = legalFor(0).filter(m => m.t === 'eat').length;
       BOOST = prev;
       if (n > 0) return true;
     }
-    if (!ANIMAL || !S.zone[0].some(c => c.v === 4)) return false;
+    if (!ANIMAL || !S.zone[0].some(c => c.v === 4 && !c.used)) return false;
     return S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
   }
 
   // Bots: el mejor empuje del escarabajo, solo si les da más comidas.
   function bestPush(p) {
-    if (!ANIMAL || !S.zone[p].some(c => c.v === 4)) return null;
+    if (!ANIMAL || !S.zone[p].some(c => c.v === 4 && !c.used)) return null;
     const base = legalMoves(p).length;
     let best = null;
     for (let x = 0; x < cellCount(); x++) {
@@ -852,8 +853,8 @@
 
   // Gasta un hongo de la zona de comidas del humano: el rango se amplía en 1 y la carta sale del juego (deja de restar 1).
   function spendHongo(p = 0) {
-    const i = S.zone[p].findIndex(c => c.v === 2);
-    if (i >= 0) S.zone[p].splice(i, 1);
+    const c = S.zone[p].find(c => c.v === 2 && !c.used);
+    if (c) c.used = true;
     BOOST = 0;
     logLine(`${NAMES[p]} gastó un hongo de sus Presas: amplió en 1 el rango de comida.`);
   }
@@ -885,8 +886,8 @@
     S.started = true; S.acted = true;
     const pile = S.quads[p][x].splice(0);
     S.quads[p][y].push(...pile);
-    const i = S.zone[p].findIndex(c => c.v === 4);   // 4 = Escarabajo
-    if (i >= 0) S.zone[p].splice(i, 1);
+    const c = S.zone[p].find(c => c.v === 4 && !c.used);   // 4 = Escarabajo
+    if (c) c.used = true;
     S.lastNote = `${NAMES[p]} usó el escarabajo: empujó su pila de ${labelOf(p, x)} a ${labelOf(p, y)}.`;
   }
 
@@ -920,12 +921,12 @@
     // Cantidad: hormigas que pueden moverse, y escarabajos / hongos en la zona (se gastan al usarse)
     const antN = new Set(antMoves(0).map(m => m.x)).size;
     const hawkN = new Set(hawkMoves(0).map(m => m.x)).size;
-    const pushN = S.zone[0].filter(c => c.v === 4).length;
-    const hongoN = S.zone[0].filter(c => c.v === 2).length;
+    const pushN = S.zone[0].filter(c => c.v === 4 && !c.used).length;
+    const hongoN = S.zone[0].filter(c => c.v === 2 && !c.used).length;
     // Listo para usar: se resalta el ícono de afuera (solo en tu turno)
-    const pushReady = S.zone[0].some(c => c.v === 4) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
+    const pushReady = S.zone[0].some(c => c.v === 4 && !c.used) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
     let hongoReady = false;
-    if (S.zone[0].some(c => c.v === 2)) {
+    if (S.zone[0].some(c => c.v === 2 && !c.used)) {
       const prev = BOOST;
       BOOST = 0; const nb = legalFor(0).filter(m => m.t === 'eat').length;
       BOOST = 1; const nB = legalFor(0).filter(m => m.t === 'eat').length;
@@ -1320,7 +1321,7 @@
       // Zona de cartas comidas: tira horizontal debajo del tablero (no gira)
       const zone = S.zone[p];
       const chips = zone.map(c =>
-        `<span class="zchip ${c.c === p ? 'zown' : 'zfor'}" style="background:${COLORS[c.c]};" title="${c.c === p ? 'propia' : 'ajena'}">${c.v}</span>`
+        `<span class="zchip ${c.c === p ? 'zown' : 'zfor'}${c.used ? ' used' : ''}" style="background:${COLORS[c.c]};" title="${c.c === p ? 'propia' : 'ajena'}">${c.v}</span>`
       ).join('');
       const zoneEl = document.createElement('div');
       zoneEl.className = 'zone';

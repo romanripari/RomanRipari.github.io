@@ -199,7 +199,8 @@
       <summary>Preparación</summary>
       <ul>
         <li>Cada reclutador tiene una Red de 4 columnas (a-d) y 3 filas, con 12 agentes. Sus agentes son de su color. Los números 1, 2, 3 y 8 aparecen una vez, y el 4, 5, 6 y 7 dos veces.</li>
-        <li>Los agentes se reparten al azar sobre cada Red.</li>
+        <li>Los agentes de cada Red se reparten al azar.</li>
+        <li>Antes de empezar se giran coordenadas al azar: 1 en la ronda 1, 2 en la ronda 2 y 3 en la ronda 3. En cada coordenada girada, cada reclutador pasa su agente de esa casilla a la Red de su izquierda.</li>
         <li>Las Redes se ubican en cruz: la tuya abajo, y las de los demás a tu izquierda, arriba y a tu derecha. Con 2 reclutadores, las Redes van una al lado de la otra. Con 3, las de los otros dos quedan arriba a la izquierda y a la derecha, formando un triángulo.</li>
         <li>Debajo de tu Red hay una tira con tus reclutados.</li>
       </ul>
@@ -340,18 +341,15 @@
       const vals = shuffle(deck);
       S.quads.push(vals.map(v => [{ v, c: p }]));
     }
-    // Antes de arrancar: cada jugador entrega sus agentes de intercambio al jugador de su izquierda (p+1), en la misma casilla.
-    // Ronda 1: B2. Ronda 2: B2 y B3. Ronda 3: B2, B3 y C3.
-    const SWAP = [
-      { idx: COLS * 1 + 1, name: 'B2' },   // fila 2, columna b
-      { idx: COLS * 2 + 1, name: 'B3' },   // fila 3, columna b
-      { idx: COLS * 2 + 2, name: 'C3' }    // fila 3, columna c
-    ].slice(0, S.round + 1);
+    // Antes de arrancar: se giran coordenadas al azar (1 en la ronda 1, 2 en la 2, 3 en la 3).
+    // En cada una, cada jugador entrega su agente de esa casilla al jugador de su izquierda (p+1).
+    const cells = shuffle(Array.from({ length: cellCount() }, (_, i) => i)).slice(0, S.round + 1);
+    const SWAP = cells.map(idx => ({ idx, name: `${LETTERS[idx % COLS]}${Math.floor(idx / COLS) + 1}` }));
     SWAP.forEach(({ idx }) => {
       const given = Array.from({ length: N }, (_, p) => S.quads[p][idx].pop());
       given.forEach((card, p) => S.quads[(p + 1) % N][idx].push(card));
     });
-    logLine(`Antes de empezar, cada jugador pasa sus agentes ${SWAP.map(s => s.name).join(', ')} a la izquierda.`);
+    logLine(`Antes de empezar, cada reclutador pasa a la Red de su izquierda el agente de ${SWAP.map(s => s.name).join(', ')}.`);
     S.turn = S.start;
     S.selected = null; S.chain = null; S.chainMove = false;
     S.roundOver = false; S.busy = false; S.lastNote = '';

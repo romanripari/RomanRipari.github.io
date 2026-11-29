@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOPOS - prototipo</title>
+<style>
+  :root { --bg:#171b1e; --ink:#e8e2cf; --muted:#9c9a8a; --line:#3a4246; --accent:#c0392b; --mine:#c0392b; --panel:#1f2629; --panel2:#262f33; --green:#2e9e48; --magenta:#d600d6; --orange:#f08c00; --red:#c0392b;
+    /* Colores de los jugadores: vos, bot 1, bot 2, bot 3 */
+    --c-vos:#75c1c5; --c-azul:#e57d65; --c-verde:#74a57c; --c-lila:#c06ba8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Courier New", Courier, monospace; background:var(--bg); color:var(--ink); display:flex; justify-content:center; padding:20px 12px; }
+  .wrap { width:100%; max-width:1040px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:12px; }
+  h1 { font-size:1.6rem; margin:0; letter-spacing:0.12em; text-transform:uppercase; color:#e8e2cf; border-bottom:3px double #c0392b; padding-bottom:4px; }
+  .roundinfo { color:var(--muted); }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:0.9rem; }
+  .controls label { color:var(--muted); display:flex; align-items:center; gap:6px; }
+  select, input[type=number] { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:var(--panel); }
+  input[type=number] { width:64px; }
+  button { font:inherit; font-size:0.9rem; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:var(--panel2); cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .muted { color:var(--muted); font-size:0.85rem; }
+
+  .layout { display:grid; grid-template-columns:1fr 260px; gap:18px; align-items:start; }
+  @media (max-width:860px) { .layout { grid-template-columns:1fr; } }
+
+  #table { display:grid; grid-template-columns:minmax(210px,1fr) 240px minmax(210px,1fr); grid-template-rows:auto auto auto; gap:6px 12px; }
+  .quad { background:var(--panel); border:2px solid var(--line); border-radius:10px; padding:8px; }
+  .quad.active { border-color:var(--accent); }
+  .quad.mine { border-color:var(--mine); }
+  .quad.out { opacity:.6; }
+  .qhead { display:flex; align-items:center; gap:8px; margin-bottom:4px; font-size:0.9rem; flex-wrap:wrap; }
+  .qhead .dot { width:13px; height:13px; border-radius:50%; }
+  .qhead .qname { font-weight:700; flex:1; }
+  .qhead .qtot { font-weight:700; font-size:1rem; font-variant-numeric:tabular-nums; }
+  .badge { color:#fff; background:var(--red); border-radius:4px; padding:1px 6px; font-size:0.75rem; font-weight:700; }
+  .score { display:flex; flex-wrap:wrap; gap:2px 10px; font-size:0.82rem; color:#333; margin:0 0 6px; font-variant-numeric:tabular-nums; align-items:center; }
+  .score b { font-size:0.9rem; }
+  .ic { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; color:#fff; font-size:0.65rem; font-weight:700; vertical-align:middle; margin:0 3px 0 2px; }
+  .ic-own { border:2px solid #fff; box-shadow:0 0 0 1px #555; }
+  .ic-for { background:#222; }
+  .ic-vis { background:#222; }
+  .ic-vis i { display:block; width:7px; height:7px; background:var(--panel); }
+  .ic-gray { background:#999; }
+
+  /* Caja del tablero: para los laterales, ancho y alto invertidos */
+  .boardWrap { position:relative; width:100%; }
+  .grid { position:absolute; left:50%; top:50%; display:grid; grid-template-columns:repeat(4,1fr); border:1px solid #444; }
+  .cell { position:relative; border:1px solid #c9c3b6; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:clamp(0.8rem,2.2vw,1.1rem); color:#fff; user-select:none; cursor:pointer; overflow:hidden; }
+  .cell.sr { border-right:3px solid #222; }
+  .cell.empty { background:#fbfaf6; cursor:default; }
+  .cell.start { box-shadow: inset 0 0 0 1px #9a9385; }
+  .cell .num { display:inline-block; }
+  .uwrap { position:absolute; inset:0; display:flex; pointer-events:none; }
+  /* Números tapados: blancos, sin bordes, uno abajo del otro */
+  .under { font-weight:700; color:#fff; line-height:1; white-space:nowrap; padding:0 2px; }
+  .under span { display:block; }
+  .cell .mark { position:absolute; right:3px; top:1px; font-size:0.95rem; font-weight:700; text-shadow:0 0 3px rgba(0,0,0,.7); }
+  .cell.can { box-shadow: inset 0 0 0 3px var(--magenta); background-image: linear-gradient(rgba(214,0,214,.22), rgba(214,0,214,.22)); }
+  /* Cartas que pueden comer: se resalta solo el número, y flechitas hacia donde comerían */
+  .numHL { background:var(--magenta); color:#fff; border-radius:4px; padding:0 3px; box-shadow:0 0 0 2px #fff; }
+  /* Hormiga y escarabajo: se rodea el dibujo con magenta */
+  .iconHL { box-shadow:0 0 0 3px var(--magenta); border-radius:6px; }
+  .dirArrow { position:absolute; font-size:0.6rem; line-height:1; color:#fff; text-shadow:0 0 2px #000; pointer-events:none; z-index:1; }
+  .cell.target { box-shadow: inset 0 0 0 3px var(--orange), 0 0 0 2px var(--orange); z-index:1; }
+  .cell.selected { box-shadow: inset 0 0 0 3px #111, 0 0 0 3px #111; z-index:2; }
+  .coord { position:absolute; font-size:0.7rem; color:#555; line-height:1; pointer-events:none; white-space:nowrap; font-weight:600; }
+
+  /* Modo animales: cada carta es un organismo con 4 renglones (número, ícono, nombre, datos).
+     Las cartas tienen proporción 5:7 y el texto escala con cqmin (el lado menor de la carta). */
+  body.animal .wrap { max-width:1240px; }
+  body.animal #table { grid-template-columns:minmax(260px,1fr) 240px minmax(260px,1fr); }
+  body.animal .layout { grid-template-columns:1fr 230px; }
+  /* La carta del modo animales mide todo en cqw respecto de su propio ancho (container en .cell).
+     .aIn es la capa que se contrarrota para que el texto quede derecho; sus tamaños son proporcionales a la carta. */
+  /* Fondo de la carta = color del dueño. El cuadro cremoso del centro lleva el ícono y el nombre. */
+  .cell.animal { container-type:inline-size; color:#fff; }
+  .aIn { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:4cqw; text-align:center; }
+  .aNum { font-size:26cqw; font-weight:800; line-height:1; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.6); }
+  .aBox { width:80cqw; padding:4cqw 3cqw; background:#fbf7ee; border-radius:4cqw; color:#1d1d1b; display:flex; flex-direction:column; align-items:center; gap:2cqw; }
+  .aIcon { flex:none; width:38cqw; height:38cqw; display:flex; align-items:center; justify-content:center; }
+  .aIcon svg, .aIcon img, .pw img { width:100%; height:100%; object-fit:contain; display:block; }
+  .aName { font-size:11.5cqw; font-weight:700; line-height:1.05; }
+  .aData { font-size:13cqw; font-weight:700; line-height:1.1; color:#000; }
+
+  /* Columna de poderes a la derecha del propio Terreno (solo modo animales) */
+  .sideRight { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:10px; justify-self:start; }
+  .powCol { display:flex; flex-direction:row; flex-wrap:wrap; gap:8px; }
+  .pw { position:relative; width:46px; height:46px; padding:4px; border-radius:8px; background:var(--panel); border:2px solid var(--line); display:flex; align-items:center; justify-content:center; }
+  .pwCount { position:absolute; left:2px; bottom:0; font-size:0.7rem; font-weight:800; line-height:1; color:#222; background:var(--panel); border-radius:3px; padding:1px 3px; box-shadow:0 0 0 1px #555; }
+  .pw svg { width:100%; height:100%; }
+  .pw { width:58px; height:auto; flex-direction:column; gap:2px; padding:3px 2px; }
+  .pw img { width:32px; height:32px; }
+  .pwName { font-size:0.62rem; font-weight:700; line-height:1.05; color:#222; white-space:nowrap; }
+  .pw.on { border-color:var(--magenta); box-shadow:0 0 0 2px var(--magenta); }
+  .pw.ready { box-shadow:0 0 0 3px var(--magenta); }
+  .pw:disabled { opacity:.4; cursor:default; }
+
+  /* Zona de cartas comidas: tira horizontal debajo del tablero */
+  .zone { display:flex; align-items:center; gap:3px; margin-top:8px; padding:4px 6px; border:1px dashed var(--line); border-radius:6px; min-height:30px; overflow-x:auto; }
+  .ztag { font-size:0.72rem; color:var(--muted); flex:0 0 auto; margin-right:4px; }
+  .zoneRow { display:flex; align-items:center; gap:6px; margin-top:8px; }
+  .sideLbl { align-self:center; font-size:0.85rem; font-weight:700; color:var(--ink); white-space:nowrap; }
+  .zchip { min-width:24px; height:22px; padding:0 4px; border-radius:4px; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:0.72rem; flex:0 0 auto; font-variant-numeric:tabular-nums; }
+  .zown { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #555; }
+  .zfor { box-shadow: 0 0 0 2px #222; }
+
+  .centerBox { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px; padding:8px; min-height:90px; }
+  .msgText { font-size:0.98rem; line-height:1.4; }
+  .centerBox button { pointer-events:auto; }
+  .centerBox button.danger { background:#b5483a; border-color:#b5483a; color:#fff; }
+  .centerBox button.danger:hover { background:#9c3d31; }
+  .turnTag { display:inline-flex; align-items:center; gap:8px; padding:4px 14px; border-radius:999px; color:#fff; font-weight:700; font-size:0.95rem; }
+  .pulse { animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.25; } }
+
+  aside .box { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+  aside h2 { font-size:0.95rem; margin:0 0 8px; }
+  .powers { display:none; }
+  body.animal .powers { display:block; }
+  .powerList { margin:0; padding-left:18px; font-size:0.85rem; line-height:1.4; color:#333; }
+  .powerList li { margin-bottom:6px; }
+  table { width:100%; border-collapse:collapse; font-size:0.88rem; }
+  th, td { text-align:right; padding:4px 6px; border-bottom:1px solid #eee; font-variant-numeric:tabular-nums; }
+  th:first-child, td:first-child { text-align:left; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+
+  .log { margin-top:18px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+  .log h2 { font-size:0.95rem; margin:0 0 6px; }
+  #log { max-height:220px; overflow-y:auto; }
+  .logLine { font-size:0.85rem; padding:3px 0; border-bottom:1px solid #eee; display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+  .rules { margin-top:22px; }
+  .rules details { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 16px; margin-bottom:10px; }
+  .rules summary { cursor:pointer; font-weight:700; }
+  .rules p, .rules li { color:#444; font-size:0.93rem; line-height:1.5; }
+
+  /* Estética de espionaje, Guerra Fría (años 80) */
+  body::before { content:''; position:fixed; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0 2px, transparent 2px 4px); }
+  .roundinfo { text-transform:uppercase; letter-spacing:0.06em; }
+  button.primary { background:#c0392b; border-color:#c0392b; color:#fff; text-transform:uppercase; letter-spacing:0.06em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>TOPOS</h1>
+    <div class="roundinfo">Prototipo de Román Ripari · RESERVADO</div>
+    <div class="roundinfo" id="roundInfo"></div>
+  </header>
+
+  <div class="controls">
+    <label>Bots
+      <select id="cards">
+        <option value="16" selected>16 cartas (4x4)</option>
+        <option value="12">12 cartas (4x3)</option>
+      </select>
+      <select id="bots">
+        <option value="1">1 bot (2 jugadores)</option>
+        <option value="2">2 bots (3 jugadores)</option>
+        <option value="3" selected>3 bots (4 jugadores)</option>
+      </select>
+    </label>
+    <button class="primary" id="newGame">Nueva partida</button>
+    <span class="muted" id="scoreText"></span>
+  </div>
+
+  <div class="layout">
+    <section>
+      <div id="table"></div>
+    </section>
+
+    <aside>
+      <div class="box powers">
+        <h2>Poderes (modo agentes)</h2>
+        <ul class="powerList">
+          <li><b>Técnico (2), poder Pinchar:</b> en tus Presas, al hacer una comida podés gastarlo para ampliar en 1 el rango de comida de ese movimiento. Sale del juego y deja de contar en tus Presas.</li>
+          <li><b>Sombra (3), poder Caminar:</b> mientras esté visible, se desliza con su pila en línea ortogonal por espacios vacíos, hasta el próximo tope (otra carta o el borde). Reemplaza comer en tu turno.</li>
+          <li><b>Cruzador (8), poder Cruzar la frontera:</b> mientras esté visible, salta una o más cartas o pilas en línea ortogonal y cae en el primer espacio vacío. Reemplaza comer en tu turno.</li>
+          <li><b>Chantajista (4), poder Carpetear:</b> en tus Presas, gastalo para empujar una pila de tu Terreno hasta 3 huecos en línea recta. No puede saltar ni empujar otras cartas. Reemplaza comer en tu turno.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h2>Total acumulado</h2>
+        <table><tbody id="totals"></tbody></table>
+      </div>
+      <div class="box">
+        <h2>Puntos por ronda</h2>
+        <table><thead id="histHead"></thead><tbody id="hist"></tbody></table>
+      </div>
+    </aside>
+  </div>
+
+  <section class="log"><h2>Registro</h2><div id="log"></div></section>
+
+  <section class="rules">
+    <details open>
+      <summary>Objetivo</summary>
+      <p>Al final de la ronda cada jugador suma dos cosas. Gana el que MÁS puntos tiene.</p>
+      <ul>
+        <li><b>Espacios vacíos:</b> 1 punto por cada espacio del propio Terreno que quedó sin carta.</li>
+        <li><b>Números distintos:</b> 1 punto por cada número distinto entre las cartas comidas, incluidas las propias que quedaron abajo de una carta ajena.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Preparación</summary>
+      <ul>
+        <li>Cada jugador tiene un cuadrado de 4 columnas (a-d) y 4 filas (16 cartas), o 3 filas (12 cartas) en el modo de 12. Sus cartas son de su color; en el modo de 16 van numeradas del 1 al 8 dos veces, y en el de 12 los números 1, 2, 3 y 8 aparecen una vez y el 4, 5, 6 y 7 dos veces.</li>
+        <li>La casilla a1 (arriba a la izquierda antes de girar el cuadrado) va marcada levemente.</li>
+        <li>Los cuadrados se ubican en cruz: vos abajo, y los demás a tu izquierda, arriba y a tu derecha. Con 3 jugadores, los otros dos cuadrados quedan arriba a la izquierda y a la derecha, formando un triángulo.</li>
+        <li>Debajo de cada cuadrado hay una tira: tus Presas.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Cómo se come</summary>
+      <ul>
+        <li>Para comer, elegís una carta visible de tu cuadrado (en magenta), sea tuya o ajena, y la movés UN espacio ortogonal sobre una carta más chica (en naranja). Solo se puede comer dentro de tu propio cuadrado.</li>
+        <li>Una carta puede comer a una carta más chica, pero como máximo 4 números menos que ella. Por ejemplo, el 16 come del 12 al 15.</li>
+        <li><b>Modo agentes:</b> cada número es un agente (1 Correo, 2 Técnico, 3 Sombra, 4 Chantajista, 5 Enlace, 6 Contacto, 7 Oficial de caso, 8 Cruzador), con 2 cartas de cada uno. Cada carta come solo a los números que indica su renglón "Come a", y no se usa la regla de distancia.</li>
+        <li><b>Técnico en tus Presas (poder Pinchar):</b> al hacer una comida, podés gastarlo (botón "Pinchar") para ampliar en 1 el rango de comida de ese movimiento. La carta sale del juego y deja de contar en tus Presas. No es una acción: es solo la ampliación.</li>
+        <li><b>Poder Caminar (ex hormiga):</b> mientras una hormiga esté visible en un cuadrado, se desliza con su pila en línea ortogonal por espacios vacíos, hasta el próximo tope (otra carta o el borde). Reemplaza comer en tu turno: no comés ese turno. Arrastra todo lo que tenga debajo.</li>
+        <li><b>Bots:</b> usan los poderes cuando les da más comidas.</li>
+        <li><b>Poder Carpetear (ex escarabajo):</b> usa un Chantajista de tus Presas (botón "Carpetear"). Empuja una pila de tu Terreno, sea de quien sea, a un hueco contiguo en línea recta (1, 2 o 3 espacios). No se puede empujar, saltar ni poner encima de otra carta. Reemplaza comer en tu turno.</li>
+        <li>Si hay alguna comida legal, tenés que comer (podés usar antes un poder de Sombra, Cruzador o Chantajista). Si no tenés ninguna comida, podés usar un poder, o salir de la ronda si no podés hacer nada.</li>
+        <li>La pila que come se mueve ENTERA a la casilla comida, y su casilla de origen queda vacía.</li>
+        <li><b>Si comés una carta propia visible:</b> toda su pila (con lo que tenga debajo) pasa al vecino de ese lado de tu cuadrado, en la MISMA posición (fila y columna). Al final del turno. No te resta puntos.</li>
+        <li><b>Si comés una carta ajena visible:</b> toda su pila va a tus Presas (la tira debajo de tu cuadrado). Ahí te resta 1 por cada carta de la pila.</li>
+        <li><b>Encadenar:</b> si después de comer, la misma carta puede volver a comer, sigue comiendo en el mismo turno.</li>
+        <li>Una pila propia cuya carta visible tiene número PAR pasa al vecino de la derecha; si es IMPAR, al de la izquierda. Se pone en la misma casilla, con todo lo que tenga abajo, y tapa lo que hubiera.</li>
+        <li>Las cartas tapadas se ven como números en la esquina inferior izquierda de la carta, separados por comas.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Mover</summary>
+      <ul>
+        <li>Los bots comen siempre lo máximo que pueden.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Salir de la ronda</summary>
+      <ul>
+        <li>Si no tenés comidas ni movimientos válidos, salís de la ronda. Ya no jugás ni recibís cartas (las que te llegarían se van del juego). Tu Terreno y tus Presas quedan como están y cuentan para el puntaje.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Fin de ronda</summary>
+      <ul>
+        <li>La ronda termina cuando ya salieron todos los jugadores, o cuando a un jugador le queda una sola carta propia visible en su cuadrado.</li>
+        <li>Puntaje de la ronda: según la modalidad elegida (ver Objetivo).</li>
+        <li>Se juegan 3 rondas. Cada ronda se rearma desde cero. Gana el que más puntos suma. En empate, gana el que tenga menos cartas en sus Presas.</li>
+        <li>Íconos: <span class="ic ic-vis"><i></i></span> cartas visibles en tu Terreno (restan 1 cada una).</li>
+      </ul>
+    </details>
+  </section>
+</div>
+
+<script>
+  // Se leen de las variables --c-* definidas en :root (el CSS)
+  const COLORS = ['vos', 'azul', 'verde', 'lila'].map(n =>
+    getComputedStyle(document.documentElement).getPropertyValue('--c-' + n).trim());
+  let NAMES = ['Vos', 'Bot 1', 'Bot 2', 'Bot 3'];
+  const PLAYER_NAMES = ['Lucía','Ana','Patri','Sofía','Carla','Laura','Julián','Bruno','Lucho','Nahuel','Augusto','Ale','Joaco','Gonza','Quimey','Facu','Pepo','Fer','Lito','Caco','Alf','Leo'];
+  const LETTERS = ['a', 'b', 'c', 'd'];
+  const COLS = 4;
+  let ROWS = 4;            // 4x4 (16 cartas) o 4x3 (12 cartas, según el modo)
+  const BOT_STEP = 333;   // 1/3 de segundo
+  // false: mover solo si no hay comidas. true: mover también con comidas disponibles.
+  const MOVE_ALWAYS = false;
+  const ROUNDS = 3;
+  // Modo animales (toggle): 8 organismos, 2 cartas de cada uno. Quién come a quién:
+  const ANIMAL_NAMES = { 1:'Correo', 2:'Técnico', 3:'Sombra', 4:'Chantajista', 5:'Enlace', 6:'Contacto', 7:'Oficial de caso', 8:'Cruzador' };
+  // Cada número come a los dos menores más cercanos (el 1 no come a nadie y el 2 solo puede comer al 1)
+  const COME = { 1:[], 2:[1], 3:[1,2], 4:[2,3], 5:[3,4], 6:[4,5], 7:[5,6], 8:[6,7] };
+  const LO_COMEN = {};
+  for (const n in COME) for (const p of COME[n]) (LO_COMEN[p] ??= []).push(+n);
+  let ANIMAL = false;
+  // Puntaje único: suma de los números de las cartas comidas, menos 1 por cada carta visible en tu Terreno.
+  // Íconos anteriores en SVG (ya no se usan; quedan de respaldo)
+  const ICONS_SVG = {
+    1: `<svg viewBox="0 0 100 100"><path d="M28 92 Q24 50 12 22 Q40 46 42 92Z" fill="#4a9b3c"/><path d="M50 92 Q48 40 50 8 Q62 44 58 92Z" fill="#6cbf4a"/><path d="M72 92 Q74 52 88 26 Q76 58 78 92Z" fill="#3c8a33"/></svg>`,
+    2: `<svg viewBox="0 0 100 100"><rect x="41" y="48" width="18" height="42" rx="7" fill="#efe3c2" stroke="#8a7650" stroke-width="2"/><path d="M8 52 Q50 -6 92 52 Z" fill="#d9523c" stroke="#7a2d20" stroke-width="2"/><circle cx="30" cy="36" r="5" fill="#fbf7ee"/><circle cx="62" cy="30" r="4" fill="#fbf7ee"/><circle cx="72" cy="44" r="3" fill="#fbf7ee"/></svg>`,
+    3: `<svg viewBox="0 0 100 100"><g stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"><path d="M42 56 L30 42 M42 58 L28 62 M42 60 L30 78"/><path d="M56 56 L68 40 M56 58 L70 62 M56 60 L68 78"/></g><circle cx="20" cy="50" r="9" fill="#222"/><circle cx="45" cy="50" r="9" fill="#222"/><ellipse cx="72" cy="50" rx="14" ry="11" fill="#222"/></svg>`,
+    4: `<svg viewBox="0 0 100 100"><g stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"><path d="M30 50 L12 40 M30 60 L10 66 M32 68 L20 84"/><path d="M70 50 L88 40 M70 60 L90 66 M68 68 L80 84"/></g><ellipse cx="50" cy="56" rx="26" ry="22" fill="#2f3e8f" stroke="#15204a" stroke-width="2"/><path d="M50 35 L50 77" stroke="#8ea2e8" stroke-width="2"/><circle cx="50" cy="28" r="9" fill="#222"/></svg>`,
+    5: `<svg viewBox="0 0 100 100"><g stroke="#222" stroke-width="3" fill="none" stroke-linecap="round"><path d="M42 36 L22 22 L10 34 M42 40 L16 46 L6 60 M44 46 L24 66 L18 86"/><path d="M58 36 L78 22 L90 34 M58 40 L84 46 L94 60 M56 46 L76 66 L82 86"/></g><circle cx="50" cy="66" r="19" fill="#4b2e1f"/><circle cx="50" cy="38" r="11" fill="#4b2e1f"/><circle cx="46" cy="36" r="2.5" fill="#f2c94c"/><circle cx="54" cy="36" r="2.5" fill="#f2c94c"/></svg>`,
+    6: `<svg viewBox="0 0 100 100"><g stroke="#2f6b2a" stroke-width="4" fill="none" stroke-linecap="round"><path d="M34 58 L26 78 M34 58 L42 74"/><path d="M68 56 L62 76 M68 56 L76 72"/></g><path d="M18 60 Q50 42 80 56" stroke="#5aa84a" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M18 60 Q6 70 6 82" stroke="#5aa84a" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="84" cy="54" r="9" fill="#5aa84a"/><circle cx="87" cy="52" r="2" fill="#222"/></svg>`,
+    7: `<svg viewBox="0 0 100 100"><polygon points="26,64 8,76 18,80 32,70" fill="#8a5a2b"/><ellipse cx="46" cy="60" rx="24" ry="17" fill="#f4c430" stroke="#b08a10" stroke-width="2"/><ellipse cx="38" cy="60" rx="14" ry="9" fill="#8a5a2b"/><circle cx="68" cy="34" r="14" fill="#f4c430" stroke="#b08a10" stroke-width="2"/><path d="M80 34 L93 38 L80 42Z" fill="#333"/><path d="M60 24 L74 24 L72 30 L60 30Z" fill="#222"/><circle cx="69" cy="33" r="3" fill="#222"/><path d="M42 80 L44 88 M52 78 L54 88" stroke="#333" stroke-width="2"/></svg>`,
+    8: `<svg viewBox="0 0 100 100"><polygon points="32,44 6,62 14,74 34,66" fill="#5a3a1e"/><polygon points="66,44 92,62 84,74 64,66" fill="#5a3a1e"/><ellipse cx="50" cy="60" rx="20" ry="22" fill="#7a4a2a" stroke="#3d2412" stroke-width="2"/><ellipse cx="50" cy="68" rx="11" ry="12" fill="#e8d2b0"/><circle cx="56" cy="30" r="13" fill="#7a4a2a" stroke="#3d2412" stroke-width="2"/><path d="M66 26 Q80 28 76 40 Q72 34 66 36Z" fill="#444"/><circle cx="60" cy="27" r="3.5" fill="#f2c94c"/><circle cx="60" cy="27" r="1.6" fill="#222"/></svg>`
+  };
+  // Íconos de agentes (SVG en línea, sin archivos externos)
+  const ICON_SRC = {
+    1: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20x%3D%2714%27%20y%3D%2730%27%20width%3D%2772%27%20height%3D%2746%27%20fill%3D%27%23e8e2cf%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M14%2030%20L50%2058%20L86%2030%27%20fill%3D%27none%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%2774%27%20cy%3D%2764%27%20r%3D%276%27%20fill%3D%27%23c0392b%27/%3E%3C/svg%3E',
+    2: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20x%3D%2738%27%20y%3D%2712%27%20width%3D%2724%27%20height%3D%2742%27%20rx%3D%2712%27%20fill%3D%27%23e8e2cf%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M24%2046%20Q24%2070%2050%2070%20Q76%2070%2076%2046%27%20fill%3D%27none%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%274%27/%3E%3Cline%20x1%3D%2750%27%20y1%3D%2770%27%20x2%3D%2750%27%20y2%3D%2786%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%274%27/%3E%3Cline%20x1%3D%2734%27%20y1%3D%2788%27%20x2%3D%2766%27%20y2%3D%2788%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E',
+    3: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cellipse%20cx%3D%2750%27%20cy%3D%2730%27%20rx%3D%2734%27%20ry%3D%277%27%20fill%3D%27%231a1f22%27/%3E%3Cpath%20d%3D%27M34%2030%20Q34%2014%2050%2014%20Q66%2014%2066%2030%20Z%27%20fill%3D%27%231a1f22%27/%3E%3Cpath%20d%3D%27M30%2036%20L70%2036%20L80%2092%20L20%2092%20Z%27%20fill%3D%27%23e8e2cf%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Cline%20x1%3D%2750%27%20y1%3D%2740%27%20x2%3D%2750%27%20y2%3D%2792%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%272%27/%3E%3C/svg%3E',
+    4: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cpath%20d%3D%27M12%2030%20L40%2030%20L46%2038%20L88%2038%20L88%2082%20L12%2082%20Z%27%20fill%3D%27%23d8c79a%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Crect%20x%3D%2724%27%20y%3D%2750%27%20width%3D%2752%27%20height%3D%2716%27%20fill%3D%27%23e8e2cf%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%272%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2766%27%20r%3D%277%27%20fill%3D%27%23c0392b%27/%3E%3C/svg%3E',
+    5: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20x%3D%2734%27%20y%3D%2730%27%20width%3D%2732%27%20height%3D%2756%27%20rx%3D%275%27%20fill%3D%27%23e8e2cf%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Cline%20x1%3D%2750%27%20y1%3D%2730%27%20x2%3D%2750%27%20y2%3D%2712%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2712%27%20r%3D%273%27%20fill%3D%27%231a1f22%27/%3E%3Cline%20x1%3D%2740%27%20y1%3D%2746%27%20x2%3D%2760%27%20y2%3D%2746%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Cline%20x1%3D%2740%27%20y1%3D%2754%27%20x2%3D%2760%27%20y2%3D%2754%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Cline%20x1%3D%2740%27%20y1%3D%2762%27%20x2%3D%2760%27%20y2%3D%2762%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2774%27%20r%3D%273%27%20fill%3D%27%23c0392b%27/%3E%3C/svg%3E',
+    6: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Ccircle%20cx%3D%2730%27%20cy%3D%2756%27%20r%3D%2716%27%20fill%3D%27%23e8e2cf%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%2770%27%20cy%3D%2756%27%20r%3D%2716%27%20fill%3D%27%23e8e2cf%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M46%2052%20Q50%2046%2054%2052%27%20fill%3D%27none%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Cpath%20d%3D%27M14%2052%20L24%2040%20L38%2040%20L46%2050%27%20fill%3D%27none%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%2714%27%20y%3D%2744%27%20width%3D%2772%27%20height%3D%278%27%20fill%3D%27%23c0392b%27%20opacity%3D%270.85%27/%3E%3C/svg%3E',
+    7: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cpath%20d%3D%27M38%2036%20L38%2026%20Q38%2018%2050%2018%20Q62%2018%2062%2026%20L62%2036%27%20fill%3D%27none%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%274%27/%3E%3Crect%20x%3D%2714%27%20y%3D%2736%27%20width%3D%2772%27%20height%3D%2748%27%20rx%3D%273%27%20fill%3D%27%23e8e2cf%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Cline%20x1%3D%2714%27%20y1%3D%2756%27%20x2%3D%2786%27%20y2%3D%2756%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%272%27/%3E%3Crect%20x%3D%2744%27%20y%3D%2750%27%20width%3D%2712%27%20height%3D%2710%27%20fill%3D%27%23c0392b%27/%3E%3C/svg%3E',
+    8: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20x%3D%278%27%20y%3D%2770%27%20width%3D%2784%27%20height%3D%2718%27%20fill%3D%27%231a1f22%27/%3E%3Cline%20x1%3D%278%27%20y1%3D%2762%27%20x2%3D%2792%27%20y2%3D%2762%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%273%27/%3E%3Ccircle%20cx%3D%2736%27%20cy%3D%2736%27%20r%3D%277%27%20fill%3D%27%23e8e2cf%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M30%2046%20Q44%2030%2056%2040%20L72%2030%27%20fill%3D%27none%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%276%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M44%2048%20L34%2060%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%276%27%20stroke-linecap%3D%27round%27/%3E%3Cpath%20d%3D%27M56%2040%20L66%2056%27%20stroke%3D%27%231a1f22%27%20stroke-width%3D%276%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E'
+  };
+  const ICONS = {};
+  for (const k in ICON_SRC) ICONS[k] = `<img src="${ICON_SRC[k]}" alt="${ANIMAL_NAMES[k]}">`;
+
+  // Pasan por paridad: par → vecino de la derecha, impar → vecino de la izquierda. Sin mitades ni espejos.
+
+  // Disposición en la cruz según la cantidad de jugadores.
+  // Jugador 0 siempre abajo. Con 4: izquierda, arriba, derecha. Con 3: izquierda y derecha.
+  function seatsFor(n) {
+    if (n === 2) return { pos: [[2, 1], [2, 3]], rot: [0, 0] };   // 2 jugadores: los dos tableros uno al lado del otro
+    if (n === 3) return { pos: [[2, 2], [1, 1], [1, 3]], rot: [0, 120, 240] };
+    return { pos: [[3, 2], [2, 1], [1, 2], [2, 3]], rot: [0, 90, 180, -90] };
+  }
+
+  let N, S;
+  // Generación de partida: los timers de una partida vieja se ignoran.
+  let GEN = 0;
+
+  function cellCount() { return ROWS * COLS; }
+
+  function later(fn) {
+    const g = GEN;
+    setTimeout(() => { if (g === GEN) fn(); }, BOT_STEP);
+  }
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function newGame() {
+    GEN++;
+    N = +document.getElementById('bots').value + 1;
+    ROWS = document.getElementById('cards').value === '12' ? 3 : 4;
+    ANIMAL = true;   // siempre modo animales
+    document.body.classList.toggle('animal', ANIMAL);
+    NAMES = ['Vos', ...shuffle(PLAYER_NAMES.slice()).slice(0, N - 1)];
+    S = { round: 0, start: 0, totals: Array(N).fill(0), history: [],
+          turn: 0, quads: [], selected: null, chain: null, chainMove: false,
+          roundOver: false, gameOver: false, busy: false, started: false, pushSel: null, antUsed: false,
+          lastNote: '', loggedNote: '', log: [], out: [], zone: [], queue: [] };
+    buildRound();
+    render();
+    runTurn();
+  }
+
+  // Cada casilla es una pila de cartas: la de arriba (último elemento) es la visible.
+  function buildRound() {
+    BOOST = 0;
+    S.quads = [];
+    for (let p = 0; p < N; p++) {
+      // Modo animales: 1..8 con 2 copias cada uno. Modo números: 1..16.
+      // Modo 12 cartas: 1,2,3,8 una vez; 4,5,6,7 dos veces.
+      const deck = ANIMAL && ROWS === 3
+        ? [1, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8]
+        : ANIMAL
+          ? Array.from({ length: cellCount() }, (_, i) => (i % 8) + 1)
+          : Array.from({ length: cellCount() }, (_, i) => i + 1);
+      const vals = shuffle(deck);
+      S.quads.push(vals.map(v => [{ v, c: p }]));
+    }
+    // Antes de arrancar: cada jugador entrega sus cartas de intercambio al jugador de su izquierda (p+1), en la misma casilla.
+    // Ronda 1: B2. Ronda 2: B2 y B3. Ronda 3: B2, B3 y C3.
+    const SWAP = [
+      { idx: COLS * 1 + 1, name: 'B2' },   // fila 2, columna b
+      { idx: COLS * 2 + 1, name: 'B3' },   // fila 3, columna b
+      { idx: COLS * 2 + 2, name: 'C3' }    // fila 3, columna c
+    ].slice(0, S.round + 1);
+    SWAP.forEach(({ idx }) => {
+      const given = Array.from({ length: N }, (_, p) => S.quads[p][idx].pop());
+      given.forEach((card, p) => S.quads[(p + 1) % N][idx].push(card));
+    });
+    logLine(`Antes de empezar, cada jugador pasa sus cartas ${SWAP.map(s => s.name).join(', ')} a la izquierda.`);
+    S.turn = S.start;
+    S.selected = null; S.chain = null; S.chainMove = false;
+    S.roundOver = false; S.busy = false; S.lastNote = '';
+    S.out = Array(N).fill(false);
+    S.zone = Array.from({ length: N }, () => []);   // zona de cartas comidas de cada jugador
+    S.queue = [];
+  }
+
+  function topOf(p, i) {
+    const a = S.quads[p][i];
+    return a.length ? a[a.length - 1] : null;
+  }
+
+  // Cartas propias visibles en el propio cuadrado (para la condición de fin de ronda)
+  function ownVisible(p) {
+    return S.quads[p].filter(a => a.length && a[a.length - 1].c === p).length;
+  }
+
+  // Cartas visibles de cualquier color en el propio cuadrado
+  function visibleCount(p) {
+    return S.quads[p].filter(a => a.length).length;
+  }
+
+  // Suma de los valores de todas las cartas de la zona de comidas (incluye las que estaban abajo de cada pila)
+  function zoneSum(p) {
+    return S.zone[p].reduce((s, c) => s + c.v, 0);
+  }
+
+  // Suma de los números visibles en el propio cuadrado
+  function visibleSum(p) {
+    return S.quads[p].reduce((s, a) => s + (a.length ? a[a.length - 1].v : 0), 0);
+  }
+
+  // Cartas de la zona de cartas comidas, separadas por dueño
+  function zoneOwn(p) { return S.zone[p].filter(c => c.c === p).length; }
+  function zoneFor(p) { return S.zone[p].filter(c => c.c !== p).length; }
+
+  // Números distintos en la zona de comidas (incluye las propias que quedaron abajo de una ajena)
+  function distinctEaten(p) {
+    return new Set(S.zone[p].map(c => c.v)).size;
+  }
+
+  // Espacios vacíos al final en el propio Terreno
+  function emptySpaces(p) {
+    return cellCount() - visibleCount(p);
+  }
+
+  // Puntaje de ronda: espacios vacíos al final + números distintos comidos. Gana el que más tiene.
+  function roundPts(p) {
+    return emptySpaces(p) + distinctEaten(p);
+  }
+
+  function nbrs(i) {
+    const r = Math.floor(i / COLS), c = i % COLS, out = [];
+    if (r > 0) out.push(i - COLS);
+    if (r < ROWS - 1) out.push(i + COLS);
+    if (c > 0) out.push(i - 1);
+    if (c < COLS - 1) out.push(i + 1);
+    return out;
+  }
+
+  // Come a una carta más chica, como máximo 4 números menos que ella
+  // BOOST = 1 cuando el humano gasta un hongo de sus Presas: amplía en 1 el rango de comida de este movimiento.
+  let BOOST = 0;
+  function canEat(a, b) {
+    if (ANIMAL) {
+      if (b.v >= a.v) return false;
+      const lo = COME[a.v].length ? Math.min(...COME[a.v]) : a.v;   // el menor número que puede comer
+      return b.v >= lo - BOOST;
+    }
+    return a.v > b.v && a.v - b.v <= 4;
+  }
+
+  // Comidas: cualquier carta visible del propio cuadrado sobre una visible más chica, adyacente.
+  function legalMoves(p) {
+    const moves = [];
+    for (let i = 0; i < cellCount(); i++) {
+      const x = topOf(p, i);
+      if (!x) continue;
+      nbrs(i).forEach(j => {
+        const y = topOf(p, j);
+        if (y && canEat(x, y)) moves.push({ t: 'eat', q: p, x: i, y: j });
+      });
+    }
+    return moves;
+  }
+
+  // Cuántas comidas involucran a la carta de arriba de i si se mueve a j (vacía).
+  // Cuenta tanto las que ella come como las que se la comen.
+  function eatsInvolving(p, i, j) {
+    const arr = S.quads[p][i];
+    const card = arr[arr.length - 1];
+    let n = 0;
+    nbrs(j).forEach(k => {
+      // Tras mover, la casilla de origen muestra la carta de debajo
+      const y = k === i ? (arr.length >= 2 ? arr[arr.length - 2] : null) : topOf(p, k);
+      if (!y) return;
+      if (canEat(card, y)) n++;
+      if (canEat(y, card)) n++;
+    });
+    return n;
+  }
+
+
+  // Lo que puede hacer el jugador ahora.
+  function legalFor(p) {
+    if (S.chain) return legalMoves(p).filter(m => m.x === S.chain.x && m.q === S.chain.q);
+    const eats = legalMoves(p);
+    if (S.antUsed) return eats;   // ya moviste una hormiga en este turno: ahora tenés que comer
+    const ants = (ANIMAL && p === 0) ? antMoves(p).concat(hawkMoves(p)) : [];   // poderes de hormiga y halcón: solo el humano
+    if (eats.length) return eats.concat(ants);
+    // Sin comidas: solo los poderes del humano. Los bots usan sus poderes desde bestAnt y bestPush.
+    return ants;
+  }
+
+  // Poder de la hormiga (modo animales): una hormiga visible en tu cuadrado mueve su pila un casillero
+  // a un espacio vacío. Reemplaza comer en ese turno.
+  // La hormiga se desliza en línea recta (ortogonal) por espacios vacíos, hasta el próximo tope (carta o borde).
+  function antMoves(p) {
+    const moves = [];
+    for (let i = 0; i < cellCount(); i++) {
+      const a = S.quads[p][i];
+      if (!a.length || a[a.length - 1].v !== 3) continue;   // 3 = Hormiga
+      const r0 = Math.floor(i / COLS), c0 = i % COLS;
+      [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
+        let last = -1;   // último espacio vacío antes del próximo tope (otra carta o el borde)
+        for (let r = r0 + dr, c = c0 + dc; r >= 0 && r < ROWS && c >= 0 && c < COLS; r += dr, c += dc) {
+          const y = r * COLS + c;
+          if (S.quads[p][y].length !== 0) break;   // tope: otra carta
+          last = y;
+        }
+        if (last >= 0) moves.push({ t: 'ant', q: p, x: i, y: last });   // solo se puede frenar en el espacio junto al tope
+      });
+    }
+    return moves;
+  }
+
+  // Poder del halcón (8): salta una o más cartas/pilas en línea ortogonal y cae en el primer espacio vacío.
+  function hawkMoves(p) {
+    const moves = [];
+    for (let i = 0; i < cellCount(); i++) {
+      const a = S.quads[p][i];
+      if (!a.length || a[a.length - 1].v !== 8) continue;   // 8 = Halcón
+      const r0 = Math.floor(i / COLS), c0 = i % COLS;
+      [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
+        let jumped = false;
+        for (let r = r0 + dr, c = c0 + dc; r >= 0 && r < ROWS && c >= 0 && c < COLS; r += dr, c += dc) {
+          const y = r * COLS + c;
+          if (S.quads[p][y].length !== 0) { jumped = true; continue; }
+          if (jumped) { moves.push({ t: 'ant', q: p, x: i, y }); break; }
+        }
+      });
+    }
+    return moves;
+  }
+
+  // Movimientos de un poder de movimiento (3 = hormiga, 8 = halcón)
+  function powerMovesOf(v, p) { return v === 8 ? hawkMoves(p) : antMoves(p); }
+
+  function doAnt(p, m) {
+    S.started = true; S.acted = true;
+    const pile = S.quads[m.q][m.x].splice(0);
+    S.quads[m.q][m.y].push(...pile);
+    S.selected = null; S.chain = null; S.chainMove = false;
+    S.lastNote = `${NAMES[p]} movió su pila de ${labelOf(p, m.x)} a ${labelOf(p, m.y)}.`;
+  }
+
+  // Cuántas comidas tendría el jugador después de mover la hormiga (sin dejar cambios).
+  function antGain(p, m) {
+    const pile = S.quads[p][m.x].splice(0);
+    S.quads[p][m.y].push(...pile);
+    const n = maxChain(p);
+    const back = S.quads[p][m.y].splice(0);
+    S.quads[p][m.x].push(...back);
+    return n;
+  }
+
+  // Máximo de comidas seguidas (en cadena, de cualquier largo) que puede hacer una carta desde la casilla x.
+  function chainFrom(p, x, depth) {
+    if (depth === 0) return 0;
+    let best = 0;
+    legalMoves(p).filter(m => m.x === x).forEach(m => {
+      const mover = S.quads[p][x].splice(0);
+      const target = S.quads[p][m.y].splice(0);
+      S.quads[p][m.y].push(...mover);
+      const r = 1 + chainFrom(p, m.y, depth - 1);
+      const back = S.quads[p][m.y].splice(0);
+      S.quads[p][x].push(...back);
+      S.quads[p][m.y].push(...target);
+      best = Math.max(best, r);
+    });
+    return best;
+  }
+
+  // Máximo de comidas en cadena que puede hacer el jugador p en su tablero, con cualquiera de sus cartas.
+  function maxChain(p) {
+    let best = 0;
+    new Set(legalMoves(p).map(m => m.x)).forEach(x => { best = Math.max(best, chainFrom(p, x, Infinity)); });
+    return best;
+  }
+
+  // Bots: legales del turno. El hongo se gasta solo si con el bonus puede comer más que sin él.
+  function botLegal(p) {
+    BOOST = 0;
+    const base = legalFor(p);
+    if (ANIMAL && S.zone[p].some(c => c.v === 2)) {
+      const nBase = base.filter(m => m.t === 'eat').length;
+      BOOST = 1;
+      const boosted = legalFor(p);
+      if (boosted.filter(m => m.t === 'eat').length > nBase) return boosted;
+      BOOST = 0;
+    }
+    return base;
+  }
+
+  // Humano: ¿puede mover algo? Movimientos normales, hormigas, o un escarabajo con un empuje posible.
+  // El hongo no mueve nada, así que no cuenta.
+  function humanCanMove() {
+    if (legalFor(0).length > 0) return true;
+    // Con el hongo (bonus de comida) también podrías comer: en ese caso no hay que salir
+    if (ANIMAL && S.zone[0].some(c => c.v === 2)) {
+      const prev = BOOST;
+      BOOST = 1;
+      const n = legalFor(0).filter(m => m.t === 'eat').length;
+      BOOST = prev;
+      if (n > 0) return true;
+    }
+    if (!ANIMAL || !S.zone[0].some(c => c.v === 4)) return false;
+    return S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
+  }
+
+  // Bots: el mejor empuje del escarabajo, solo si les da más comidas.
+  function bestPush(p) {
+    if (!ANIMAL || !S.zone[p].some(c => c.v === 4)) return null;
+    const base = legalMoves(p).length;
+    let best = null;
+    for (let x = 0; x < cellCount(); x++) {
+      if (!S.quads[p][x].length) continue;
+      pushTargets(p, x).forEach(({ y }) => {
+        const pile = S.quads[p][x].splice(0);
+        S.quads[p][y].push(...pile);
+        const n = legalMoves(p).length;
+        const back = S.quads[p][y].splice(0);
+        S.quads[p][x].push(...back);
+        if (n > base && (!best || n - base > best.g)) best = { x, y, g: n - base };
+      });
+    }
+    return best;
+  }
+
+  // Bots: la mejor movida de hormiga, solo si después puede comer algo.
+  function bestAnt(p) {
+    if (!ANIMAL) return null;
+    let best = null;
+    antMoves(p).concat(hawkMoves(p)).forEach(m => {
+      const g = antGain(p, m);
+      if (g > 0 && (!best || g > best.g)) best = { m, g };
+    });
+    return best;
+  }
+
+  // Se mueve la pila entera a la casilla comida, y se come la pila que había ahí.
+  // Pila con carta propia arriba: pasa entera al vecino al final del turno (sin penalidad).
+  // Pila con carta ajena arriba: va entera a la zona de cartas comidas de quien come.
+  function doEat(p, m) {
+    S.started = true; S.acted = true;
+    const mover = S.quads[m.q][m.x].splice(0);
+    const pile = S.quads[m.q][m.y].splice(0);
+    S.quads[m.q][m.y].push(...mover);
+    S.selected = null;
+    const top = pile[pile.length - 1];
+    if (top.c === p) {
+      const to = (top.v % 2 === 0) ? (p - 1 + N) % N : (p + 1) % N;
+      S.queue.push({ pile, idx: m.y, to });
+      logLine(`${NAMES[p]} comió el ${top.v} ${chipHtml(top.v, top.c)} en ${labelOf(p, m.y)} y lo pasa a ${NAMES[to]}`);
+    } else {
+      S.zone[p].push(...pile);
+      logLine(`${NAMES[p]} comió el ${top.v} ${chipHtml(top.v, top.c)} en ${labelOf(p, m.y)} y lo guarda en sus Presas`);
+    }
+    return { pos: { q: m.q, x: m.y } };
+  }
+
+
+  // Encadenar: si la misma carta puede volver a comer, sigue en el turno.
+  function afterEat(p, res) {
+    const cont = legalMoves(p).filter(m => m.q === res.pos.q && m.x === res.pos.x);
+    if (cont.length > 0) {
+      S.chain = res.pos;
+      S.chainMove = false;
+      S.selected = null;
+      S.lastNote = p === 0 ? 'Seguís comiendo con la misma carta.' : `${NAMES[p]} sigue comiendo con la misma carta.`;
+      S.busy = p !== 0;
+      render();
+      if (p !== 0) later(botTurn);
+      return;
+    }
+    S.chain = null;
+    S.chainMove = false;
+    S.busy = false;
+    passNext(p);
+  }
+
+  // Al final del turno pasan las pilas propias comidas. Si el vecino ya salió, la pila se va del juego.
+  function passNext(p) {
+    if (S.queue.length === 0) { advance(p); return; }
+    const detail = S.queue.map(it => `${it.pile.length} carta(s) a ${NAMES[it.to]}${S.out[it.to] ? ' (se van del juego)' : ''}`).join(', ');
+    S.queue.forEach(it => {
+      if (!S.out[it.to]) S.quads[it.to][it.idx].push(...it.pile);
+    });
+    S.queue = [];
+    S.lastNote = (p === 0 ? 'Pasaste' : `${NAMES[p]} pasó`) + ` las propias comidas: ${detail}.`;
+    render();
+    later(() => advance(p));
+  }
+
+  // Salir de la ronda: no jugás más, pero tu Terreno y tus Presas cuentan.
+  function passTurn(p, msg) {
+    S.out[p] = true;
+    S.selected = null;
+    S.chain = null;
+    S.chainMove = false;
+    S.lastNote = msg;
+    S.busy = true;
+    render();
+    later(() => advance(p));
+  }
+
+  function activeCount() {
+    return S.out.filter(o => !o).length;
+  }
+
+  function endCheck() {
+    if (activeCount() === 0) return true;                 // ya salieron todos
+    return S.quads.some((_, p) => visibleCount(p) <= 1);  // a alguien le queda una sola carta visible en su tablero (propia o ajena)
+  }
+
+  function nextActive(p) {
+    for (let k = 1; k <= N; k++) {
+      const q = (p + k) % N;
+      if (!S.out[q]) return q;
+    }
+    return p;
+  }
+
+  function advance(p) {
+    BOOST = 0;
+    PUSH = 0;
+    ANT = 0; ANTSEL = null;
+    S.chain = null; S.chainMove = false;   // al cambiar de turno no puede quedar una cadena colgada
+    S.selected = null;                     // ni una selección del turno anterior (p. ej. de un bot)
+    if (endCheck()) { endRound(); return; }
+    S.turn = nextActive(p);
+    render();
+    runTurn();
+  }
+
+  function runTurn() {
+    const t = S.turn;
+    S.antUsed = false;   // una hormiga por turno
+    S.chain = null; S.chainMove = false;   // cada turno empieza sin cadena
+    S.acted = false;                       // todavía no hiciste nada en este turno
+    const L = t !== 0 ? botLegal(t) : legalFor(t);
+
+    // Sin movimientos: antes de salir, el jugador (o el bot) prueba los poderes que le den comidas
+    const canAct = t !== 0 ? (bestAnt(t) || bestPush(t)) : humanCanMove();
+    // Los bots salen solos si no tienen nada. Vos decidís cuándo salir (botón), por si un bonus te habilita algo.
+    if (t !== 0 && L.length === 0 && !canAct) {
+      passTurn(t, t === 0 ? 'No tenés comidas ni movimientos: salís de la ronda.' : `${NAMES[t]} no tenía movimientos y salió de la ronda.`);
+      return;
+    }
+    S.busy = t !== 0;   // antes del render: si el turno es tuyo, ya no queda "ocupado" (si no, no aparece Salir)
+    render();
+    if (t !== 0) {
+      S.busy = true;
+      later(botTurn);
+    } else {
+      S.busy = false;
+    }
+  }
+
+  // Bots: comen siempre lo máximo que pueden. Prefieren la comida que les dé más comidas seguidas;
+  // a igualdad, una ajena antes que una propia.
+  function contEats(p, m) {
+    const card = topOf(p, m.x);
+    let n = 0;
+    nbrs(m.y).forEach(k => {
+      if (k === m.x) return;   // la casilla de origen queda vacía
+      const y = topOf(p, k);
+      if (y && canEat(card, y)) n++;
+    });
+    return n;
+  }
+
+  function eatScore(p, m) {
+    const y = topOf(m.q, m.y);
+    return contEats(p, m) * 100 + (y.c === p ? 10 : 20) + y.v + Math.random();
+  }
+
+  // Comidas que la carta movida tendría desde su nueva casilla (incluye la carta de debajo que queda en el origen).
+  function moveScore(p, m) {
+    const arr = S.quads[p][m.x];
+    const card = arr[arr.length - 1];
+    const below = arr.length >= 2 ? arr[arr.length - 2] : null;
+    let own = 0;
+    nbrs(m.y).forEach(k => {
+      const y = k === m.x ? below : topOf(p, k);
+      if (y && canEat(card, y)) own++;
+    });
+    return own * 10 + eatsInvolving(p, m.x, m.y);
+  }
+
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function botTurn() {
+    const p = S.turn;
+    if (S.gameOver || S.roundOver || p === 0 || S.out[p]) return;   // solo juega el bot de turno
+    S.busy = false;
+    let L = botLegal(p);
+    const eats = L.filter(m => m.t === 'eat');
+
+    // Escarabajo: el bot lo usa si el empuje le da más comidas
+    // Durante una cadena de comidas no se usan poderes que reemplazan comer
+    const pb = S.chain ? null : bestPush(p);
+    if (pb) {
+      S.lastNote = '';
+      S.selected = { q: p, x: pb.x };
+      render();
+      later(() => {
+        doPush(p, pb.x, pb.y);
+        render();
+        passNext(p);
+      });
+      return;
+    }
+
+    // Hormiga: una vez por turno, si después puede comer más en cadena
+    const antBest = (S.antUsed || S.chain) ? null : bestAnt(p);
+    if (antBest && antBest.g > maxChain(p)) {
+      S.lastNote = '';
+      S.selected = { q: antBest.m.q, x: antBest.m.x };
+      render();
+      later(() => {
+        doAnt(p, antBest.m);
+        S.antUsed = true;
+        render();
+        passNext(p);
+      });
+      return;
+    }
+
+    if (!L.length) { S.chain = null; passTurn(p, `${NAMES[p]} no tenía movimientos y salió de la ronda.`); return; }
+
+    if (eats.length) {
+      let best = null, bestScore = -Infinity;
+      eats.forEach(m => {
+        const s = eatScore(p, m);
+        if (s > bestScore) { bestScore = s; best = m; }
+      });
+      S.lastNote = '';
+      S.selected = { q: best.q, x: best.x };
+      render();
+      later(() => {
+        if (BOOST) spendHongo(p);
+        const res = doEat(p, best);
+        render();
+        afterEat(p, res);
+      });
+      return;
+    }
+
+  }
+
+  function endRound() {
+    const pts = Array.from({ length: N }, (_, p) => roundPts(p));
+    S.history.push(pts);
+    logLine(`<b>Fin de la ronda ${S.round + 1}.</b> ${pts.map((v, p) => `${NAMES[p]} ${v}`).join(', ')}`);
+    pts.forEach((v, p) => { S.totals[p] += v; });
+    S.roundOver = true; S.busy = false; S.selected = null;
+    if (S.round + 1 >= ROUNDS) S.gameOver = true;   // al cerrar la última ronda, el resultado aparece directo
+    S.chain = null; S.chainMove = false; S.queue = [];
+    render();
+  }
+
+  function nextRound() {
+    S.round++;
+    if (S.round >= ROUNDS) { S.gameOver = true; render(); return; }
+    S.start = (S.start + 1) % N;
+    buildRound();
+    render();
+    runTurn();
+  }
+
+  // Gasta un hongo de la zona de comidas del humano: el rango se amplía en 1 y la carta sale del juego (deja de restar 1).
+  function spendHongo(p = 0) {
+    const i = S.zone[p].findIndex(c => c.v === 2);
+    if (i >= 0) S.zone[p].splice(i, 1);
+    BOOST = 0;
+    logLine(`${NAMES[p]} pinchó la línea: amplió en 1 el rango de reclutamiento.`);
+  }
+
+  // Escarabajo (modo animales): gasta un escarabajo de tus Presas para empujar una pila de tu Terreno
+  // a un hueco contiguo en línea recta (1, 2 o 3 espacios). Sin saltar ni empujar otras cartas. No ocupa turno.
+  let PUSH = 0;
+  // Hormiga (modo del humano): elegís la hormiga y después el espacio vacío a donde moverla
+  let ANT = 0;
+  let ANTSEL = null;
+  function pushTargets(p, x) {
+    const r0 = Math.floor(x / COLS), c0 = x % COLS, out = [];
+    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
+      for (let k = 1; k <= 3; k++) {
+        const r = r0 + dr * k, c = c0 + dc * k;
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) break;
+        const y = r * COLS + c;
+        if (S.quads[p][y].length !== 0) break;   // hay otra carta: no se empuja, no se pone encima ni se salta
+        out.push({ y });
+      }
+    });
+    return out;
+  }
+
+  function doPush(p, x, y) {
+    S.started = true; S.acted = true;
+    const pile = S.quads[p][x].splice(0);
+    S.quads[p][y].push(...pile);
+    const i = S.zone[p].findIndex(c => c.v === 4);   // 4 = Escarabajo
+    if (i >= 0) S.zone[p].splice(i, 1);
+    S.lastNote = `${NAMES[p]} carpeteó: empujó su célula de ${labelOf(p, x)} a ${labelOf(p, y)}.`;
+  }
+
+  function togglePush() {
+    PUSH = PUSH ? 0 : 1;
+    ANT = 0; ANTSEL = null;
+    S.pushSel = null;
+    S.selected = null;
+    render();
+  }
+
+  // v = 3 (hormiga) u 8 (halcón); toca de nuevo para cancelar
+  function toggleAnt(v) {
+    ANT = ANT === v ? 0 : v;
+    PUSH = 0; S.pushSel = null;
+    ANTSEL = null;
+    S.selected = null;
+    render();
+  }
+
+  // Columna de poderes a la derecha del propio Terreno: solo aparecen los que se pueden usar ahora.
+  // Tooltips breves de cada poder
+  const POWER_WORD = { 3: 'Caminar', 8: 'Cruzar', 4: 'Carpetear', 2: 'Pinchar' };
+  const POWER_TIP = { 3: 'Se desliza en línea hasta el próximo tope', 8: 'Cruza la frontera: salta una o más cartas hasta un espacio vacío', 4: 'Carpetea: empuja cualquier carta o célula', 2: 'Pincha la línea: amplía en 1 el rango para reclutar' };
+
+  // Los iconos quedan visibles siempre que el poder exista; fuera de tu turno aparecen apagados.
+  function powerColumn() {
+    const col = document.createElement('div');
+    col.className = 'powCol';
+    const can = S.turn === 0 && !S.roundOver && !S.gameOver && !S.chain && !S.busy;
+    // Cantidad: hormigas que pueden moverse, y escarabajos / hongos en la zona (se gastan al usarse)
+    const antN = new Set(antMoves(0).map(m => m.x)).size;
+    const hawkN = new Set(hawkMoves(0).map(m => m.x)).size;
+    const pushN = S.zone[0].filter(c => c.v === 4).length;
+    const hongoN = S.zone[0].filter(c => c.v === 2).length;
+    // Listo para usar: se resalta el ícono de afuera (solo en tu turno)
+    const pushReady = S.zone[0].some(c => c.v === 4) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
+    let hongoReady = false;
+    if (S.zone[0].some(c => c.v === 2)) {
+      const prev = BOOST;
+      BOOST = 0; const nb = legalFor(0).filter(m => m.t === 'eat').length;
+      BOOST = 1; const nB = legalFor(0).filter(m => m.t === 'eat').length;
+      BOOST = prev;
+      hongoReady = nB > nb;   // el hongo sirve si da comidas que no había
+    }
+    const ready = { 3: can && antN > 0, 8: can && hawkN > 0, 4: can && pushReady, 2: can && hongoReady };
+    const items = [];
+    if (antN) items.push(['pwAnt', 3, ANT === 3, antN]);
+    if (hawkN) items.push(['pwHawk', 8, ANT === 8, hawkN]);
+    if (pushN) items.push(['pwPush', 4, PUSH, pushN]);
+    if (hongoN) items.push(['pwHongo', 2, BOOST, hongoN]);
+    col.innerHTML = items.map(([id, v, on, n]) =>
+      `<button id="${id}" class="pw${on ? ' on' : ''}${ready[v] ? ' ready' : ''}" title="${POWER_TIP[v]}"${can ? '' : ' disabled'}>${ICONS[v]}<span class="pwName">${POWER_WORD[v]}</span>${n > 1 ? `<span class="pwCount">${n}</span>` : ''}</button>`
+    ).join('');
+    return col;
+  }
+
+  // El jugador toca un cuadrado o un destino.
+  function onCell(q, i) {
+    if (S.gameOver || S.roundOver) return;
+    if (S.turn !== 0 || S.busy) return;
+
+    if (ANT) {
+      if (q !== 0) return;
+      const srcs = powerMovesOf(ANT, 0);
+      if (ANTSEL === null) {
+        if (srcs.some(m => m.x === i)) { ANTSEL = i; render(); }
+        return;
+      }
+      if (i === ANTSEL) { ANTSEL = null; render(); return; }
+      const mv = srcs.find(m => m.x === ANTSEL && m.y === i);
+      if (mv) {
+        // La hormiga reemplaza comer: termina el turno
+        doAnt(0, mv);
+        ANT = 0; ANTSEL = null;
+        passNext(0);
+      }
+      return;
+    }
+
+    if (PUSH) {
+      if (q !== 0) return;
+      if (S.pushSel === null) {
+        if (S.quads[0][i].length) { S.pushSel = i; render(); }
+        return;
+      }
+      if (i === S.pushSel) { S.pushSel = null; render(); return; }
+      if (pushTargets(0, S.pushSel).some(t => t.y === i)) {
+        // El escarabajo reemplaza comer: termina el turno
+        doPush(0, S.pushSel, i);
+        PUSH = 0;
+        S.pushSel = null;
+        passNext(0);
+      }
+      return;
+    }
+
+    const legal = legalFor(0);
+    const sel = S.chain ? { q: S.chain.q, x: S.chain.x } : S.selected;
+
+    if (sel) {
+      const ok = legal.find(m => m.q === sel.q && m.x === sel.x && m.y === i);
+      if (ok) {
+        S.lastNote = '';
+        if (ok.t === 'eat') {
+          if (BOOST) spendHongo();
+          const res = doEat(0, ok);
+          render();
+          afterEat(0, res);
+        } else if (ok.t === 'ant') {
+          // La hormiga reemplaza comer: termina el turno
+          doAnt(0, ok);
+          S.antUsed = true;
+          passNext(0);
+        }
+        return;
+      }
+      if (S.chain) return;   // con cadena, la misma carta sigue sola
+      if (q === sel.q && i === sel.x) { S.selected = null; render(); return; }
+      S.selected = legal.some(m => m.q === q && m.x === i) ? { q, x: i } : null;
+    } else {
+      if (legal.some(m => m.q === q && m.x === i)) S.selected = { q, x: i };
+    }
+    render();
+  }
+
+  // Solo se puede salir si no hay comidas
+  function humanPass() {
+    if (S.turn !== 0 || S.busy || S.roundOver || S.gameOver || S.chain || PUSH || ANT || S.acted) return;
+    passTurn(0, 'Saliste de la ronda. Tu Terreno y tus Presas quedan como están y ya no recibís cartas.');
+  }
+
+  // ← vecino de la izquierda, → vecino de la derecha, ✕ va a tu zona de comidas, ▫ espacio vacío
+  function passMark(targetIdx, targetCard) {
+    if (!targetCard) return '▫';
+    if (targetCard.c !== 0) return '⬇';
+    return targetCard.v % 2 === 0 ? '↗' : '↖';
+  }
+
+  // Esquina inferior izquierda de la pantalla, expresada en el sistema girado de cada tablero.
+  // rot 0 → abajo-izq; 90 → abajo-der; 180 → arriba-der; -90 → arriba-izq.
+  function screenBL(rot) {
+    const t = -rot * Math.PI / 180;
+    const bx = -Math.cos(t) - Math.sin(t);
+    const by = -Math.sin(t) + Math.cos(t);
+    return { h: bx < 0 ? 'flex-start' : 'flex-end', v: by < 0 ? 'flex-start' : 'flex-end' };
+  }
+
+  // Solo 3 jugadores: gira el recuadro completo (nombre, puntos, tablero y zona).
+  // Se achica lo justo para que el recuadro rotado no se salga demasiado.
+  function fitTurn3(el, rot) {
+    if (rot === 0) { el.style.transform = ''; return; }
+    const rad = rot * Math.PI / 180;
+    const c = Math.abs(Math.cos(rad)), s = Math.abs(Math.sin(rad));
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const bw = w * c + h * s;
+    const k = Math.min(1, 1.2 * w / bw);
+    el.style.transform = `rotate(${rot}deg)`;   // mismo tamaño que el tuyo, solo girado
+  }
+
+  // Coordenada tal como se ve en pantalla en el tablero de ese jugador
+  function labelOf(p, i) {
+    const r = Math.floor(i / COLS), c = i % COLS;
+    const rot = seatsFor(N).rot[p];
+    const side = N === 4 && (rot === 90 || rot === -90);
+    return `${LETTERS[side ? COLS - 1 - c : c]}${r + 1}`;
+  }
+
+  function chipHtml(v, c) {
+    const label = v;
+    return `<span class="zchip" style="background:${COLORS[c]};display:inline-flex;vertical-align:middle;transform:none">${label}</span>`;
+  }
+
+  // Carta del modo animales: 4 renglones. El número va con marco del color del dueño.
+  // El contenido se contrarrota para verse derecho; en laterales ocupa el lado largo de la carta.
+  function animalHTML(c, rot, side) {
+    // La carta gira junto con el tablero de su dueño (sin contrarrotar el contenido)
+    const pos = 'left:0;top:0;width:100%;height:100%';
+    const eat = COME[c.v];
+    const dataLine = eat.length ? `<div class="aData">✕ ${eat.join(',')}</div>` : '<div></div>';
+    return `<div class="aIn" style="${pos}">` +
+      `<span class="aNum">${c.v}</span>` +
+      `<div class="aBox">` +
+        `<div class="aIcon">${ICONS[c.v]}</div>` +
+        `<div class="aName">${ANIMAL_NAMES[c.v]}</div>` +
+      `</div>` +
+      dataLine +
+      `</div>`;
+  }
+
+  function logLine(html) {
+    S.log.unshift(html);
+    if (S.log.length > 120) S.log.length = 120;
+  }
+
+  const SCORE_TEXT = 'Puntaje: 1 pt por espacio vacío al final en tu Terreno + 1 pt por número distinto comido (también las propias que quedaron abajo de una ajena). Gana el que MÁS tiene.';
+
+  function updateScoreUI() {
+    document.getElementById('scoreText').textContent = SCORE_TEXT;
+  }
+
+  // Resalta solo el número de la carta (no el borde de la casilla)
+  function hiNum(d) {
+    const n = d.querySelector('.aNum, .num');
+    if (n) n.classList.add('numHL');
+  }
+
+  // Flechas de la carta elegida: cada comida posible y las que siguen en su cadena. No cambia el tablero.
+  function chainArrows(p, x) {
+    const arrows = [];
+    const walk = pos => {
+      legalMoves(p).filter(m => m.x === pos).forEach(m => {
+        arrows.push({ from: m.x, to: m.y });
+        const mover = S.quads[p][m.x].splice(0);
+        const target = S.quads[p][m.y].splice(0);
+        S.quads[p][m.y].push(...mover);
+        walk(m.y);
+        const back = S.quads[p][m.y].splice(0);
+        S.quads[p][m.x].push(...back);
+        S.quads[p][m.y].push(...target);
+      });
+    };
+    walk(x);
+    return arrows;
+  }
+
+  // Hormiga / escarabajo: rodea el dibujo (en modo números, cae al número)
+  function hiIcon(d) {
+    const n = d.querySelector('.aIcon');
+    if (n) n.classList.add('iconHL'); else hiNum(d);
+  }
+
+  // Flechitas pequeñas hacia cada casilla donde esa carta podría comer
+  function dirArrows(d, i, rot, targets) {
+    const r0 = Math.floor(i / COLS), c0 = i % COLS;
+    targets.forEach(y => {
+      const r = Math.floor(y / COLS), c = y % COLS;
+      let ch, pos;
+      if (r < r0)      { ch = '▲'; pos = 'top:1px;left:50%'; }
+      else if (r > r0) { ch = '▼'; pos = 'bottom:1px;left:50%'; }
+      else if (c < c0) { ch = '◀'; pos = 'left:1px;top:50%'; }
+      else             { ch = '▶'; pos = 'right:1px;top:50%'; }
+      const s = document.createElement('span');
+      s.className = 'dirArrow';
+      s.style.cssText = `${pos};transform:translate(-50%,-50%) rotate(${-rot}deg)`;
+      s.textContent = ch;
+      d.appendChild(s);
+    });
+  }
+
+  function render() {
+    updateScoreUI();
+    document.getElementById('roundInfo').textContent =
+      S.gameOver ? 'Juego terminado' : `Ronda ${S.round + 1} de ${ROUNDS}`;
+
+    const legal = S.turn === 0 && !S.roundOver && !S.gameOver && !PUSH ? legalFor(0) : [];
+    const pushT = (PUSH && S.pushSel !== null) ? pushTargets(0, S.pushSel) : [];
+    const eatsH = legal.filter(m => m.t === 'eat');
+    const sel = S.chain ? { q: S.chain.q, x: S.chain.x } : S.selected;
+    const seats = seatsFor(N);
+    // Resaltado: comer / desarmar = número; usar un poder = ícono. Con un poder elegido, solo se resaltan sus cartas.
+    const canTurnH = S.turn === 0 && !S.busy && !S.roundOver && !S.gameOver && !S.chain;
+    // Flechas solo cuando elegiste una carta magenta para comer (y sus cadenas posibles)
+    const selEat = (sel && S.turn === 0 && legal.some(m => m.t === 'eat' && m.q === sel.q && m.x === sel.x))
+      ? chainArrows(sel.q, sel.x) : [];
+    const tableEl = document.getElementById('table');
+    tableEl.innerHTML = '';
+    tableEl.style.gridTemplateRows = N === 3 ? 'auto auto' : 'auto auto auto';
+    // Con 3 jugadores, las tres columnas tienen el mismo ancho que tu Terreno (los rotados quedan del mismo tamaño)
+    tableEl.style.gridTemplateColumns = N === 3 ? '240px 240px 240px' : '';
+    // Con las columnas fijas, centra el conjunto dentro de su espacio (como en 4 jugadores)
+    tableEl.style.justifyContent = N === 3 ? 'center' : '';
+
+    for (let p = 0; p < N; p++) {
+      const rot = seats.rot[p];
+      const side = rot === 90 || rot === -90;
+      const box = document.createElement('div');
+      box.className = 'quad' + (p === 0 ? ' mine' : '') +
+        (S.out[p] ? ' out' : '') +
+        (!S.roundOver && !S.gameOver && S.turn === p ? ' active' : '');
+      box.style.gridRow = seats.pos[p][0];
+      box.style.gridColumn = seats.pos[p][1];
+      const badge = S.out[p] ? '<span class="badge">Fuera</span>' : '';
+      box.innerHTML =
+        `<div class="qhead"><span class="dot" style="background:${COLORS[p]}"></span>` +
+        `<span class="qname">${NAMES[p]}</span>${badge}<span class="qtot">${roundPts(p)} pts</span></div>` +
+        `<div class="score">` +
+          `<span>Números distintos <b>+${distinctEaten(p)}</b></span>` +
+          `<span>Espacios vacíos <b>+${emptySpaces(p)}</b></span>` +
+        `</div>`;
+
+      // Caja del tablero: laterales con ancho y alto invertidos
+      const wrap = document.createElement('div');
+      wrap.className = 'boardWrap';
+      // Modo animales: la carta es 5:7, así que el tablero entero también (4x4 cartas = 20:28)
+      // Las cartas miden lo mismo en 16 y en 12 cartas: el tablero se achica en alto (o en ancho si está de costado), no la carta.
+      const hUnits = 5 * ROWS / 4;   // 5 con 4 filas, 3.75 con 3 filas
+      // De costado, la altura la dan las 4 columnas (no cambia). Arriba o abajo, la altura la dan las filas.
+      wrap.style.aspectRatio = ANIMAL ? (side ? '5 / 4' : `4 / ${hUnits}`) : (side ? `${ROWS} / 4` : `4 / ${ROWS}`);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+      if (ANIMAL) {
+        grid.style.width = side ? '60%' : '86%';   // el ancho lo da la caja; solo cambia la altura
+        grid.style.aspectRatio = `20 / ${ROWS * 7}`;
+      } else {
+        grid.style.width = side ? `${86 * 4 / ROWS}%` : '86%';
+        grid.style.aspectRatio = `4 / ${ROWS}`;
+      }
+      grid.style.gridTemplateRows = `repeat(${ROWS}, 1fr)`;
+      grid.style.transform = N === 3 ? 'translate(-50%, -50%)' : `translate(-50%, -50%) rotate(${rot}deg)`;
+
+      const corner = screenBL(rot);
+
+      for (let i = 0; i < cellCount(); i++) {
+        const arr = S.quads[p][i];
+        const c = arr.length ? arr[arr.length - 1] : null;
+        const d = document.createElement('div');
+        const col = i % COLS;
+        d.className = 'cell ' + (c ? '' : 'empty');
+        if (i === 0 && c) d.classList.add('start');   // a1 solo se marca cuando tiene carta
+        if (c) {
+          // Tooltip: la carta visible, y si hay pila, las de abajo (de arriba hacia abajo)
+          const nm = v => ANIMAL ? `${v} ${ANIMAL_NAMES[v]}` : `${v}`;
+          let tip = nm(c.v);
+          if (arr.length > 1) tip += '\nAbajo:\n' + arr.slice(0, -1).reverse().map(x => nm(x.v)).join('\n');
+          d.title = tip;
+        }
+        if (c) {
+          if (ANIMAL) {
+            d.classList.add('animal');
+            d.style.background = COLORS[c.c];
+            d.innerHTML = animalHTML(c, rot, side);
+          } else {
+            d.style.background = COLORS[c.c];
+            const num = document.createElement('span');
+            num.className = 'num';
+            num.style.transform = `rotate(${-rot}deg)`;
+            num.textContent = c.v;
+            d.appendChild(num);
+          }
+          if (arr.length > 1) {
+            // Números tapados, uno debajo del otro. Ocupan el alto del número de la carta.
+            // Modo animales: arriba a la izquierda de la carta. Modo números: esquina inferior izquierda de la pantalla.
+            const uw = document.createElement('div');
+            uw.className = 'uwrap';
+            const under = document.createElement('div');
+            under.className = 'under';
+            const n = arr.length - 1;
+            // Tamaño fijo, igual que cuando hay una sola carta tapada; si hay muchas, van una debajo de otra
+            const stackFs = ANIMAL ? '16cqw' : 'clamp(0.6rem,1.6vw,0.8rem)';
+            under.style.fontSize = stackFs;
+            if (ANIMAL) {
+              uw.style.cssText = 'left:2cqw;top:4cqw;right:auto;bottom:auto;';
+            } else {
+              uw.style.justifyContent = corner.h;
+              uw.style.alignItems = corner.v;
+              under.style.transform = `rotate(${-rot}deg)`;
+            }
+            under.innerHTML = arr.slice(0, -1).reverse().map(x => `<span>${x.v}</span>`).join('');
+            uw.appendChild(under);
+            d.appendChild(uw);
+          }
+        }
+        if (sel && sel.q === p && sel.x === i) d.classList.add('selected');
+        const isTarget = sel && sel.q === p && legal.some(m => m.q === p && m.x === sel.x && m.y === i);
+        if (isTarget) {
+          d.classList.add('target');
+          const mk = document.createElement('span');
+          mk.className = 'mark';
+          mk.style.transform = `rotate(${-rot}deg)`;
+          mk.textContent = passMark(i, c);
+          d.appendChild(mk);
+        }
+        if (!sel && !ANT && !PUSH && canTurnH && p === 0) {
+          if (legal.some(m => m.q === p && m.x === i && m.t !== 'ant')) hiNum(d);   // comer o desarmar
+          if (legal.some(m => m.q === p && m.x === i && m.t === 'ant')) hiIcon(d);  // hormiga / halcón
+        }
+        if (p === 0 && selEat.length) {
+          const tg = [...new Set(selEat.filter(a => a.from === i).map(a => a.to))];
+          if (tg.length) dirArrows(d, i, rot, tg);
+        }
+        if (ANT && p === 0 && !S.roundOver && !S.gameOver) {
+          const srcs = powerMovesOf(ANT, 0);
+          if (ANTSEL === i) d.classList.add('selected');
+          else if (ANTSEL !== null && srcs.some(m => m.x === ANTSEL && m.y === i)) {
+            d.classList.add('target');
+            const mk = document.createElement('span');
+            mk.className = 'mark';
+            mk.textContent = '▫';
+            d.appendChild(mk);
+          } else if (ANTSEL === null && srcs.some(m => m.x === i)) hiIcon(d);
+        }
+        if (PUSH && p === 0 && !S.roundOver && !S.gameOver) {
+          if (S.pushSel === i) d.classList.add('selected');
+          else if (S.pushSel !== null && pushT.some(t => t.y === i)) {
+            d.classList.add('target');
+            const mk = document.createElement('span');
+            mk.className = 'mark';
+            mk.textContent = '▫';
+            d.appendChild(mk);
+          } else if (S.pushSel === null && c) hiIcon(d);
+        }
+        d.addEventListener('click', () => onCell(p, i));
+        grid.appendChild(d);
+      }
+
+      // Coordenadas: giran con el tablero, pero el texto se contrarrota para leerse derecho
+      for (let c = 0; c < COLS; c++) {
+        const l = document.createElement('span');
+        l.className = 'coord';
+        l.style.left = `${(c + 0.5) * 25}%`;
+        l.style.top = '-8px';
+        l.style.transform = `translate(-50%, -50%) rotate(${-rot}deg)`;
+        l.textContent = LETTERS[c];
+        grid.appendChild(l);
+      }
+      for (let r = 0; r < ROWS; r++) {
+        const l = document.createElement('span');
+        l.className = 'coord';
+        l.style.left = '-8px';
+        l.style.top = `${(r + 0.5) * 100 / ROWS}%`;
+        l.style.transform = `translate(-50%, -50%) rotate(${-rot}deg)`;
+        l.textContent = r + 1;
+        grid.appendChild(l);
+      }
+
+      wrap.appendChild(grid);
+      box.appendChild(wrap);
+
+      // Zona de cartas comidas: tira horizontal debajo del tablero (no gira)
+      const zone = S.zone[p];
+      const chips = zone.map(c =>
+        `<span class="zchip ${c.c === p ? 'zown' : 'zfor'}" style="background:${COLORS[c.c]};" title="${c.c === p ? 'propia' : 'ajena'}">${c.v}</span>`
+      ).join('');
+      const zoneEl = document.createElement('div');
+      zoneEl.className = 'zone';
+      const strip = `<span class="ztag">Presas (${zone.length})</span>${chips}`;
+      zoneEl.innerHTML = strip;
+      box.appendChild(zoneEl);
+
+      tableEl.appendChild(box);
+      if (N === 3) fitTurn3(box, rot);
+      if (N === 4 && p === 2) box.style.marginBottom = '-120px';   // Bot 2 baja
+      if (N === 4 && p === 0) box.style.marginTop = '-120px';      // Vos sube
+    }
+
+    // Indicación de lados para tu zona: afuera de tu cuadrado, a la altura del medio, hacia donde van las pilas
+    const sidePos = seats.pos[0];
+    const impL = document.createElement('div');
+    impL.className = 'sideLbl';
+    impL.style.gridRow = sidePos[0];
+    impL.style.gridColumn = 1;
+    impL.style.justifySelf = 'end';
+    impL.textContent = '↖impares';
+    if (N !== 2) tableEl.appendChild(impL);   // en 2 jugadores todo va al rival: sin pares/impares
+    // Columna derecha, fuera de mi cuadrado: "pares" y "Poderes:", y los poderes en fila
+    const rightCol = document.createElement('div');
+    rightCol.className = 'sideRight';
+    rightCol.style.gridRow = N === 2 ? 3 : sidePos[0];     // en 2 jugadores, los poderes van abajo al centro
+    rightCol.style.gridColumn = N === 2 ? 2 : 3;
+    const parL = document.createElement('div');
+    parL.className = 'sideLbl';
+    parL.style.alignSelf = 'flex-start';
+    parL.textContent = 'pares↗';
+    if (N !== 2) rightCol.appendChild(parL);
+    const tPoderes = document.createElement('div');
+    tPoderes.className = 'sideLbl';
+    tPoderes.style.alignSelf = 'flex-start';
+    tPoderes.textContent = 'Poderes:';
+    rightCol.appendChild(tPoderes);
+    if (ANIMAL) rightCol.appendChild(powerColumn());
+    tableEl.appendChild(rightCol);
+
+    // Texto de estado, en el centro de la cruz
+    // Salir solo al empezar el turno: después de comer o mover, el turno sigue hasta terminar (o con Listo)
+    const canPass = S.turn === 0 && !S.busy && !S.roundOver && !S.gameOver && !S.chain && !PUSH && !ANT && !S.acted;
+
+    let text;
+    if (S.gameOver) {
+      // Gana el de menos puntos (en modo puntos positivos, el de más); en empate, el que tenga menos cartas en sus Presas
+      const max = Math.max(...S.totals);
+      let tied = S.totals.map((t, i) => (t === max ? i : -1)).filter(i => i >= 0);
+      let why = '';
+      if (tied.length > 1) {
+        const minZ = Math.min(...tied.map(i => S.zone[i].length));
+        tied = tied.filter(i => S.zone[i].length === minZ);
+        why = ` Desempate por cartas en Presas: ${minZ}.`;
+      }
+      const won = tied.includes(0);
+      const who = tied.map(i => NAMES[i]).join(' y ');
+      text = won
+        ? `GANASTE. ${tied.length > 1 ? `Empate con ${tied.filter(i => i !== 0).map(i => NAMES[i]).join(' y ')}` : `Ganaste con ${max} pts`}.${why}`
+        : `PERDISTE. Ganó ${who} con ${max} pts.${why}`;
+    } else if (S.roundOver) {
+      text = `Ronda ${S.round + 1} terminada.`;
+    } else if (S.turn !== 0) {
+      text = `Turno de ${NAMES[S.turn]}…`;
+    } else if (S.chain) {
+      text = 'Podés seguir comiendo con la misma carta (naranja), o tocar Listo para terminar el turno.';
+    } else if (sel) {
+      const kind = legal.find(m => m.q === sel.q && m.x === sel.x);
+      text = kind && kind.t === 'ant'
+          ? 'Poder de movimiento: elegí el espacio vacío (▫) al que va su pila. Reemplaza comer en este turno.'
+          : 'Comela moviéndola un espacio sobre una carta naranja. Tocá la misma para cancelar.';
+    } else if (legal.length === 0) {
+      text = 'No tenés movimientos válidos.';
+    } else if (eatsH.length === 0) {
+      text = 'No tenés comidas. Podés usar un poder, o salir de la ronda.';
+    } else {
+      text = 'Tu turno: elegí una carta magenta para comer.';
+    }
+    if (S.lastNote && !S.gameOver && !S.roundOver) text = S.lastNote + ' ' + text;
+
+    const tag = (!S.gameOver && !S.roundOver)
+      ? `<span class="turnTag" style="background:${COLORS[S.turn]}"><span class="pulse">●</span> Turno: ${NAMES[S.turn]}</span>`
+      : '';
+    let btn = '';
+    if (S.roundOver && !S.gameOver) btn = '<button id="nextRound" class="primary">Siguiente ronda</button>';
+    else if (canPass) btn = '<button id="passBtn" class="danger">Salir de la ronda</button>';
+    else if (S.chain && S.turn === 0) btn = '<button id="chainEnd" class="primary">Listo</button>';
+
+    if (S.lastNote && S.lastNote !== S.loggedNote) { S.loggedNote = S.lastNote; logLine(S.lastNote); }
+    document.getElementById('log').innerHTML = S.log.map(x => `<div class="logLine">${x}</div>`).join('');
+
+    const center = document.createElement('div');
+    center.className = 'centerBox';
+    center.style.gridRow = N === 3 ? 1 : 2;
+    center.style.gridColumn = 2;
+    center.style.marginTop = N === 3 ? '70px' : '';   // en 3 jugadores, más abajo para no pisar a los otros
+    center.style.position = 'relative';
+    center.style.zIndex = '2';   // el turno siempre visible sobre los recuadros que se cuelan
+    center.style.pointerEvents = 'none';   // no tapa los clics de las cartas; solo los botones
+    const endMsg = S.gameOver ? `<div class="msgText"><b>${text}</b></div>` : '';
+    center.innerHTML = `${endMsg}${tag}${btn}`;
+    tableEl.appendChild(center);
+
+    document.getElementById('totals').innerHTML = S.totals.map((t, p) =>
+      `<tr><td><span class="sw" style="background:${COLORS[p]}"></span>${NAMES[p]}</td><td><b>${t}</b></td></tr>`
+    ).join('');
+    document.getElementById('histHead').innerHTML =
+      '<tr><th>Ronda</th>' + NAMES.map(n => `<th>${n}</th>`).join('') + '</tr>';
+    document.getElementById('hist').innerHTML = S.history.map((pts, r) =>
+      `<tr><td>${r + 1}</td>` + pts.map(v => `<td>${v}</td>`).join('') + '</tr>'
+    ).join('');
+  }
+
+  // Los botones del centro se crean en cada render: se escucha desde el contenedor.
+  document.getElementById('table').addEventListener('click', e => {
+    if (!e.target || !e.target.closest) return;
+    const b = e.target.closest('button');
+    const id = b ? b.id : '';
+    if (id === 'nextRound') nextRound();
+    if (id === 'passBtn' && confirm('¿Salir de la ronda? Dejás de jugar en esta ronda, pero tu Terreno y tus Presas cuentan.')) humanPass();
+    if (id === 'pwHongo') { BOOST = BOOST ? 0 : 1; render(); }
+    if (id === 'pwPush') togglePush();
+    if (id === 'pwAnt') toggleAnt(3);
+    if (id === 'pwHawk') toggleAnt(8);
+    if (id === 'chainEnd') { S.chain = null; S.chainMove = false; S.selected = null; passNext(0); }
+  });
+  document.getElementById('newGame').addEventListener('click', newGame);
+  document.getElementById('bots').addEventListener('change', newGame);
+
+  newGame();
+</script>
+</body>
+</html>

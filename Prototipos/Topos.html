@@ -77,6 +77,7 @@
      .aIn es la capa que se contrarrota para que el texto quede derecho; sus tamaños son proporcionales a el agente. */
   /* Fondo de el agente = color del dueño. El cuadro cremoso del centro lleva el ícono y el nombre. */
   .cell.animal { container-type:inline-size; color:#fff; }
+  .cimg { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; display:block; pointer-events:none; }
   .aIn { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:4cqw; text-align:center; }
   .aNum { font-size:26cqw; font-weight:800; line-height:1; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.6); }
   .aBox { width:80cqw; padding:4cqw 3cqw; background:#fbf7ee; border-radius:4cqw; color:#1d1d1b; display:flex; flex-direction:column; align-items:center; gap:2cqw; }
@@ -167,10 +168,10 @@
       <div class="box powers">
         <h2>Poderes (modo agentes)</h2>
         <ul class="powerList">
-          <li><b>Técnico (2), poder Pinchar:</b> al reclutar, podés gastarlo para ampliar en 1 el rango de ese movimiento. Se gasta una sola vez: queda girado en tus reclutados y sigue contando para los números distintos.</li>
-          <li><b>Sombra (3), poder Caminar:</b> si está visible en tu Red, podés usarla en tu turno en lugar de reclutar. Se desliza con su célula en línea recta por casillas vacías, hasta el próximo tope (otro agente o el borde).</li>
-          <li><b>007 (8), poder Cruzar la frontera:</b> si está visible en tu Red, podés usarlo en tu turno en lugar de reclutar. Salta una o más agentes o células en línea recta y cae en la primera casilla vacía.</li>
-          <li><b>Chantajista (4), poder Carpetear:</b> si tenés uno en tus reclutados, podés gastarlo en tu turno en lugar de reclutar. Empuja una célula de tu Red, sea de quien sea, hasta el tope, en línea recta. No puede saltar ni empujar otros agentes. Se gasta una sola vez.</li>
+          <li><b>Informante (1), poder Pinchar:</b> al reclutar, podés gastarlo para ampliar en 1 el rango de ese movimiento. Se gasta una sola vez: queda girado en tus reclutados y sigue contando para los números distintos.</li>
+          <li><b>Seguidor (3), poder Caminar:</b> si está visible en tu Red, podés usarla en tu turno en lugar de reclutar. Se desliza con su célula en línea recta por casillas vacías, hasta el próximo tope (otro agente o el borde).</li>
+          <li><b>Doble Agente (8), poder Atravesar:</b> si está visible en tu Red, podés usarlo en tu turno en lugar de reclutar. Atraviesa a un agente sin ser detectado, en línea recta, y cae en la primera casilla vacía.</li>
+          <li><b>Espía (5), poder Carpetear:</b> si tenés uno en tus reclutados, podés gastarlo en tu turno en lugar de reclutar. Empuja una célula de tu Red, sea de quien sea, hasta el tope, en línea recta. No puede saltar ni empujar otros agentes. Se gasta una sola vez.</li>
         </ul>
       </div>
       <div class="box">
@@ -249,7 +250,7 @@
   const MOVE_ALWAYS = false;
   const ROUNDS = 3;
   // Modo animales (toggle): 8 organismos, 2 agentes de cada uno. Quién recluta a quién:
-  const ANIMAL_NAMES = { 1:'Informante', 2:'Técnico', 3:'Sombra', 4:'Chantajista', 5:'Espía', 6:'Topo', 7:'Agente encubierto', 8:'007' };
+  const ANIMAL_NAMES = { 1:'Informante', 2:'Criptógrafo', 3:'Seguidor', 4:'Archivista', 5:'Espía', 6:'Topo', 7:'Encubierto', 8:'Doble Agente' };
   // Cada número recluta a los dos menores más cercanos (el 1 no recluta a nadie y el 2 solo puede reclutar al 1)
   const COME = { 1:[], 2:[1], 3:[1,2], 4:[2,3], 5:[3,4], 6:[4,5], 7:[5,6], 8:[6,7] };
   const LO_COMEN = {};
@@ -339,7 +340,9 @@
           ? Array.from({ length: cellCount() }, (_, i) => (i % 8) + 1)
           : Array.from({ length: cellCount() }, (_, i) => i + 1);
       const vals = shuffle(deck);
-      S.quads.push(vals.map(v => [{ v, c: p }]));
+      const seen = {};
+      // s = 'a' o 'b': cada número repetido (4, 5, 6, 7) tiene dos cartas; la segunda es la 'b'
+      S.quads.push(vals.map(v => { const s = seen[v] ? 'b' : 'a'; seen[v] = true; return [{ v, c: p, s }]; }));
     }
     // Antes de arrancar: se giran coordenadas al azar (1 en la ronda 1, 2 en la 2, 3 en la 3).
     // En cada una, cada jugador entrega su agente de esa casilla al jugador de su izquierda (p+1).
@@ -555,7 +558,7 @@
   function botLegal(p) {
     BOOST = 0;
     const base = legalFor(p);
-    if (ANIMAL && S.zone[p].some(c => c.v === 2 && !c.used)) {
+    if (ANIMAL && S.zone[p].some(c => c.v === 1 && !c.used)) {
       const nBase = base.filter(m => m.t === 'eat').length;
       BOOST = 1;
       const boosted = legalFor(p);
@@ -570,20 +573,20 @@
   function humanCanMove() {
     if (legalFor(0).length > 0) return true;
     // Con el hongo (bonus de reclutamiento) también podrías reclutar: en ese caso no hay que salir
-    if (ANIMAL && S.zone[0].some(c => c.v === 2 && !c.used)) {
+    if (ANIMAL && S.zone[0].some(c => c.v === 1 && !c.used)) {
       const prev = BOOST;
       BOOST = 1;
       const n = legalFor(0).filter(m => m.t === 'eat').length;
       BOOST = prev;
       if (n > 0) return true;
     }
-    if (!ANIMAL || !S.zone[0].some(c => c.v === 4 && !c.used)) return false;
+    if (!ANIMAL || !S.zone[0].some(c => c.v === 5 && !c.used)) return false;
     return S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
   }
 
   // Bots: el mejor empuje del escarabajo, solo si les da más reclutados.
   function bestPush(p) {
-    if (!ANIMAL || !S.zone[p].some(c => c.v === 4 && !c.used)) return null;
+    if (!ANIMAL || !S.zone[p].some(c => c.v === 5 && !c.used)) return null;
     const base = legalMoves(p).length;
     let best = null;
     for (let x = 0; x < cellCount(); x++) {
@@ -849,7 +852,7 @@
 
   // Gasta un hongo de la zona de reclutados del humano: el rango se amplía en 1 y el agente queda gastada y sigue contando.
   function spendHongo(p = 0) {
-    const c = S.zone[p].find(c => c.v === 2 && !c.used);
+    const c = S.zone[p].find(c => c.v === 1 && !c.used);
     if (c) c.used = true;   // se gasta: queda girada en la mesa y sigue contando para los números distintos
     BOOST = 0;
     logLine(`${NAMES[p]} pinchó la línea: amplió en 1 el rango de reclutamiento.`);
@@ -882,7 +885,7 @@
     S.started = true; S.acted = true;
     const pile = S.quads[p][x].splice(0);
     S.quads[p][y].push(...pile);
-    const c = S.zone[p].find(c => c.v === 4 && !c.used);   // 4 = Chantajista (Carpetear)
+    const c = S.zone[p].find(c => c.v === 5 && !c.used);   // 5 = Espía (Carpetear)
     if (c) c.used = true;   // se gasta: sigue contando para los números distintos
     S.lastNote = `${NAMES[p]} carpeteó: empujó su célula de ${labelOf(p, x)} a ${labelOf(p, y)}.`;
   }
@@ -906,8 +909,8 @@
 
   // Columna de poderes a la derecha del propio Red: solo aparecen los que se pueden usar ahora.
   // Tooltips breves de cada poder
-  const POWER_WORD = { 3: 'Caminar', 8: 'Cruzar', 4: 'Carpetear', 2: 'Pinchar' };
-  const POWER_TIP = { 3: 'Se desliza en línea hasta el próximo tope', 8: 'Cruza la frontera: salta una o más agentes hasta un espacio vacío', 4: 'Carpetea: empuja cualquier agente o célula', 2: 'Pincha la línea: amplía en 1 el rango para reclutar' };
+  const POWER_WORD = { 3: 'Caminar', 8: 'Atravesar', 5: 'Carpetear', 1: 'Pinchar' };
+  const POWER_TIP = { 3: 'Se desliza en línea hasta el próximo tope', 8: 'Uso en Red: salta sobre otro agente hasta un espacio vacío', 5: 'Carpetea: empuja cualquier agente o célula', 1: 'Un uso desde cuartel: +1 para Reclutar' };
 
   // Los iconos quedan visibles siempre que el poder exista; fuera de tu turno aparecen apagados.
   function powerColumn() {
@@ -917,24 +920,24 @@
     // Cantidad: hormigas que pueden moverse, y escarabajos / hongos en la zona (se gastan al usarse)
     const antN = new Set(antMoves(0).map(m => m.x)).size;
     const hawkN = new Set(hawkMoves(0).map(m => m.x)).size;
-    const pushN = S.zone[0].filter(c => c.v === 4 && !c.used).length;
-    const hongoN = S.zone[0].filter(c => c.v === 2 && !c.used).length;
+    const pushN = S.zone[0].filter(c => c.v === 5 && !c.used).length;
+    const hongoN = S.zone[0].filter(c => c.v === 1 && !c.used).length;
     // Listo para usar: se resalta el ícono de afuera (solo en tu turno)
-    const pushReady = S.zone[0].some(c => c.v === 4 && !c.used) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
+    const pushReady = S.zone[0].some(c => c.v === 5 && !c.used) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
     let hongoReady = false;
-    if (S.zone[0].some(c => c.v === 2 && !c.used)) {
+    if (S.zone[0].some(c => c.v === 1 && !c.used)) {
       const prev = BOOST;
       BOOST = 0; const nb = legalFor(0).filter(m => m.t === 'eat').length;
       BOOST = 1; const nB = legalFor(0).filter(m => m.t === 'eat').length;
       BOOST = prev;
       hongoReady = nB > nb;   // el hongo sirve si da reclutados que no había
     }
-    const ready = { 3: can && antN > 0, 8: can && hawkN > 0, 4: can && pushReady, 2: can && hongoReady };
+    const ready = { 3: can && antN > 0, 8: can && hawkN > 0, 5: can && pushReady, 1: can && hongoReady };
     const items = [];
     if (antN) items.push(['pwAnt', 3, ANT === 3, antN]);
     if (hawkN) items.push(['pwHawk', 8, ANT === 8, hawkN]);
-    if (pushN) items.push(['pwPush', 4, PUSH, pushN]);
-    if (hongoN) items.push(['pwHongo', 2, BOOST, hongoN]);
+    if (pushN) items.push(['pwPush', 5, PUSH, pushN]);
+    if (hongoN) items.push(['pwHongo', 1, BOOST, hongoN]);
     col.innerHTML = items.map(([id, v, on, n]) =>
       `<button id="${id}" class="pw${on ? ' on' : ''}${ready[v] ? ' ready' : ''}" title="${POWER_TIP[v]}"${can ? '' : ' disabled'}>${ICONS[v]}<span class="pwName">${POWER_WORD[v]}</span>${n > 1 ? `<span class="pwCount">${n}</span>` : ''}</button>`
     ).join('');
@@ -1059,6 +1062,13 @@
 
   // Agente del modo animales: 4 renglones. El número va con marco del color del dueño.
   // El contenido se contrarrota para verse derecho; en laterales ocupa el lado largo de el agente.
+  // Cartas: topos-cartas/topos_[color]_[número]_[a|b].png. El color es el del jugador dueño.
+  const CARD_COLOR = ['amarillo', 'salmon', 'verde', 'rosa'];
+  function cardHTML(c) {
+    const src = `topos-cartas/topos_${CARD_COLOR[c.c]}_${c.v}_${c.s || 'a'}.png`;
+    return `<img class="cimg" src="${src}" alt="${ANIMAL_NAMES[c.v]}" draggable="false">`;
+  }
+
   function animalHTML(c, rot, side) {
     // El agente gira junto con el tablero de su dueño (sin contrarrotar el contenido)
     const pos = 'left:0;top:0;width:100%;height:100%';
@@ -1180,7 +1190,7 @@
       wrap.className = 'boardWrap';
       // Modo animales: el agente es 5:7, así que el tablero entero también (4x4 agentes = 20:28)
       // Los agentes miden lo mismo en 16 y en 12 agentes: el tablero se achica en alto (o en ancho si está de costado), no el agente.
-      const hUnits = 5 * ROWS / 4;   // 5 con 4 filas, 3.75 con 3 filas
+      const hUnits = 5 * ROWS / 4 * (1.5 / 1.4);   // carta 2:3
       // De costado, la altura la dan las 4 columnas (no cambia). Arriba o abajo, la altura la dan las filas.
       wrap.style.aspectRatio = ANIMAL ? (side ? '5 / 4' : `4 / ${hUnits}`) : (side ? `${ROWS} / 4` : `4 / ${ROWS}`);
 
@@ -1188,7 +1198,7 @@
       grid.className = 'grid';
       if (ANIMAL) {
         grid.style.width = side ? '60%' : '86%';   // el ancho lo da la caja; solo cambia la altura
-        grid.style.aspectRatio = `20 / ${ROWS * 7}`;
+        grid.style.aspectRatio = `20 / ${ROWS * 7.5}`;   // carta 2:3
       } else {
         grid.style.width = side ? `${86 * 4 / ROWS}%` : '86%';
         grid.style.aspectRatio = `4 / ${ROWS}`;
@@ -1215,8 +1225,7 @@
         if (c) {
           if (ANIMAL) {
             d.classList.add('animal');
-            d.style.background = COLORS[c.c];
-            d.innerHTML = animalHTML(c, rot, side);
+            d.innerHTML = cardHTML(c);
           } else {
             d.style.background = COLORS[c.c];
             const num = document.createElement('span');
@@ -1237,7 +1246,10 @@
             const stackFs = ANIMAL ? '16cqw' : 'clamp(0.6rem,1.6vw,0.8rem)';
             under.style.fontSize = stackFs;
             if (ANIMAL) {
-              uw.style.cssText = 'left:2cqw;top:4cqw;right:auto;bottom:auto;';
+              uw.style.cssText = 'left:0;right:0;top:2cqw;bottom:auto;justify-content:center;';
+              under.style.color = '#000';
+              under.style.background = 'rgba(255,255,255,.85)';
+              under.style.borderRadius = '3px';
             } else {
               uw.style.justifyContent = corner.h;
               uw.style.alignItems = corner.v;

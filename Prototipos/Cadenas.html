@@ -167,7 +167,7 @@
       <div class="box powers">
         <h2>Poderes (modo animales)</h2>
         <ul class="powerList">
-          <li><b>Hongo (2):</b> en tus Presas, al hacer una comida podés gastarlo para ampliar en 1 el rango de comida de ese movimiento. Sale del juego y deja de contar en tus Presas.</li>
+          <li><b>Araña (5):</b> en tus Presas, al hacer una comida podés gastarla para ampliar en 1 el rango de comida de ese movimiento. Sale del juego y deja de contar en tus Presas.</li>
           <li><b>Hormiga (3):</b> mientras esté visible, se desliza con su pila en línea ortogonal por espacios vacíos, hasta el próximo tope (otra carta o el borde). Reemplaza comer en tu turno.</li>
           <li><b>Halcón (8):</b> mientras esté visible, salta una o más cartas o pilas en línea ortogonal y cae en el primer espacio vacío. Reemplaza comer en tu turno.</li>
           <li><b>Escarabajo (4):</b> en tus Presas, gastalo para empujar una pila de tu Terreno hasta 3 huecos en línea recta. No puede saltar ni empujar otras cartas. Reemplaza comer en tu turno.</li>
@@ -210,7 +210,7 @@
         <li>Para comer, elegís una carta visible de tu cuadrado (en magenta), sea tuya o ajena, y la movés UN espacio ortogonal sobre una carta más chica (en naranja). Solo se puede comer dentro de tu propio cuadrado.</li>
         <li>Cada carta come solo a hasta dos números inmediatamente más bajos. Por ejemplo, el 5 come al 3 y al 4.</li>
         <li><b>Modo animales:</b> cada número es un organismo (1 Pasto, 2 Hongo, 3 Hormiga, 4 Escarabajo, 5 Araña, 6 Lagartija, 7 Benteveo, 8 Halcón), con 2 cartas de cada uno. Cada carta come solo a los números que indica su renglón "Come a", y no se usa la regla de distancia.</li>
-        <li><b>Hongo en tus Presas:</b> al hacer una comida, podés gastarlo (botón "Gastar hongo") para ampliar en 1 el rango de comida de ese movimiento. La carta sale del juego y deja de contar en tus Presas. No es una acción: es solo la ampliación.</li>
+        <li><b>Araña en tus Presas:</b> al hacer una comida, podés gastarla (botón "Gastar araña") para ampliar en 1 el rango de comida de ese movimiento. La carta sale del juego y deja de contar en tus Presas. No es una acción: es solo la ampliación.</li>
         <li><b>Poder de la hormiga:</b> mientras una hormiga esté visible en un cuadrado, se desliza con su pila en línea ortogonal por espacios vacíos, hasta el próximo tope (otra carta o el borde). Reemplaza comer en tu turno: no comés ese turno. Arrastra todo lo que tenga debajo.</li>
         <li><b>Bots:</b> usan los poderes cuando les da más comidas.</li>
         <li><b>Poder del escarabajo:</b> usa un escarabajo de tus Presas (botón "Usar escarabajo"). Empuja una pila de tu Terreno, sea de quien sea, hasta el tope: en línea recta, hasta el último hueco libre antes de otra carta o del borde. No se puede empujar, saltar ni poner encima de otra carta. Reemplaza comer en tu turno.</li>
@@ -562,7 +562,7 @@
   function botLegal(p) {
     BOOST = 0;
     const base = legalFor(p);
-    if (ANIMAL && S.zone[p].some(c => c.v === 2 && !c.used)) {
+    if (ANIMAL && S.zone[p].some(c => c.v === 5 && !c.used)) {
       const nBase = base.filter(m => m.t === 'eat').length;
       BOOST = 1;
       const boosted = legalFor(p);
@@ -577,7 +577,7 @@
   function humanCanMove() {
     if (legalFor(0).length > 0) return true;
     // Con el hongo (bonus de comida) también podrías comer: en ese caso no hay que salir
-    if (ANIMAL && S.zone[0].some(c => c.v === 2 && !c.used)) {
+    if (ANIMAL && S.zone[0].some(c => c.v === 5 && !c.used)) {
       const prev = BOOST;
       BOOST = 1;
       const n = legalFor(0).filter(m => m.t === 'eat').length;
@@ -853,10 +853,10 @@
 
   // Gasta un hongo de la zona de comidas del humano: el rango se amplía en 1 y la carta sale del juego (deja de restar 1).
   function spendHongo(p = 0) {
-    const c = S.zone[p].find(c => c.v === 2 && !c.used);
+    const c = S.zone[p].find(c => c.v === 5 && !c.used);
     if (c) c.used = true;
     BOOST = 0;
-    logLine(`${NAMES[p]} gastó un hongo de sus Presas: amplió en 1 el rango de comida.`);
+    logLine(`${NAMES[p]} gastó una araña de sus Presas: amplió en 1 el rango de comida.`);
   }
 
   // Escarabajo (modo animales): gasta un escarabajo de tus Presas para empujar una pila de tu Terreno
@@ -910,8 +910,8 @@
 
   // Columna de poderes a la derecha del propio Terreno: solo aparecen los que se pueden usar ahora.
   // Tooltips breves de cada poder
-  const POWER_WORD = { 3: 'Se Mueve', 8: 'Vuela', 4: 'Empuja', 2: 'Amplía' };
-  const POWER_TIP = { 3: 'Se desliza en línea hasta el próximo tope', 8: 'Salta una o más cartas hasta un espacio vacío', 4: 'Empuja cualquier Carta o Pila', 2: 'Amplía en 1 el rango para comer' };
+  const POWER_WORD = { 3: 'Se Mueve', 8: 'Vuela', 4: 'Empuja', 5: 'Amplía' };
+  const POWER_TIP = { 3: 'Se desliza en línea hasta el próximo tope', 8: 'Salta una o más cartas hasta un espacio vacío', 4: 'Empuja cualquier Carta o Pila', 5: 'Amplía en 1 el rango para comer' };
 
   // Los iconos quedan visibles siempre que el poder exista; fuera de tu turno aparecen apagados.
   function powerColumn() {
@@ -922,23 +922,23 @@
     const antN = new Set(antMoves(0).map(m => m.x)).size;
     const hawkN = new Set(hawkMoves(0).map(m => m.x)).size;
     const pushN = S.zone[0].filter(c => c.v === 4 && !c.used).length;
-    const hongoN = S.zone[0].filter(c => c.v === 2 && !c.used).length;
+    const hongoN = S.zone[0].filter(c => c.v === 5 && !c.used).length;
     // Listo para usar: se resalta el ícono de afuera (solo en tu turno)
     const pushReady = S.zone[0].some(c => c.v === 4 && !c.used) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
     let hongoReady = false;
-    if (S.zone[0].some(c => c.v === 2 && !c.used)) {
+    if (S.zone[0].some(c => c.v === 5 && !c.used)) {
       const prev = BOOST;
       BOOST = 0; const nb = legalFor(0).filter(m => m.t === 'eat').length;
       BOOST = 1; const nB = legalFor(0).filter(m => m.t === 'eat').length;
       BOOST = prev;
       hongoReady = nB > nb;   // el hongo sirve si da comidas que no había
     }
-    const ready = { 3: can && antN > 0, 8: can && hawkN > 0, 4: can && pushReady, 2: can && hongoReady };
+    const ready = { 3: can && antN > 0, 8: can && hawkN > 0, 4: can && pushReady, 5: can && hongoReady };
     const items = [];
     if (antN) items.push(['pwAnt', 3, ANT === 3, antN]);
     if (hawkN) items.push(['pwHawk', 8, ANT === 8, hawkN]);
     if (pushN) items.push(['pwPush', 4, PUSH, pushN]);
-    if (hongoN) items.push(['pwHongo', 2, BOOST, hongoN]);
+    if (hongoN) items.push(['pwHongo', 5, BOOST, hongoN]);
     col.innerHTML = items.map(([id, v, on, n]) =>
       `<button id="${id}" class="pw${on ? ' on' : ''}${ready[v] ? ' ready' : ''}" title="${POWER_TIP[v]}"${can ? '' : ' disabled'}>${ICONS[v]}<span class="pwName">${POWER_WORD[v]}</span>${n > 1 ? `<span class="pwCount">${n}</span>` : ''}</button>`
     ).join('');

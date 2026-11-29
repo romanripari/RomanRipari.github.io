@@ -30,6 +30,7 @@ button:disabled{opacity:.4;cursor:default}
 <div class="wrap">
   <div>
     <div class="row"><b>Ronda <span id="rnd"></span> de 3</b> &nbsp; <span id="tot"></span></div>
+    <div class="row"><label>Modo: <select id="mode"><option value="16">16 cartas (4x4)</option><option value="12">12 cartas (4x3)</option></select></label></div>
     <div class="board" id="board"></div>
     <div class="msg" id="msg"></div>
     <div class="row">
@@ -60,15 +61,19 @@ const COL=['#c97866','#7e9caf','#8cb38c','#c4aadf'];
 const lo=v=>COME[v].length?Math.min(...COME[v]):v;
 const canEat=(a,b,boost)=>b.v<a.v && b.v>=lo(a.v)-boost;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const NB=i=>{const r=Math.floor(i/4),c=i%4,o=[];if(r>0)o.push(i-4);if(r<3)o.push(i+4);if(c>0)o.push(i-1);if(c<3)o.push(i+1);return o};
+let ROWS=4, COLS=4, NCELL=16;   // 4x4 (16 cartas) o 4x3 (12 cartas)
+const NB=i=>{const r=Math.floor(i/COLS),c=i%COLS,o=[];if(r>0)o.push(i-COLS);if(r<ROWS-1)o.push(i+COLS);if(c>0)o.push(i-1);if(c<COLS-1)o.push(i+1);return o};
 const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
 let S=null, ROUND=0, TOTAL=0, TOTB=0, RIV=0;
 
+// 16 cartas: 4 pares (fila 1-4 con columna 5-8). 12 cartas: una coordenada por celda, sale de a una.
 function makePairs(){
+  if(ROWS===3){ S.seq=shuffle(Array.from({length:12},(_,i)=>i)); S.pairIdx=0; return; }
   const lo=shuffle([1,2,3,4]), hi=shuffle([5,6,7,8]);
   S.pairs=lo.map((r,i)=>[r,hi[i]]); S.pairIdx=0;
 }
-const coordIdx=()=>{const [r,c]=S.pairs[S.pairIdx]; return (r-1)*4+(c-5)};
+const coordCount=()=>ROWS===3?12:4;
+const coordIdx=()=>ROWS===3?S.seq[S.pairIdx]:(()=>{const [r,c]=S.pairs[S.pairIdx]; return (r-1)*4+(c-5)})();
 // mueve toda la pila de x a y (la de arriba queda arriba); lo que ya estaba en y queda debajo
 function moveTop(x,y){
   const pile=[...S.under[x],S.board[x]];
@@ -80,11 +85,13 @@ function moveTop(x,y){
 
 function newRound(){
   ROUND++;
-  const own=[];for(let k=0;k<2;k++)for(let v=1;v<=8;v++)own.push({v,c:0});
+  const own=[];
+  if(ROWS===3){ [1,2,3,4,4,5,5,6,6,7,7,8].forEach(v=>own.push({v,c:0})); }   // 12 cartas: 1,2,3,8 una vez; 4,5,6,7 dos veces
+  else for(let k=0;k<2;k++)for(let v=1;v<=8;v++)own.push({v,c:0});
   // coordenadas: color 1 (una carta por número, fuera de este mazo); naturaleza: 40 cartas de colores 2 y 3
   const nat=[];
   for(let v=1;v<=8;v++)for(let j=0;j<5;j++)nat.push({v,c:j<3?2:3});
-  S={board:shuffle(own),under:Array.from({length:16},()=>[]),presas:[],rival:[],nat:shuffle(nat),shown:[],pairs:[],pairIdx:0,
+  S={board:shuffle(own),under:Array.from({length:NCELL},()=>[]),presas:[],rival:[],nat:shuffle(nat),shown:[],pairs:[],pairIdx:0,
      sel:null,chain:null,pending:false,placed:false,pushMode:false,boost:0,over:false,done:false};
   makePairs();
   S.shown=[S.nat.pop(),S.nat.pop()];
@@ -99,19 +106,19 @@ function eatsFrom(x){
 }
 function slideFrom(x){ // hormiga 3: se desliza y frena en el último espacio vacío antes del tope
   const out=[]; if(!S.board[x]||S.board[x].v!==3) return out;
-  const r0=Math.floor(x/4),c0=x%4;
-  dirs.forEach(([dr,dc])=>{let last=-1;for(let r=r0+dr,c=c0+dc;r>=0&&r<4&&c>=0&&c<4;r+=dr,c+=dc){const y=r*4+c;if(S.board[y])break;last=y}if(last>=0)out.push({t:'slide',x,y:last})});
+  const r0=Math.floor(x/COLS),c0=x%COLS;
+  dirs.forEach(([dr,dc])=>{let last=-1;for(let r=r0+dr,c=c0+dc;r>=0&&r<ROWS&&c>=0&&c<COLS;r+=dr,c+=dc){const y=r*COLS+c;if(S.board[y])break;last=y}if(last>=0)out.push({t:'slide',x,y:last})});
   return out;
 }
 function jumpFrom(x){ // halcón 8
   const out=[]; if(!S.board[x]||S.board[x].v!==8) return out;
-  const r0=Math.floor(x/4),c0=x%4;
-  dirs.forEach(([dr,dc])=>{let jumped=false;for(let r=r0+dr,c=c0+dc;r>=0&&r<4&&c>=0&&c<4;r+=dr,c+=dc){const y=r*4+c;if(S.board[y]){jumped=true;continue}if(jumped){out.push({t:'jump',x,y});break}}});
+  const r0=Math.floor(x/COLS),c0=x%COLS;
+  dirs.forEach(([dr,dc])=>{let jumped=false;for(let r=r0+dr,c=c0+dc;r>=0&&r<ROWS&&c>=0&&c<COLS;r+=dr,c+=dc){const y=r*COLS+c;if(S.board[y]){jumped=true;continue}if(jumped){out.push({t:'jump',x,y});break}}});
   return out;
 }
 function pushTargets(x){
-  const out=[], r0=Math.floor(x/4),c0=x%4;
-  dirs.forEach(([dr,dc])=>{for(let k=1;k<=3;k++){const r=r0+dr*k,c=c0+dc*k;if(r<0||r>3||c<0||c>3)break;const y=r*4+c;if(S.board[y])break;out.push({t:'push',x,y})}});
+  const out=[], r0=Math.floor(x/COLS),c0=x%COLS;
+  dirs.forEach(([dr,dc])=>{for(let k=1;k<=3;k++){const r=r0+dr*k,c=c0+dc*k;if(r<0||r>ROWS-1||c<0||c>COLS-1)break;const y=r*COLS+c;if(S.board[y])break;out.push({t:'push',x,y})}});
   return out;
 }
 function targetsOf(x){
@@ -119,8 +126,8 @@ function targetsOf(x){
   return [...eatsFrom(x),...slideFrom(x),...jumpFrom(x)];
 }
 function allMoves(){
-  const m=[];for(let x=0;x<16;x++){m.push(...eatsFrom(x),...slideFrom(x),...jumpFrom(x))}
-  if(S.presas.some(c=>c.v===4))for(let x=0;x<16;x++)if(S.board[x])m.push(...pushTargets(x));
+  const m=[];for(let x=0;x<NCELL;x++){m.push(...eatsFrom(x),...slideFrom(x),...jumpFrom(x))}
+  if(S.presas.some(c=>c.v===4))for(let x=0;x<NCELL;x++)if(S.board[x])m.push(...pushTargets(x));
   return m;
 }
 
@@ -172,7 +179,7 @@ function endTurn(){
   if(S.placed){
     S.shown.forEach(c=>S.rival.push(c)); S.shown=[]; // la Naturaleza no elegida es del contrincante
     S.placed=false;
-    S.pairIdx++; if(S.pairIdx>=4) makePairs();
+    S.pairIdx++; if(S.pairIdx>=coordCount()) makePairs();
     if(!S.over){ S.shown=[S.nat.pop(),S.nat.pop()]; }
   }
   check(); render();
@@ -186,8 +193,8 @@ function scoreB(){return S.presas.filter(c=>c.c!==0).reduce((a,c)=>a+c.v,0)}
 // ¿queda alguna jugada: comer, poder de hormiga/halcón, o empujar con escarabajo? (cuenta el hongo si lo tenés en Presas)
 function canMoveNow(){
   const any=()=>{
-    for(let x=0;x<16;x++) if(eatsFrom(x).length||slideFrom(x).length||jumpFrom(x).length) return true;
-    if(S.presas.some(c=>c.v===4)) for(let x=0;x<16;x++) if(pushTargets(x).length) return true;
+    for(let x=0;x<NCELL;x++) if(eatsFrom(x).length||slideFrom(x).length||jumpFrom(x).length) return true;
+    if(S.presas.some(c=>c.v===4)) for(let x=0;x<NCELL;x++) if(pushTargets(x).length) return true;
     return false;
   };
   if(any()) return true;
@@ -223,9 +230,9 @@ function clickCell(i){
 function render(){
   document.getElementById('rnd').textContent=ROUND;
   document.getElementById('tot').textContent=`Total A: ${TOTAL} · Total B: ${TOTB} · Contrincante: ${RIV}`;
-  const b=document.getElementById('board'); b.innerHTML='';
+  const b=document.getElementById('board'); b.innerHTML=''; b.style.gridTemplateRows=`repeat(${ROWS}, 124px)`;
   const ci=coordIdx(), tg=S.sel!==null?targetsOf(S.sel).map(m=>m.y):(S.pushMode&&S.sel!==null?pushTargets(S.sel).map(m=>m.y):[]);
-  for(let i=0;i<16;i++){
+  for(let i=0;i<NCELL;i++){
     const live=!S.over&&!S.pending;
     const eatOk=live&&targetsOf(i).some(m=>m.t==='eat');
     const pwOk=live&&S.chain===null&&(slideFrom(i).length>0||jumpFrom(i).length>0||(S.pushMode&&pushTargets(i).length>0));
@@ -238,7 +245,11 @@ function render(){
     b.appendChild(d);
   }
   const pr=document.getElementById('pairs'); pr.innerHTML='';
-  S.pairs.forEach(([r,c],i)=>{const s=document.createElement('span');s.className='pill';s.style.background=COL[1];s.style.opacity=i===S.pairIdx?'1':'0.5';if(i===S.pairIdx)s.style.boxShadow='0 0 0 3px #ff5f1f';s.textContent=`${r}-${c} (${'ABCD'[c-5]}${r})`;pr.appendChild(s)});
+  if(ROWS===3){
+    const ci2=coordIdx(), s=document.createElement('span'); s.className='pill';
+    s.style.background='#ff5f1f'; s.textContent=`${'ABCD'[ci2%COLS]}${Math.floor(ci2/COLS)+1}`; pr.appendChild(s);
+    const q=document.createElement('span'); q.textContent=` quedan ${S.seq.length-S.pairIdx-1} en el mazo`; q.style.fontSize='13px'; pr.appendChild(q);
+  } else S.pairs.forEach(([r,c],i)=>{const s=document.createElement('span');s.className='pill';s.style.background=COL[1];s.style.opacity=i===S.pairIdx?'1':'0.5';if(i===S.pairIdx)s.style.boxShadow='0 0 0 3px #ff5f1f';s.textContent=`${r}-${c} (${'ABCD'[c-5]}${r})`;pr.appendChild(s)});
   const sh=document.getElementById('shown'); sh.innerHTML='';
   S.shown.forEach((c,i)=>{const d=document.createElement('div');d.className='card nat'+(S.pending?' ok':'');d.style.background=COL[c.c];d.innerHTML=`<div class="num">${c.v}</div>${FILE[c.v]?`<img src="Cartas/${FILE[c.v]}" alt="${NAMES[c.v]}">`:''}<div class="nm">${NAMES[c.v]}</div>`;d.onclick=()=>placeNat(i);sh.appendChild(d)});
   const pz=document.getElementById('presas'); pz.innerHTML=''; S.presas.forEach(c=>{const s=document.createElement('span');s.className='pill';s.style.background=COL[c.c];s.textContent=`${c.v} ${NAMES[c.v]}`;pz.appendChild(s)});
@@ -260,6 +271,10 @@ document.getElementById('btnHongo').onclick=()=>{
 };
 document.getElementById('btnPush').onclick=()=>{ S.pushMode=!S.pushMode; S.sel=null; msg(S.pushMode?'Escarabajo: elegí una carta de tu tablero y después el hueco.':'Cancelado.'); render(); };
 document.getElementById('btnNext').onclick=()=>{ if(S.over&&ROUND<3){ newRound(); } };
+document.getElementById('mode').onchange=e=>{
+  ROWS=+e.target.value===12?3:4; NCELL=ROWS*COLS;
+  ROUND=0; TOTAL=0; TOTB=0; RIV=0; newRound();
+};
 // cortar la ronda cuando veas que no sale nada útil
 document.getElementById('btnEnd').onclick=()=>{
   if(S.over||S.pending) return;

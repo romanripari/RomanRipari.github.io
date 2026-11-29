@@ -1183,13 +1183,16 @@
       const wrap = document.createElement('div');
       wrap.className = 'boardWrap';
       // Modo animales: la carta es 5:7, así que el tablero entero también (4x4 cartas = 20:28)
-      wrap.style.aspectRatio = ANIMAL ? (side ? '5 / 4' : '4 / 5') : (side ? `${ROWS} / 4` : `4 / ${ROWS}`);
+      // Las cartas miden lo mismo en 16 y en 12 cartas: el tablero se achica en alto (o en ancho si está de costado), no la carta.
+      const hUnits = 5 * ROWS / 4;   // 5 con 4 filas, 3.75 con 3 filas
+      // De costado, la altura la dan las 4 columnas (no cambia). Arriba o abajo, la altura la dan las filas.
+      wrap.style.aspectRatio = ANIMAL ? (side ? '5 / 4' : `4 / ${hUnits}`) : (side ? `${ROWS} / 4` : `4 / ${ROWS}`);
 
       const grid = document.createElement('div');
       grid.className = 'grid';
       if (ANIMAL) {
-        grid.style.width = side ? '60%' : '86%';
-        grid.style.aspectRatio = '5 / 7';
+        grid.style.width = side ? '60%' : '86%';   // el ancho lo da la caja; solo cambia la altura
+        grid.style.aspectRatio = `20 / ${ROWS * 7}`;
       } else {
         grid.style.width = side ? `${86 * 4 / ROWS}%` : '86%';
         grid.style.aspectRatio = `4 / ${ROWS}`;

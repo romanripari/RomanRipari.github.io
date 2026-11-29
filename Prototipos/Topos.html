@@ -148,7 +148,13 @@
   </header>
 
   <div class="controls">
-    <label>Bots
+    <label>Modo
+      <select id="mode">
+        <option value="normal" selected>Normal (contra bots)</option>
+        <option value="solo">Solitario (contra el Reclutabot)</option>
+      </select>
+    </label>
+    <label id="botsLabel">Bots
       <select id="bots">
         <option value="1">1 bot (2 jugadores)</option>
         <option value="2">2 bots (3 jugadores)</option>
@@ -312,6 +318,13 @@
   }
 
   function newGame() {
+    if (document.getElementById('mode').value === 'solo') {
+      document.getElementById('botsLabel').style.display = 'none';
+      GEN++;
+      return soNewGame();
+    }
+    document.getElementById('botsLabel').style.display = '';
+    document.getElementById('table').style.display = '';
     GEN++;
     N = +document.getElementById('bots').value + 1;
     ROWS = 3;   // siempre 12 agentes
@@ -1456,6 +1469,254 @@
     if (id === 'pwHawk') toggleAnt(8);
     if (id === 'chainEnd') { S.chain = null; S.chainMove = false; S.selected = null; passNext(0); }
   });
+  // ===== Modo solitario (contra el Reclutabot) =====
+  // Mismas reglas que CadenasSolo: una Red de 12 agentes, un mazo de coordenadas (sale de a una)
+  // y dos Agentes Libres por turno. Uno va a la coordenada y el otro al Reclutabot.
+  // Puntaje igual que CadenasSolo: números distintos comidos menos agentes ocupados al final.
+  let SO = null;
+  let SOLO_ROUND = 0, SO_TOTAL = 0, SO_RIV = 0;
+  const SO_DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const soCoordIdx = () => SO.seq[SO.pairIdx];
+  const soMsg = t => { SO.msg = t; };
+  const soAvail = v => SO.presas.some(c => c.v === v && !c.used);
+  function soMakePairs() { SO.seq = shuffle(Array.from({ length: cellCount() }, (_, i) => i)); SO.pairIdx = 0; }
+  // mueve toda la pila de x a y (la de arriba queda arriba)
+  function soMoveTop(x, y) {
+    const pile = [...SO.under[x], SO.board[x]];
+    SO.under[x] = []; SO.board[x] = null;
+    const top = pile.pop();
+    SO.under[y] = [...SO.under[y], ...pile];
+    SO.board[y] = top;
+  }
+  function soCanEat(a, b) {
+    if (b.v >= a.v) return false;
+    const lo = COME[a.v].length ? Math.min(...COME[a.v]) : a.v;
+    return b.v >= lo - SO.boost;
+  }
+  function soEats(x) {
+    const out = [], a = SO.board[x]; if (!a) return out;
+    nbrs(x).forEach(y => { const b = SO.board[y]; if (b && soCanEat(a, b)) out.push({ t: 'eat', x, y }); });
+    return out;
+  }
+  // 3 (Caminar): se desliza y frena en el último espacio vacío antes del tope
+  function soSlide(x) {
+    const out = []; if (!SO.board[x] || SO.board[x].v !== 3) return out;
+    const r0 = Math.floor(x / COLS), c0 = x % COLS;
+    SO_DIRS.forEach(([dr, dc]) => {
+      let last = -1;
+      for (let r = r0 + dr, c = c0 + dc; r >= 0 && r < ROWS && c >= 0 && c < COLS; r += dr, c += dc) {
+        const y = r * COLS + c; if (SO.board[y]) break; last = y;
+      }
+      if (last >= 0) out.push({ t: 'slide', x, y: last });
+    });
+    return out;
+  }
+  // 8 (Atravesar): salta sobre agentes en línea recta y cae en el primer espacio vacío
+  function soJump(x) {
+    const out = []; if (!SO.board[x] || SO.board[x].v !== 8) return out;
+    const r0 = Math.floor(x / COLS), c0 = x % COLS;
+    SO_DIRS.forEach(([dr, dc]) => {
+      let jumped = false;
+      for (let r = r0 + dr, c = c0 + dc; r >= 0 && r < ROWS && c >= 0 && c < COLS; r += dr, c += dc) {
+        const y = r * COLS + c;
+        if (SO.board[y]) { jumped = true; continue; }
+        if (jumped) { out.push({ t: 'jump', x, y }); break; }
+      }
+    });
+    return out;
+  }
+  // 5 (Carpetear): empuja hasta el tope, en línea recta
+  function soPush(x) {
+    const out = []; if (!SO.board[x]) return out;
+    const r0 = Math.floor(x / COLS), c0 = x % COLS;
+    SO_DIRS.forEach(([dr, dc]) => {
+      let last = -1;
+      for (let r = r0 + dr, c = c0 + dc; r >= 0 && r < ROWS && c >= 0 && c < COLS; r += dr, c += dc) {
+        const y = r * COLS + c; if (SO.board[y]) break; last = y;
+      }
+      if (last >= 0) out.push({ t: 'push', x, y: last });
+    });
+    return out;
+  }
+  function soTargets(x) { return [...soEats(x), ...soSlide(x), ...soJump(x)]; }
+  function soHasMove() {
+    for (let x = 0; x < cellCount(); x++) if (soTargets(x).length) return true;
+    if (soAvail(5)) for (let x = 0; x < cellCount(); x++) if (soPush(x).length) return true;
+    return false;
+  }
+  function soCanMove() {
+    if (soHasMove()) return true;
+    if (soAvail(1) && !SO.boost) { SO.boost = 1; const ok = soHasMove(); SO.boost = 0; if (ok) return true; }
+    return false;
+  }
+  function soRoundScore() { return new Set(SO.eatenVals).size - SO.board.filter(Boolean).length; }
+  function soRivalScore() { return new Set(SO.rival.map(c => c.v)).size; }
+  function soFinish(prefix) {
+    SO.over = true; SO.score = soRoundScore(); SO_TOTAL += SO.score; SO_RIV += soRivalScore();
+    soMsg(`${prefix} Puntaje: ${SO.score}. Reclutabot: ${soRivalScore()}.`);
+  }
+  function soCheck() {
+    if (SO.over) return;
+    if (SO.board.filter(Boolean).length <= 1 || !soCanMove()) soFinish(`Fin de la ronda ${SOLO_ROUND}.`);
+  }
+  function soAct(m) {
+    if (SO.over || SO.pending) return;
+    if (m.t !== 'eat') SO.boost = 0;
+    SO.sel = null;
+    if (m.t === 'eat') {
+      const target = SO.board[m.y];
+      const beneathOwn = target.c !== 0 ? SO.under[m.y].filter(c => c.c === 0) : [];
+      if (target.c !== 0) SO.under[m.y] = SO.under[m.y].filter(c => c.c !== 0);
+      SO.eatenVals = SO.eatenVals.concat([target.v], beneathOwn.map(c => c.v));
+      if (target.c === 0) SO.eatenOwn.push(target);
+      soMoveTop(m.x, m.y);
+      if (SO.boost) { const h = SO.presas.find(c => c.v === 1 && !c.used); if (h) h.used = true; SO.boost = 0; }
+      if (target.c === 0) {
+        SO.pending = true;
+        soMsg(`Comiste una propia (${target.v}): sale del juego. Elegí AHORA un Agente Libre para la coordenada marcada.`);
+        return soRender();
+      }
+      SO.presas.push(target, ...beneathOwn);
+      soMsg(`Comiste un ${target.v} ajeno: va a tus Reclutados.`);
+      return soEndTurn();
+    }
+    if (m.t === 'slide' || m.t === 'jump') {
+      soMoveTop(m.x, m.y);
+      soMsg(`Usaste el poder de ${ANIMAL_NAMES[SO.board[m.y].v]}. Turno terminado.`);
+      return soEndTurn();
+    }
+    if (m.t === 'push') {
+      const h = SO.presas.find(c => c.v === 5 && !c.used); if (h) h.used = true;
+      soMoveTop(m.x, m.y); SO.pushMode = false;
+      soMsg('Carpetear: empujaste una carta hasta el tope. Turno terminado.');
+      return soEndTurn();
+    }
+  }
+  function soClick(i) {
+    if (SO.over || SO.pending) return;
+    if (SO.pushMode) {
+      if (SO.sel !== null && soPush(SO.sel).some(m => m.y === i)) return soAct({ t: 'push', x: SO.sel, y: i });
+      if (SO.board[i] && SO.sel !== i) { SO.sel = i; return soRender(); }
+      if (SO.sel === i) { SO.sel = null; return soRender(); }
+      SO.pushMode = false; soMsg('Carpetear no usado: sigue disponible.');
+    }
+    if (SO.sel !== null) {
+      const mv = soTargets(SO.sel).find(m => m.y === i);
+      if (mv) return soAct(mv);
+      if (SO.sel === i) { SO.sel = null; return soRender(); }
+    }
+    if (SO.board[i]) {
+      SO.sel = i;
+      const n = soTargets(i).length;
+      soMsg(n ? `Carta ${SO.board[i].v} (${ANIMAL_NAMES[SO.board[i].v]}): ${n} movimiento(s) posible(s) marcados.` : 'Esa carta no tiene movimientos.');
+    }
+    soRender();
+  }
+  function soPlaceNat(i) {
+    if (!SO.pending) return;
+    const card = SO.shown.splice(i, 1)[0];
+    const ci = soCoordIdx();
+    if (SO.board[ci]) SO.under[ci].push(SO.board[ci]);   // la que estaba queda debajo
+    SO.board[ci] = card; SO.pending = false; SO.placed = true;
+    soMsg('Colocaste el Agente Libre en la coordenada. El otro fue al Reclutabot.');
+    soEndTurn();
+  }
+  function soEndTurn() {
+    SO.sel = null; SO.pushMode = false; SO.boost = 0; SO.pending = false;
+    // la coordenada avanza solo si se colocó un Agente Libre
+    if (SO.placed) {
+      SO.shown.forEach(c => SO.rival.push(c)); SO.shown = [];
+      SO.placed = false;
+      SO.pairIdx++; if (SO.pairIdx >= cellCount()) soMakePairs();
+      if (!SO.over) SO.shown = [SO.nat.pop(), SO.nat.pop()];
+    }
+    soCheck(); soRender();
+  }
+  function soNewRound() {
+    SOLO_ROUND++;
+    const seen = {};
+    const own = shuffle([1, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8]).map(v => {
+      const s = seen[v] ? 'b' : 'a'; seen[v] = true; return { v, c: 0, s };
+    });
+    // Agentes Libres: 5 copias de cada número. Colores 2 (verde) y 3 (rosa), como en CadenasSolo.
+    const nat = [];
+    for (let v = 1; v <= 8; v++) for (let j = 0; j < 5; j++) nat.push({ v, c: j < 3 ? 2 : 3, s: (v >= 4 && v <= 7 && j % 2 === 1) ? 'b' : 'a' });
+    SO = { board: own, under: Array.from({ length: cellCount() }, () => []), presas: [], eatenVals: [], eatenOwn: [],
+      rival: [], nat: shuffle(nat), shown: [], seq: [], pairIdx: 0, sel: null, pending: false, placed: false,
+      pushMode: false, boost: 0, over: false, score: 0, msg: '' };
+    soMakePairs();
+    SO.shown = [SO.nat.pop(), SO.nat.pop()];
+    soMsg('Turno tuyo. Tocá una carta de tu Red para ver sus movimientos.');
+    soCheck(); soRender();
+  }
+  function soNewGame() { SOLO_ROUND = 0; SO_TOTAL = 0; SO_RIV = 0; soNewRound(); }
+  function soNextRound() { if (SO.over && SOLO_ROUND < ROUNDS) soNewRound(); }
+
+  function soRender() {
+    const el = document.getElementById('table');
+    el.style.display = 'block';
+    el.style.gridTemplateRows = ''; el.style.gridTemplateColumns = ''; el.style.justifyContent = '';
+    const ci = soCoordIdx();
+    const live = !SO.over && !SO.pending;
+    const tg = SO.sel !== null ? (SO.pushMode ? soPush(SO.sel) : soTargets(SO.sel)).map(m => m.y) : [];
+    let cells = '';
+    for (let i = 0; i < cellCount(); i++) {
+      const c = SO.board[i];
+      const cls = ['cell', 'animal'];
+      if (tg.includes(i)) cls.push('target');
+      if (SO.sel === i) cls.push('selected');
+      let style = 'aspect-ratio:2/3;';
+      if (!c) style += 'background:#fbfaf6;';
+      if (i === ci && live) style += 'box-shadow:inset 0 0 0 4px #ff5f1f;';
+      let inner = '';
+      if (c) {
+        inner = cardHTML(c);
+        if (SO.under[i].length) {
+          inner += '<div class="uwrap" style="left:0;right:0;top:2cqw;bottom:auto;justify-content:center;">' +
+            '<div class="under" style="font-size:16cqw;color:#000;background:rgba(255,255,255,.85);border-radius:3px;">' +
+            SO.under[i].slice().reverse().map(x => `<span>${x.v}</span>`).join('') + '</div></div>';
+        }
+      }
+      cells += `<div class="${cls.join(' ')}" data-i="${i}" style="${style}">${inner}</div>`;
+    }
+    const free = SO.shown.map((c, i) =>
+      `<div class="soFree" data-free="${i}" style="position:relative;width:96px;aspect-ratio:2/3;${SO.pending ? 'cursor:pointer;outline:3px solid #ff5f1f;' : 'opacity:.85;'}">${cardHTML(c)}</div>`).join('');
+    const pill = (c, extra = '') => `<span style="display:inline-block;margin:2px;padding:2px 8px;border-radius:12px;background:#ece7db;${extra}">${c.v} ${ANIMAL_NAMES[c.v]}</span>`;
+    const presas = SO.presas.map(c => pill(c, c.used ? 'opacity:.45;text-decoration:line-through;' : '')).join('') +
+      SO.eatenOwn.map(c => pill(c)).join('');
+    const rival = SO.rival.map(c => pill(c)).join('');
+    const occupied = SO.board.filter(Boolean).length;
+    const header = SOLO_ROUND >= ROUNDS && SO.over ? 'Juego terminado' : `Ronda ${SOLO_ROUND} de ${ROUNDS}`;
+    const coordLabel = `${LETTERS[ci % COLS]}${Math.floor(ci / COLS) + 1}`;
+    const btn = (id, txt, on) => `<button id="${id}" ${on ? '' : 'disabled'} style="padding:6px 12px;">${txt}</button>`;
+    el.innerHTML =
+      `<div style="font-weight:700;margin-bottom:8px;">${header} · Total: ${SO_TOTAL} · Reclutabot: ${SO_RIV}</div>` +
+      `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">` +
+        `<div id="soBoard" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:min(460px,100%);">${cells}</div>` +
+        `<div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:10px;">` +
+          `<div>Coordenada: <span style="display:inline-block;padding:2px 10px;border-radius:12px;background:#ff5f1f;color:#fff;font-weight:700;">${coordLabel}</span> quedan ${SO.seq.length - SO.pairIdx - 1} en el mazo</div>` +
+          `<div>Agentes Libres ${SO.pending ? '(elegí uno)' : ''}<div style="display:flex;gap:10px;margin-top:6px;">${free}</div></div>` +
+          `<div>Reclutados: ${presas || '<span style="color:#888">ninguno</span>'}</div>` +
+          `<div>Reclutabot: ${rival || '<span style="color:#888">ninguno</span>'}</div>` +
+          `<div>Números distintos comidos <b>${new Set(SO.eatenVals).size}</b> − ocupados <b>${occupied}</b> = <b>${soRoundScore()}</b><br>Reclutabot (distintos de Agentes Libres no elegidos): <b>${soRivalScore()}</b></div>` +
+          `<div style="min-height:2.5em;">${SO.msg || ''}</div>` +
+          `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
+            btn('soPinch', SO.boost ? 'No usar Pinchar' : 'Usar Pinchar (1)', live && soAvail(1) && !SO.sel) +
+            btn('soCarp', SO.pushMode ? 'No usar Carpetear' : 'Usar Carpetear (5)', live && soAvail(5)) +
+            btn('soEndRound', 'Salir de la ronda', live) +
+            btn('soNext', 'Siguiente ronda', SO.over && SOLO_ROUND < ROUNDS) +
+          `</div>` +
+        `</div>` +
+      `</div>`;
+    el.querySelectorAll('#soBoard .cell').forEach(d => d.addEventListener('click', () => soClick(+d.dataset.i)));
+    el.querySelectorAll('.soFree').forEach(d => d.addEventListener('click', () => soPlaceNat(+d.dataset.free)));
+    document.getElementById('soPinch').onclick = () => { SO.boost = SO.boost ? 0 : 1; soMsg(SO.boost ? 'Pinchar activado: el próximo movimiento de comer tiene rango +1.' : 'Pinchar no usado: sigue disponible.'); soRender(); };
+    document.getElementById('soCarp').onclick = () => { SO.pushMode = !SO.pushMode; SO.sel = null; soMsg(SO.pushMode ? 'Carpetear: elegí una carta de tu Red y después el hueco.' : 'Cancelado.'); soRender(); };
+    document.getElementById('soEndRound').onclick = () => { if (live) soFinish('Ronda terminada a mano.'); soRender(); };
+    document.getElementById('soNext').onclick = soNextRound;
+  }
+
+  document.getElementById('mode').addEventListener('change', newGame);
   document.getElementById('newGame').addEventListener('click', newGame);
   document.getElementById('bots').addEventListener('change', newGame);
 

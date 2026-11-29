@@ -85,7 +85,7 @@
   .aName { font-size:11.5cqw; font-weight:700; line-height:1.05; }
   .aData { font-size:13cqw; font-weight:700; line-height:1.1; color:#000; }
 
-  /* Columna de poderes a la derecha del propio Terreno (solo modo animales) */
+  /* Columna de poderes a la derecha del propio Red (solo modo animales) */
   .sideRight { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:10px; justify-self:start; }
   .powCol { display:flex; flex-direction:row; flex-wrap:wrap; gap:8px; }
   .pw { position:relative; width:46px; height:46px; padding:4px; border-radius:8px; background:#fff; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; }
@@ -167,10 +167,10 @@
       <div class="box powers">
         <h2>Poderes (modo agentes)</h2>
         <ul class="powerList">
-          <li><b>Técnico (2), poder Pinchar:</b> en tus reclutados, al hacer un reclutamiento podés gastarlo para ampliar en 1 el rango de reclutamiento de ese movimiento. Se gasta una sola vez: queda girada y sigue contando para los números distintos.</li>
-          <li><b>Sombra (3), poder Caminar:</b> mientras esté visible, se desliza con su célula en línea ortogonal por espacios vacíos, hasta el próximo tope (otra agente o el borde). Reemplaza reclutar en tu turno.</li>
-          <li><b>007 (8), poder Cruzar la frontera:</b> mientras esté visible, salta una o más agentes o células en línea ortogonal y cae en el primer espacio vacío. Reemplaza reclutar en tu turno.</li>
-          <li><b>Chantajista (4), poder Carpetear:</b> en tus reclutados, gastalo para empujar una célula de tu Terreno hasta el tope, en línea recta. No puede saltar ni empujar otras agentes. Reemplaza reclutar en tu turno.</li>
+          <li><b>Técnico (2), poder Pinchar:</b> al reclutar, podés gastarlo para ampliar en 1 el rango de ese movimiento. Se gasta una sola vez: queda girado en tus reclutados y sigue contando para los números distintos.</li>
+          <li><b>Sombra (3), poder Caminar:</b> si está visible en tu Red, podés usarla en tu turno en lugar de reclutar. Se desliza con su célula en línea recta por casillas vacías, hasta el próximo tope (otro agente o el borde).</li>
+          <li><b>007 (8), poder Cruzar la frontera:</b> si está visible en tu Red, podés usarlo en tu turno en lugar de reclutar. Salta una o más agentes o células en línea recta y cae en la primera casilla vacía.</li>
+          <li><b>Chantajista (4), poder Carpetear:</b> si tenés uno en tus reclutados, podés gastarlo en tu turno en lugar de reclutar. Empuja una célula de tu Red, sea de quien sea, hasta el tope, en línea recta. No puede saltar ni empujar otros agentes. Se gasta una sola vez.</li>
         </ul>
       </div>
       <div class="box">
@@ -189,59 +189,46 @@
   <section class="rules">
     <details open>
       <summary>Objetivo</summary>
-      <p>Al final de la ronda cada jugador suma dos cosas. Gana el que MÁS puntos tiene.</p>
+      <p>Al final de la ronda, cada reclutador suma dos cosas. Gana el que MÁS puntos tiene.</p>
       <ul>
-        <li><b>Espacios vacíos:</b> 1 punto por cada espacio del propio Terreno que quedó sin agente.</li>
-        <li><b>Números distintos:</b> 1 punto por cada número distinto entre los agentes reclutados, incluidas las propias que quedaron abajo de un agente ajena.</li>
+        <li><b>Espacios vacíos:</b> 1 punto por cada casilla de tu Red que quedó sin agente.</li>
+        <li><b>Números distintos:</b> 1 punto por cada número distinto entre tus agentes reclutados, incluidos los propios que quedaron debajo de un agente ajeno.</li>
       </ul>
     </details>
     <details>
       <summary>Preparación</summary>
       <ul>
-        <li>Cada jugador tiene un cuadrado de 4 columnas (a-d) y 3 filas (12 agentes). Sus agentes son de su color. Los números 1, 2, 3 y 8 aparecen una vez y el 4, 5, 6 y 7 dos veces.</li>
-        <li>La casilla a1 (arriba a la izquierda antes de girar el cuadrado) va marcada levemente.</li>
-        <li>Los cuadrados se ubican en cruz: vos abajo, y los demás a tu izquierda, arriba y a tu derecha. Con 3 jugadores, los otros dos cuadrados quedan arriba a la izquierda y a la derecha, formando un triángulo.</li>
-        <li>Debajo de cada cuadrado hay una tira: tus reclutados.</li>
+        <li>Cada reclutador tiene una Red de 4 columnas (a-d) y 3 filas, con 12 agentes. Sus agentes son de su color. Los números 1, 2, 3 y 8 aparecen una vez, y el 4, 5, 6 y 7 dos veces.</li>
+        <li>Los agentes se reparten al azar sobre cada Red.</li>
+        <li>Las Redes se ubican en cruz: la tuya abajo, y las de los demás a tu izquierda, arriba y a tu derecha. Con 2 reclutadores, las Redes van una al lado de la otra. Con 3, las de los otros dos quedan arriba a la izquierda y a la derecha, formando un triángulo.</li>
+        <li>Debajo de tu Red hay una tira con tus reclutados.</li>
       </ul>
     </details>
     <details>
       <summary>Cómo se recluta</summary>
       <ul>
-        <li>Para reclutar, elegís un agente visible de tu cuadrado (en magenta), sea tuya o ajena, y la movés UN espacio ortogonal sobre un agente más chica (en naranja). Solo se puede reclutar dentro de tu propio cuadrado.</li>
-        <li>Cada agente recluta solo a hasta dos números inmediatamente más bajos. Por ejemplo, el 5 recluta al 3 y al 4.</li>
-        <li><b>Modo agentes:</b> cada número es un agente (1 Informante, 2 Técnico, 3 Sombra, 4 Chantajista, 5 Espía, 6 Topo, 7 Agente encubierto, 8 007), con 2 agentes de cada uno. Cada agente recluta solo a los números que indica su renglón "Recluta a", y no se usa la regla de distancia.</li>
-        <li><b>Técnico en tus reclutados (poder Pinchar):</b> al reclutar, podés gastarlo (botón "Pinchar") para ampliar en 1 el rango de reclutamiento de ese movimiento. El agente se gasta una sola vez: queda girada y sigue contando para los números distintos. No es una acción: es solo la ampliación.</li>
-        <li><b>Poder Caminar (ex hormiga):</b> mientras una Sombra esté visible en un cuadrado, se desliza con su célula en línea ortogonal por espacios vacíos, hasta el próximo tope (otra agente o el borde). Reemplaza reclutar en tu turno: no comés ese turno. Arrastra todo lo que tenga debajo.</li>
-        <li><b>Bots:</b> usan los poderes cuando les da más reclutados.</li>
-        <li><b>Poder Carpetear (ex escarabajo):</b> usa un Chantajista de tus reclutados (botón "Carpetear"). Empuja una célula de tu Terreno, sea de quien sea, hasta el tope: en línea recta, hasta el último hueco libre antes de otra agente o del borde. No se puede empujar, saltar ni poner encima de otra agente. Reemplaza reclutar en tu turno.</li>
-        <li>Si hay alguna reclutamiento legal, tenés que reclutar (podés usar antes un poder de Sombra, 007 o Chantajista). Si no tenés ninguna reclutamiento, podés usar un poder, o salir de la ronda si no podés hacer nada.</li>
-        <li>La célula que recluta se mueve ENTERA a la casilla reclutamiento, y su casilla de origen queda vacía.</li>
-        <li><b>Si comés un agente propia visible:</b> toda su célula (con lo que tenga debajo) pasa al vecino de ese lado de tu cuadrado, en la MISMA posición (fila y columna). Al final del turno. No te resta puntos.</li>
-        <li><b>Si comés un agente ajena visible:</b> toda su célula va a tus reclutados (la tira debajo de tu cuadrado). Ahí te resta 1 por cada agente de la célula.</li>
-        <li><b>Encadenar:</b> si después de reclutar, la misma agente puede volver a reclutar, sigue reclutando en el mismo turno.</li>
-        <li>Una célula propia cuya agente visible tiene número PAR pasa al vecino de la derecha; si es IMPAR, al de la izquierda. Se pone en la misma casilla, con todo lo que tenga abajo, y tapa lo que hubiera.</li>
-        <li>Los agentes tapadas se ven como números en la esquina inferior izquierda de el agente, separados por comas.</li>
-      </ul>
-    </details>
-    <details>
-      <summary>Mover</summary>
-      <ul>
-        <li>Los bots reclutan siempre lo máximo que pueden.</li>
+        <li>Para reclutar, elegís un agente visible de tu Red, sea propio o ajeno, y lo movés una casilla ortogonal (arriba, abajo, izquierda o derecha) sobre un agente visible de tu Red con un número 1 o 2 menor. Solo se recluta dentro de tu Red.</li>
+        <li>Cada agente recluta solo a los dos números inmediatamente más bajos. Por ejemplo, el 5 recluta al 3 y al 4. El 1 no recluta a nadie y el 2 solo al 1.</li>
+        <li>La célula que recluta se mueve entera a la casilla de destino, y su casilla de origen queda vacía.</li>
+        <li><b>Si reclutás un agente ajeno:</b> toda su célula va a tu zona de Reclutados (la tira debajo de tu Red).</li>
+        <li><b>Si reclutás un agente propio:</b> su célula, con lo que tenga debajo, pasa a la Red de otro reclutador, según el número del agente: si es par, al vecino de la derecha; si es impar, al de la izquierda. Queda en la misma casilla (fila y columna) y tapa lo que hubiera ahí. Se hace al final del turno.</li>
+        <li><b>Encadenar:</b> si después de reclutar, el mismo agente puede volver a reclutar, sigue reclutando en el mismo turno.</li>
+        <li>Si tenés algún reclutamiento legal, tenés que reclutar, aunque antes podés usar un poder.</li>
       </ul>
     </details>
     <details>
       <summary>Salir de la ronda</summary>
       <ul>
-        <li>Si no tenés reclutados ni movimientos válidos, salís de la ronda. Ya no jugás ni recibís agentes (las que te llegarían se van del juego). Tu Terreno y tus reclutados quedan como están y cuentan para el puntaje.</li>
+        <li>Podés salir de la ronda cuando quieras. Al salir ya no jugás ni recibís agentes; tu Red y tus reclutados quedan como están y cuentan para el puntaje.</li>
+        <li>Si no tenés ningún reclutamiento ni poder posible, pasás automáticamente.</li>
+        <li>Si a un reclutador le queda un solo agente visible en su Red, sea propio o ajeno, pasa automáticamente.</li>
       </ul>
     </details>
     <details>
       <summary>Fin de ronda</summary>
       <ul>
-        <li>La ronda termina cuando ya salieron todos los jugadores, o cuando a un jugador le queda una sola agente propia visible en su cuadrado.</li>
-        <li>Puntaje de la ronda: según la modalidad elegida (ver Objetivo).</li>
-        <li>Se juegan 3 rondas. Cada ronda se rearma desde cero. Gana el que más puntos suma. En empate, gana el que tenga menos agentes reclutadas.</li>
-        <li>Íconos: <span class="ic ic-vis"><i></i></span> agentes visibles en tu Terreno (restan 1 cada una).</li>
+        <li>La ronda termina cuando ya pasaron todos los reclutadores.</li>
+        <li>Se juegan 3 rondas. Cada ronda se rearma desde cero. Gana el que más puntos suma. En empate en la última ronda, gana el que tenga menos agentes reclutados.</li>
       </ul>
     </details>
   </section>
@@ -267,7 +254,7 @@
   const LO_COMEN = {};
   for (const n in COME) for (const p of COME[n]) (LO_COMEN[p] ??= []).push(+n);
   let ANIMAL = false;
-  // Puntaje único: suma de los números de los agentes reclutados, menos 1 por cada agente visible en tu Terreno.
+  // Puntaje único: suma de los números de los agentes reclutados, menos 1 por cada agente visible en tu Red.
   // Íconos anteriores en SVG (ya no se usan; quedan de respaldo)
   const ICONS_SVG = {
     1: `<svg viewBox="0 0 100 100"><path d="M28 92 Q24 50 12 22 Q40 46 42 92Z" fill="#4a9b3c"/><path d="M50 92 Q48 40 50 8 Q62 44 58 92Z" fill="#6cbf4a"/><path d="M72 92 Q74 52 88 26 Q76 58 78 92Z" fill="#3c8a33"/></svg>`,
@@ -407,7 +394,7 @@
     return new Set(S.zone[p].map(c => c.v)).size;
   }
 
-  // Espacios vacíos al final en el propio Terreno
+  // Espacios vacíos al final en el propio Red
   function emptySpaces(p) {
     return cellCount() - visibleCount(p);
   }
@@ -680,7 +667,7 @@
     later(() => advance(p));
   }
 
-  // Salir de la ronda: no jugás más, pero tu Terreno y tus reclutados cuentan.
+  // Salir de la ronda: no jugás más, pero tu Red y tus reclutados cuentan.
   function passTurn(p, msg) {
     S.out[p] = true;
     S.selected = null;
@@ -697,8 +684,7 @@
   }
 
   function endCheck() {
-    if (activeCount() === 0) return true;                 // ya salieron todos
-    return S.quads.some((_, p) => visibleCount(p) <= 1);  // a alguien le queda una sola agente visible en su tablero (propia o ajena)
+    return activeCount() === 0;   // la ronda termina cuando ya pasaron todos los reclutadores
   }
 
   function nextActive(p) {
@@ -715,6 +701,10 @@
     ANT = 0; ANTSEL = null;
     S.chain = null; S.chainMove = false;   // al cambiar de turno no puede quedar una cadena colgada
     S.selected = null;                     // ni una selección del turno anterior (p. ej. de un bot)
+    // Si a un reclutador le queda un solo agente visible en su Red (propio o ajeno), pasa automáticamente
+    for (let q = 0; q < N; q++) {
+      if (!S.out[q] && visibleCount(q) <= 1) { S.out[q] = true; S.lastNote = `${NAMES[q]} quedó con un solo agente visible y pasa.`; }
+    }
     if (endCheck()) { endRound(); return; }
     S.turn = nextActive(p);
     render();
@@ -867,7 +857,7 @@
     logLine(`${NAMES[p]} pinchó la línea: amplió en 1 el rango de reclutamiento.`);
   }
 
-  // Escarabajo (modo animales): gasta un escarabajo de tus reclutados para empujar una célula de tu Terreno
+  // Escarabajo (modo animales): gasta un escarabajo de tus reclutados para empujar una célula de tu Red
   // hasta el tope: en línea recta, hasta el último hueco libre antes de otra agente o del borde. Sin saltar ni empujar otras agentes. No ocupa turno.
   let PUSH = 0;
   // Hormiga (modo del humano): elegís la hormiga y después el espacio vacío a donde moverla
@@ -916,7 +906,7 @@
     render();
   }
 
-  // Columna de poderes a la derecha del propio Terreno: solo aparecen los que se pueden usar ahora.
+  // Columna de poderes a la derecha del propio Red: solo aparecen los que se pueden usar ahora.
   // Tooltips breves de cada poder
   const POWER_WORD = { 3: 'Caminar', 8: 'Cruzar', 4: 'Carpetear', 2: 'Pinchar' };
   const POWER_TIP = { 3: 'Se desliza en línea hasta el próximo tope', 8: 'Cruza la frontera: salta una o más agentes hasta un espacio vacío', 4: 'Carpetea: empuja cualquier agente o célula', 2: 'Pincha la línea: amplía en 1 el rango para reclutar' };
@@ -1025,7 +1015,7 @@
   // Solo se puede salir si no hay reclutados
   function humanPass() {
     if (S.turn !== 0 || S.busy || S.roundOver || S.gameOver || S.chain || PUSH || ANT || S.acted) return;
-    passTurn(0, 'Saliste de la ronda. Tu Terreno y tus reclutados quedan como están y ya no recibís agentes.');
+    passTurn(0, 'Saliste de la ronda. Tu Red y tus reclutados quedan como están y ya no recibís agentes.');
   }
 
   // ← vecino de la izquierda, → vecino de la derecha, ✕ va a tu zona de reclutados, ▫ espacio vacío
@@ -1091,7 +1081,7 @@
     if (S.log.length > 120) S.log.length = 120;
   }
 
-  const SCORE_TEXT = 'Puntaje: 1 pt por espacio vacío al final en tu Terreno + 1 pt por número distinto reclutado (también las propias que quedaron abajo de una ajena). Gana el que MÁS tiene.';
+  const SCORE_TEXT = 'Puntaje: 1 pt por espacio vacío al final en tu Red + 1 pt por número distinto reclutado (también las propias que quedaron abajo de una ajena). Gana el que MÁS tiene.';
 
   function updateScoreUI() {
     document.getElementById('scoreText').textContent = SCORE_TEXT;
@@ -1164,7 +1154,7 @@
     const tableEl = document.getElementById('table');
     tableEl.innerHTML = '';
     tableEl.style.gridTemplateRows = N === 3 ? 'auto auto' : 'auto auto auto';
-    // Con 3 jugadores, las tres columnas tienen el mismo ancho que tu Terreno (los rotados quedan del mismo tamaño)
+    // Con 3 jugadores, las tres columnas tienen el mismo ancho que tu Red (los rotados quedan del mismo tamaño)
     tableEl.style.gridTemplateColumns = N === 3 ? '240px 240px 240px' : '';
     // Con las columnas fijas, centra el conjunto dentro de su espacio (como en 4 jugadores)
     tableEl.style.justifyContent = N === 3 ? 'center' : '';
@@ -1449,7 +1439,7 @@
     const b = e.target.closest('button');
     const id = b ? b.id : '';
     if (id === 'nextRound') nextRound();
-    if (id === 'passBtn' && confirm('¿Salir de la ronda? Dejás de jugar en esta ronda, pero tu Terreno y tus reclutados cuentan.')) humanPass();
+    if (id === 'passBtn' && confirm('¿Salir de la ronda? Dejás de jugar en esta ronda, pero tu Red y tus reclutados cuentan.')) humanPass();
     if (id === 'pwHongo') { BOOST = BOOST ? 0 : 1; render(); }
     if (id === 'pwPush') togglePush();
     if (id === 'pwAnt') toggleAnt(3);

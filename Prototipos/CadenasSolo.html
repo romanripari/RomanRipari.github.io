@@ -207,7 +207,7 @@ function canMoveNow(){
 }
 function check(){
   if(S.over) return;
-  if(ownVisible()<=1 || !canMoveNow()){
+  if(S.board.filter(Boolean).length<=1 || !canMoveNow()){   // queda una sola carta visible en el tablero, sea propia o ajena
     S.over=true; S.done=true; S.score=roundScore(); TOTAL+=S.score; RIV+=rivalScore();
     msg(`Fin de la ronda ${ROUND}. Puntaje: ${S.score}. Contrincante: ${rivalScore()}.`);
   }

@@ -89,7 +89,7 @@ function newRound(){
   // coordenadas: color 1 (una carta por número, fuera de este mazo); naturaleza: 40 cartas de colores 2 y 3
   const nat=[];
   for(let v=1;v<=8;v++)for(let j=0;j<5;j++)nat.push({v,c:j<3?2:3});
-  S={board:shuffle(own),under:Array.from({length:NCELL},()=>[]),presas:[],rival:[],eatenSum:0,eatenVals:[],nat:shuffle(nat),shown:[],pairs:[],pairIdx:0,
+  S={board:shuffle(own),under:Array.from({length:NCELL},()=>[]),presas:[],rival:[],eatenSum:0,eatenVals:[],eatenOwn:[],nat:shuffle(nat),shown:[],pairs:[],pairIdx:0,
      sel:null,chain:null,pending:false,placed:false,pushMode:false,boost:0,over:false,done:false};
   makePairs();
   S.shown=[S.nat.pop(),S.nat.pop()];
@@ -139,6 +139,7 @@ function act(m){
     if(target.c!==0) S.under[m.y]=S.under[m.y].filter(c=>c.c!==0);
     S.eatenSum=(S.eatenSum||0)+target.v+beneathOwn.reduce((a,c)=>a+c.v,0);   // todo lo comido, propio o ajeno
     S.eatenVals=(S.eatenVals||[]).concat([target.v],beneathOwn.map(c=>c.v));   // valores comidos, para contar distintos
+    if(target.c===0) S.eatenOwn=(S.eatenOwn||[]).concat([target]);   // propias comidas: salen del juego y no van a Presas
     moveTop(m.x,m.y);
     if(S.boost){ const hi=S.presas.findIndex(c=>c.v===2); if(hi>=0) S.presas.splice(hi,1); S.boost=0; }
     if(target.c===0){
@@ -254,7 +255,7 @@ function render(){
   }
   const sh=document.getElementById('shown'); sh.innerHTML='';
   S.shown.forEach((c,i)=>{const d=document.createElement('div');d.className='card nat'+(S.pending?' ok':'');d.style.background=COL[c.c];d.innerHTML=`<div class="num">${c.v}</div>${FILE[c.v]?`<img src="Cartas/${FILE[c.v]}" alt="${NAMES[c.v]}">`:''}<div class="nm">${NAMES[c.v]}</div>`;d.onclick=()=>placeNat(i);sh.appendChild(d)});
-  const pz=document.getElementById('presas'); pz.innerHTML=''; S.presas.forEach(c=>{const s=document.createElement('span');s.className='pill';s.style.background=COL[c.c];s.textContent=`${c.v} ${NAMES[c.v]}`;pz.appendChild(s)});
+  const pz=document.getElementById('presas'); pz.innerHTML=''; S.presas.forEach(c=>{const s=document.createElement('span');s.className='pill';s.style.background=COL[c.c];s.textContent=`${c.v} ${NAMES[c.v]}`;pz.appendChild(s)});(S.eatenOwn||[]).forEach(c=>{const s=document.createElement('span');s.className='pill';s.style.background=COL[c.c];s.textContent=`${c.v} ${NAMES[c.v]}`;pz.appendChild(s)});
   document.getElementById('score').innerHTML=`Números distintos comidos: <b>${distinctCount(S.eatenVals||[])}</b> − ocupados al final <b>${S.board.filter(Boolean).length}</b> = <b>${roundScore()}</b><br>Contrincante (distintos de Naturaleza no elegida): <b>${rivalScore()}</b>`;
   const rv=document.getElementById('rival'); rv.innerHTML=''; S.rival.forEach(c=>{const s=document.createElement('span');s.className='pill';s.style.background=COL[c.c];s.textContent=`${c.v} ${NAMES[c.v]}`;rv.appendChild(s)});
   document.getElementById('btnHongo').disabled=!((S.presas.some(c=>c.v===2)||S.boost)&&!S.over&&S.chain===null);

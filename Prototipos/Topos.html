@@ -1706,7 +1706,8 @@
       const cls = ['cell', 'animal'];
       if (tg.includes(i)) cls.push('target');
       if (SO.sel === i) cls.push('selected');
-      let style = 'aspect-ratio:2/3;';
+      // posición explícita en la cuadrícula: columna = i%COLS + 2, fila = fila + 2 (la 1 y la columna 1 son rótulos)
+      let style = `aspect-ratio:2/3;grid-column:${i % COLS + 2};grid-row:${Math.floor(i / COLS) + 2};`;
       if (!c) style += 'background:#fbfaf6;border:2px dashed #b9b29f;';   // hueco: se ve, y puede caer una coordenada ahí
       if (i === ci && live) cls.push('coord');
       let inner = '';
@@ -1721,11 +1722,11 @@
       cellArr[i] = `<div class="${cls.join(' ')}" data-i="${i}" style="${style}">${inner}</div>`;
     }
     // Rótulos de columnas (a-d) y filas (1-3), como en el modo normal
-    let cells = '<div></div>' + LETTERS.slice(0, COLS).map(l => `<div style="text-align:center;font-weight:700;color:#5f5b52;">${l}</div>`).join('');
+    let cells = LETTERS.slice(0, COLS).map((l, c) => `<div style="grid-column:${c + 2};grid-row:1;text-align:center;font-weight:700;color:#5f5b52;">${l}</div>`).join('');
     for (let r = 0; r < ROWS; r++) {
-      cells += `<div style="display:flex;align-items:center;justify-content:center;font-weight:700;color:#5f5b52;">${r + 1}</div>` +
-        cellArr.slice(r * COLS, r * COLS + COLS).join('');
+      cells += `<div style="grid-column:1;grid-row:${r + 2};display:flex;align-items:center;justify-content:center;font-weight:700;color:#5f5b52;">${r + 1}</div>`;
     }
+    cells += cellArr.join('');
     const free = SO.shown.map((c, i) =>
       `<div class="soFree" data-free="${i}" style="position:relative;width:96px;aspect-ratio:2/3;${SO.pending ? 'cursor:pointer;outline:3px solid #ff5f1f;' : 'opacity:.85;'}">${cardHTML(c)}</div>`).join('');
     const pill = (c, extra = '') => `<span style="display:inline-block;margin:2px;padding:2px 8px;border-radius:12px;background:#ece7db;${extra}">${c.v} ${ANIMAL_NAMES[c.v]}</span>`;

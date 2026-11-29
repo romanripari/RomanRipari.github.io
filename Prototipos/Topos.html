@@ -71,6 +71,9 @@
   /* Modo animales: cada agente es un organismo con 4 renglones (número, ícono, nombre, datos).
      Los agentes tienen proporción 5:7 y el texto escala con cqmin (el lado menor de el agente). */
   body.animal .wrap { max-width:1240px; }
+  /* Modo animales: sin recuadro ni bordes, mismo fondo que la página, menos margen alrededor del tablero */
+  body.animal .quad, body.animal .quad.mine, body.animal .quad.active { background:transparent; border:none; padding:0; }
+  body.animal .grid { border:none; }
   body.animal #table { grid-template-columns:minmax(260px,1fr) 240px minmax(260px,1fr); }
   body.animal .layout { grid-template-columns:1fr 230px; }
   /* El agente del modo animales mide todo en cqw respecto de su propio ancho (container en .cell).
@@ -78,6 +81,10 @@
   /* Fondo de el agente = color del dueño. El cuadro cremoso del centro lleva el ícono y el nombre. */
   .cell.animal { container-type:inline-size; color:#fff; }
   .cimg { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; display:block; pointer-events:none; }
+  /* Marcas sobre la carta (la imagen tapa el box-shadow de la celda) */
+  .cell.coord::after { content:""; position:absolute; inset:0; border:4px solid #ff5f1f; z-index:3; pointer-events:none; }
+  .cell.target::after { content:""; position:absolute; inset:0; border:3px dashed #ff8a1f; z-index:3; pointer-events:none; }
+  .cell.selected::after { content:""; position:absolute; inset:0; border:3px solid #111; z-index:3; pointer-events:none; }
   .aIn { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:4cqw; text-align:center; }
   .aNum { font-size:26cqw; font-weight:800; line-height:1; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.6); }
   .aBox { width:80cqw; padding:4cqw 3cqw; background:#fbf7ee; border-radius:4cqw; color:#1d1d1b; display:flex; flex-direction:column; align-items:center; gap:2cqw; }
@@ -1203,14 +1210,14 @@
       wrap.className = 'boardWrap';
       // Modo animales: el agente es 5:7, así que el tablero entero también (4x4 agentes = 20:28)
       // Los agentes miden lo mismo en 16 y en 12 agentes: el tablero se achica en alto (o en ancho si está de costado), no el agente.
-      const hUnits = 5 * ROWS / 4 * (1.5 / 1.4);   // carta 2:3
+      const hUnits = ROWS * 1.5;   // 4 columnas de ancho, cartas 2:3
       // De costado, la altura la dan las 4 columnas (no cambia). Arriba o abajo, la altura la dan las filas.
       wrap.style.aspectRatio = ANIMAL ? (side ? '5 / 4' : `4 / ${hUnits}`) : (side ? `${ROWS} / 4` : `4 / ${ROWS}`);
 
       const grid = document.createElement('div');
       grid.className = 'grid';
       if (ANIMAL) {
-        grid.style.width = side ? '60%' : '86%';   // el ancho lo da la caja; solo cambia la altura
+        grid.style.width = side ? '60%' : '100%';   // el tablero ocupa toda la caja, sin margen
         grid.style.aspectRatio = `20 / ${ROWS * 7.5}`;   // carta 2:3
       } else {
         grid.style.width = side ? `${86 * 4 / ROWS}%` : '86%';
@@ -1230,7 +1237,8 @@
         if (i === 0 && c) d.classList.add('start');   // a1 solo se marca cuando tiene agente
         if (c) {
           // Tooltip: el agente visible, y si hay célula, las de abajo (de arriba hacia abajo)
-          const nm = v => ANIMAL ? `${v} ${ANIMAL_NAMES[v]}` : `${v}`;
+          const PW_TXT = { 1: 'Un uso desde cuartel: +1 para Reclutar', 3: 'Uso en Red: se mueve hasta límite', 5: 'Un uso desde cuartel: Empuja hasta límite', 8: 'Uso en Red: salta sobre otro agente' };
+          const nm = v => ANIMAL ? `${v} ${ANIMAL_NAMES[v]}${PW_TXT[v] ? ' · ' + PW_TXT[v] : ''}` : `${v}`;
           let tip = nm(c.v);
           if (arr.length > 1) tip += '\nAbajo:\n' + arr.slice(0, -1).reverse().map(x => nm(x.v)).join('\n');
           d.title = tip;
@@ -1667,7 +1675,7 @@
       if (SO.sel === i) cls.push('selected');
       let style = 'aspect-ratio:2/3;';
       if (!c) style += 'background:#fbfaf6;';
-      if (i === ci && live) style += 'box-shadow:inset 0 0 0 4px #ff5f1f;';
+      if (i === ci && live) cls.push('coord');
       let inner = '';
       if (c) {
         inner = cardHTML(c);

@@ -158,7 +158,6 @@
       </select>
     </label>
     <button class="primary" id="newGame">Nueva partida</button>
-    <button id="scoreMode">Modo Cantidades</button>
     <span class="muted" id="scoreText"></span>
   </div>
 
@@ -193,10 +192,10 @@
   <section class="rules">
     <details open>
       <summary>Objetivo</summary>
-      <p>Al final de la ronda se calcula el puntaje según la modalidad elegida (botón arriba). La modalidad no se puede cambiar durante la partida. Gana el que MÁS puntos tiene.</p>
+      <p>Al final de la ronda cada jugador suma dos cosas. Gana el que MÁS puntos tiene.</p>
       <ul>
-        <li><b>Modo Suma:</b> suma los números de tus cartas comidas (también las que estaban abajo de cada pila) y resta 1 por cada carta visible en tu Terreno, sea de quien sea.</li>
-        <li><b>Modo Cantidades:</b> suma 2 puntos por cada carta comida (también las que estaban abajo de cada pila) y resta 1 por cada carta visible en tu Terreno, sea de quien sea.</li>
+        <li><b>Espacios vacíos:</b> 1 punto por cada espacio del propio Terreno que quedó sin carta.</li>
+        <li><b>Números distintos:</b> 1 punto por cada número distinto entre las cartas comidas, incluidas las propias que quedaron abajo de una carta ajena.</li>
       </ul>
     </details>
     <details>
@@ -398,10 +397,19 @@
   function zoneOwn(p) { return S.zone[p].filter(c => c.c === p).length; }
   function zoneFor(p) { return S.zone[p].filter(c => c.c !== p).length; }
 
-  // Suma de los números comidos, menos 1 por cada carta visible en el propio Terreno. Gana el que más tiene.
+  // Números distintos en la zona de comidas (incluye las propias que quedaron abajo de una ajena)
+  function distinctEaten(p) {
+    return new Set(S.zone[p].map(c => c.v)).size;
+  }
+
+  // Espacios vacíos al final en el propio Terreno
+  function emptySpaces(p) {
+    return cellCount() - visibleCount(p);
+  }
+
+  // Puntaje de ronda: espacios vacíos al final + números distintos comidos. Gana el que más tiene.
   function roundPts(p) {
-    if (SCORE_MODE === 2) return 2 * S.zone[p].length - visibleCount(p);
-    return zoneSum(p) - visibleCount(p);
+    return emptySpaces(p) + distinctEaten(p);
   }
 
   function nbrs(i) {
@@ -1075,18 +1083,10 @@
     if (S.log.length > 120) S.log.length = 120;
   }
 
-  // Modalidad 1: suma de los números comidos - 1 por carta visible. Modalidad 2: +2 por carta comida - 1 por carta visible.
-  let SCORE_MODE = 2;
-  const SCORE_TEXT = {
-    1: 'Modo Suma: suma los números de tus cartas comidas (también las de abajo de cada pila) y resta 1 por cada carta visible en tu Terreno. Gana el que MÁS tiene.',
-    2: 'Modo Cantidades: suma 2 puntos por cada carta comida (también las de abajo de cada pila) y resta 1 por cada carta visible en tu Terreno. Gana el que MÁS tiene.'
-  };
+  const SCORE_TEXT = 'Puntaje: 1 pt por espacio vacío al final en tu Terreno + 1 pt por número distinto comido (también las propias que quedaron abajo de una ajena). Gana el que MÁS tiene.';
 
   function updateScoreUI() {
-    document.getElementById('scoreText').textContent = SCORE_TEXT[SCORE_MODE];
-    document.getElementById('scoreMode').textContent = SCORE_MODE === 1 ? 'Modo Suma' : 'Modo Cantidades';
-    // La modalidad no se puede cambiar durante la partida; se libera al terminar.
-    document.getElementById('scoreMode').disabled = S.started && !S.gameOver;
+    document.getElementById('scoreText').textContent = SCORE_TEXT;
   }
 
   // Resalta solo el número de la carta (no el borde de la casilla)
@@ -1175,8 +1175,8 @@
         `<div class="qhead"><span class="dot" style="background:${COLORS[p]}"></span>` +
         `<span class="qname">${NAMES[p]}</span>${badge}<span class="qtot">${roundPts(p)} pts</span></div>` +
         `<div class="score">` +
-          `<span>Comidas <b>+${SCORE_MODE === 2 ? 2 * S.zone[p].length : zoneSum(p)}</b></span>` +
-          `<span>Visibles <b>-${visibleCount(p)}</b></span>` +
+          `<span>Números distintos <b>+${distinctEaten(p)}</b></span>` +
+          `<span>Espacios vacíos <b>+${emptySpaces(p)}</b></span>` +
         `</div>`;
 
       // Caja del tablero: laterales con ancho y alto invertidos
@@ -1449,10 +1449,6 @@
     if (id === 'chainEnd') { S.chain = null; S.chainMove = false; S.selected = null; passNext(0); }
   });
   document.getElementById('newGame').addEventListener('click', newGame);
-  document.getElementById('scoreMode').addEventListener('click', () => {
-    SCORE_MODE = SCORE_MODE === 1 ? 2 : 1;
-    render();
-  });
   document.getElementById('bots').addEventListener('change', newGame);
 
   newGame();

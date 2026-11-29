@@ -184,10 +184,10 @@
       <div class="box powers">
         <h2>Poderes (modo agentes)</h2>
         <ul class="powerList">
-          <li><b>Informante (1), poder Pinchar:</b> al reclutar, podés gastarlo para ampliar en 1 el rango de ese movimiento. Se gasta una sola vez: queda girado en tus reclutados y sigue contando para los números distintos.</li>
+          <li><b>Informante (1), poder Reclutar+1:</b> al reclutar, podés gastarlo para ampliar en 1 el rango de ese movimiento. Se gasta una sola vez: queda girado en tus reclutados y sigue contando para los números distintos.</li>
           <li><b>Seguidor (3), poder Caminar:</b> si está visible en tu Red, podés usarla en tu turno en lugar de reclutar. Se desliza con su célula en línea recta por casillas vacías, hasta el próximo tope (otro agente o el borde).</li>
-          <li><b>Doble Agente (8), poder Atravesar:</b> si está visible en tu Red, podés usarlo en tu turno en lugar de reclutar. Atraviesa a un agente sin ser detectado, en línea recta, y cae en la primera casilla vacía.</li>
-          <li><b>Espía (5), poder Carpetear:</b> si tenés uno en tus reclutados, podés gastarlo en tu turno en lugar de reclutar. Empuja una célula de tu Red, sea de quien sea, hasta el tope, en línea recta. No puede saltar ni empujar otros agentes. Se gasta una sola vez.</li>
+          <li><b>Doble Agente (8), poder Saltar:</b> si está visible en tu Red, podés usarlo en tu turno en lugar de reclutar. Atraviesa a un agente sin ser detectado, en línea recta, y cae en la primera casilla vacía.</li>
+          <li><b>Espía (5), poder Empujar:</b> si tenés uno en tus reclutados, podés gastarlo en tu turno en lugar de reclutar. Empuja una célula de tu Red, sea de quien sea, hasta el tope, en línea recta. No puede saltar ni empujar otros agentes. Se gasta una sola vez.</li>
         </ul>
       </div>
       <div class="box">
@@ -908,7 +908,7 @@
     S.started = true; S.acted = true;
     const pile = S.quads[p][x].splice(0);
     S.quads[p][y].push(...pile);
-    const c = S.zone[p].find(c => c.v === 5 && !c.used);   // 5 = Espía (Carpetear)
+    const c = S.zone[p].find(c => c.v === 5 && !c.used);   // 5 = Espía (Empujar)
     if (c) c.used = true;   // se gasta: sigue contando para los números distintos
     S.lastNote = `${NAMES[p]} carpeteó: empujó su célula de ${labelOf(p, x)} a ${labelOf(p, y)}.`;
   }
@@ -932,8 +932,8 @@
 
   // Columna de poderes a la derecha del propio Red: solo aparecen los que se pueden usar ahora.
   // Tooltips breves de cada poder
-  const POWER_WORD = { 3: 'Caminar', 8: 'Atravesar', 5: 'Carpetear', 1: 'Pinchar' };
-  const POWER_TIP = { 3: 'Se desliza en línea hasta el próximo tope', 8: 'Uso en Red: salta sobre otro agente hasta un espacio vacío', 5: 'Carpetea: empuja cualquier agente o célula', 1: 'Un uso desde cuartel: +1 para Reclutar' };
+  const POWER_WORD = { 3: 'Caminar', 8: 'Saltar', 5: 'Empujar', 1: 'Reclutar+1' };
+  const POWER_TIP = { 3: 'Se desliza en línea hasta el próximo tope', 8: 'Uso en Red: salta sobre otro agente hasta un espacio vacío', 5: 'Empuja cualquier agente o célula', 1: 'Un uso desde cuartel: +1 para Reclutar' };
 
   // Los iconos quedan visibles siempre que el poder exista; fuera de tu turno aparecen apagados.
   function powerColumn() {
@@ -967,7 +967,7 @@
     return col;
   }
 
-  // Poderes de Reclutados que se pueden usar ahora: Pinchar (1) si agranda alguna comida, Carpetear (5) si hay un empuje.
+  // Poderes de Reclutados que se pueden usar ahora: Reclutar+1 (1) si agranda alguna comida, Empujar (5) si hay un empuje.
   function powerReady() {
     const out = { hongo: false, push: false };
     if (S.turn !== 0 || S.roundOver || S.gameOver || S.chain || S.busy || S.antUsed) return out;
@@ -1301,7 +1301,7 @@
           }
         }
         if (sel && sel.q === p && sel.x === i) d.classList.add('selected');
-        // Agente de Caminar (3) o Atravesar (8) que puede usar su poder: se marca la carta misma
+        // Agente de Caminar (3) o Saltar (8) que puede usar su poder: se marca la carta misma
         if (p === 0 && legal.some(m => m.t === 'ant' && m.x === i)) d.classList.add('pwready');
         const isTarget = sel && sel.q === p && legal.some(m => m.q === p && m.x === sel.x && m.y === i);
         if (isTarget) {
@@ -1371,7 +1371,7 @@
       // Zona de agentes reclutados: tira horizontal debajo del tablero (no gira)
       const zone = S.zone[p];
       const chips = zone.map(c => {
-        // Pinchar (1) y Carpetear (5) se usan desde acá: se marcan si pueden usarse ahora
+        // Reclutar+1 (1) y Empujar (5) se usan desde acá: se marcan si pueden usarse ahora
         const pw = p === 0 && ((c.v === 1 && !c.used && PWR.hongo) || (c.v === 5 && !c.used && PWR.push));
         const on = p === 0 && ((c.v === 1 && BOOST && !c.used) || (c.v === 5 && PUSH && !c.used));
         const key = c.v === 1 ? 'hongo' : 'push';
@@ -1549,7 +1549,7 @@
     });
     return out;
   }
-  // 8 (Atravesar): salta sobre agentes en línea recta y cae en el primer espacio vacío
+  // 8 (Saltar): salta sobre agentes en línea recta y cae en el primer espacio vacío
   function soJump(x) {
     const out = []; if (!SO.board[x] || SO.board[x].v !== 8) return out;
     const r0 = Math.floor(x / COLS), c0 = x % COLS;
@@ -1563,7 +1563,7 @@
     });
     return out;
   }
-  // 5 (Carpetear): empuja hasta el tope, en línea recta
+  // 5 (Empujar): empuja hasta el tope, en línea recta
   function soPush(x) {
     const out = []; if (!SO.board[x]) return out;
     const r0 = Math.floor(x / COLS), c0 = x % COLS;
@@ -1626,7 +1626,7 @@
     if (m.t === 'push') {
       const h = SO.presas.find(c => c.v === 5 && !c.used); if (h) h.used = true;
       soMoveTop(m.x, m.y); SO.pushMode = false;
-      soMsg('Carpetear: empujaste una carta hasta el tope. Turno terminado.');
+      soMsg('Empujar: empujaste una carta hasta el tope. Turno terminado.');
       return soEndTurn();
     }
   }
@@ -1636,7 +1636,7 @@
       if (SO.sel !== null && soPush(SO.sel).some(m => m.y === i)) return soAct({ t: 'push', x: SO.sel, y: i });
       if (SO.board[i] && SO.sel !== i) { SO.sel = i; return soRender(); }
       if (SO.sel === i) { SO.sel = null; return soRender(); }
-      SO.pushMode = false; soMsg('Carpetear no usado: sigue disponible.');
+      SO.pushMode = false; soMsg('Empujar no usado: sigue disponible.');
     }
     if (SO.sel !== null) {
       const mv = soTargets(SO.sel).find(m => m.y === i);
@@ -1745,8 +1745,8 @@
           `<div>Números distintos comidos <b>${new Set(SO.eatenVals).size}</b> − ocupados <b>${occupied}</b> = <b>${soRoundScore()}</b><br>Reclutabot (distintos de Agentes Libres no elegidos): <b>${soRivalScore()}</b></div>` +
           `<div style="min-height:2.5em;">${SO.msg || ''}</div>` +
           `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
-            btn('soPinch', SO.boost ? 'No usar Pinchar' : 'Usar Pinchar (1)', live && soAvail(1) && !SO.sel) +
-            btn('soCarp', SO.pushMode ? 'No usar Carpetear' : 'Usar Carpetear (5)', live && soAvail(5)) +
+            btn('soPinch', SO.boost ? 'No usar Reclutar+1' : 'Usar Reclutar+1 (1)', live && soAvail(1) && !SO.sel) +
+            btn('soCarp', SO.pushMode ? 'No usar Empujar' : 'Usar Empujar (5)', live && soAvail(5)) +
             btn('soEndRound', 'Salir de la ronda', live) +
             btn('soNext', 'Siguiente ronda', SO.over && SOLO_ROUND < ROUNDS) +
           `</div>` +
@@ -1754,8 +1754,8 @@
       `</div>`;
     el.querySelectorAll('#soBoard .cell').forEach(d => d.addEventListener('click', () => soClick(+d.dataset.i)));
     el.querySelectorAll('.soFree').forEach(d => d.addEventListener('click', () => soPlaceNat(+d.dataset.free)));
-    document.getElementById('soPinch').onclick = () => { SO.boost = SO.boost ? 0 : 1; soMsg(SO.boost ? 'Pinchar activado: el próximo movimiento de comer tiene rango +1.' : 'Pinchar no usado: sigue disponible.'); soRender(); };
-    document.getElementById('soCarp').onclick = () => { SO.pushMode = !SO.pushMode; SO.sel = null; soMsg(SO.pushMode ? 'Carpetear: elegí una carta de tu Red y después el hueco.' : 'Cancelado.'); soRender(); };
+    document.getElementById('soPinch').onclick = () => { SO.boost = SO.boost ? 0 : 1; soMsg(SO.boost ? 'Reclutar+1 activado: el próximo movimiento de comer tiene rango +1.' : 'Reclutar+1 no usado: sigue disponible.'); soRender(); };
+    document.getElementById('soCarp').onclick = () => { SO.pushMode = !SO.pushMode; SO.sel = null; soMsg(SO.pushMode ? 'Empujar: elegí una carta de tu Red y después el hueco.' : 'Cancelado.'); soRender(); };
     document.getElementById('soEndRound').onclick = () => { if (live) soFinish('Ronda terminada a mano.'); soRender(); };
     document.getElementById('soNext').onclick = soNextRound;
   }

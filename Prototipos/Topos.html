@@ -82,7 +82,7 @@
   .cell.animal { container-type:inline-size; color:#fff; }
   .cimg { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; display:block; pointer-events:none; }
   /* Marcas sobre la carta (la imagen tapa el box-shadow de la celda) */
-  .cell.coord::after { content:""; position:absolute; inset:0; border:4px solid #ff5f1f; z-index:3; pointer-events:none; }
+  .cell.curcoord::after { content:""; position:absolute; inset:0; border:4px solid #ff5f1f; z-index:3; pointer-events:none; }
   .cell.target::after { content:""; position:absolute; inset:0; border:3px dashed #ff8a1f; z-index:3; pointer-events:none; }
   .cell.pwready::after { content:""; position:absolute; inset:0; border:3px solid var(--magenta); z-index:3; pointer-events:none; }
   .zchip.pwready { box-shadow:0 0 0 2px var(--magenta); cursor:pointer; }
@@ -1709,7 +1709,7 @@
       // posición explícita en la cuadrícula: columna = i%COLS + 2, fila = fila + 2 (la 1 y la columna 1 son rótulos)
       let style = `aspect-ratio:2/3;grid-column:${i % COLS + 2};grid-row:${Math.floor(i / COLS) + 2};`;
       if (!c) style += 'background:#fbfaf6;border:2px dashed #b9b29f;';   // hueco: se ve, y puede caer una coordenada ahí
-      if (i === ci && live) cls.push('coord');
+      if (i === ci && live) cls.push('curcoord');   // no 'coord': esa clase ya es la de los rótulos del tablero
       let inner = '';
       if (c) {
         inner = cardHTML(c);

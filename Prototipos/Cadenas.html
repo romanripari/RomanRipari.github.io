@@ -147,6 +147,10 @@
 
   <div class="controls">
     <label>Bots
+      <select id="cards">
+        <option value="16" selected>16 cartas (4x4)</option>
+        <option value="12">12 cartas (4x3)</option>
+      </select>
       <select id="bots">
         <option value="1">1 bot (2 jugadores)</option>
         <option value="2">2 bots (3 jugadores)</option>
@@ -198,7 +202,7 @@
     <details>
       <summary>Preparación</summary>
       <ul>
-        <li>Cada jugador tiene un cuadrado de 4 columnas (a-d) y 4 filas (16 cartas). Sus cartas son de su color, numeradas del 1 al total de casillas, sin huecos.</li>
+        <li>Cada jugador tiene un cuadrado de 4 columnas (a-d) y 4 filas (16 cartas), o 3 filas (12 cartas) en el modo de 12. Sus cartas son de su color; en el modo de 16 van numeradas del 1 al 8 dos veces, y en el de 12 los números 1, 2, 3 y 8 aparecen una vez y el 4, 5, 6 y 7 dos veces.</li>
         <li>La casilla a1 (arriba a la izquierda antes de girar el cuadrado) va marcada levemente.</li>
         <li>Los cuadrados se ubican en cruz: vos abajo, y los demás a tu izquierda, arriba y a tu derecha. Con 3 jugadores, los otros dos cuadrados quedan arriba a la izquierda y a la derecha, formando un triángulo.</li>
         <li>Debajo de cada cuadrado hay una tira: tus Presas.</li>
@@ -255,7 +259,7 @@
   const PLAYER_NAMES = ['Lucía','Ana','Patri','Sofía','Carla','Laura','Julián','Bruno','Lucho','Nahuel','Augusto','Ale','Joaco','Gonza','Quimey','Facu','Pepo','Fer','Lito','Caco','Alf','Leo'];
   const LETTERS = ['a', 'b', 'c', 'd'];
   const COLS = 4;
-  const ROWS = 4;          // siempre 4x4          // siempre 4 columnas: cols a-b y c-d son las mitades
+  let ROWS = 4;            // 4x4 (16 cartas) o 4x3 (12 cartas, según el modo)
   const BOT_STEP = 333;   // 1/3 de segundo
   // false: mover solo si no hay comidas. true: mover también con comidas disponibles.
   const MOVE_ALWAYS = false;
@@ -317,6 +321,7 @@
   function newGame() {
     GEN++;
     N = +document.getElementById('bots').value + 1;
+    ROWS = document.getElementById('cards').value === '12' ? 3 : 4;
     ANIMAL = true;   // siempre modo animales
     document.body.classList.toggle('animal', ANIMAL);
     NAMES = ['Vos', ...shuffle(PLAYER_NAMES.slice()).slice(0, N - 1)];
@@ -335,9 +340,12 @@
     S.quads = [];
     for (let p = 0; p < N; p++) {
       // Modo animales: 1..8 con 2 copias cada uno. Modo números: 1..16.
-      const deck = ANIMAL
-        ? Array.from({ length: cellCount() }, (_, i) => (i % 8) + 1)
-        : Array.from({ length: cellCount() }, (_, i) => i + 1);
+      // Modo 12 cartas: 1,2,3,8 una vez; 4,5,6,7 dos veces.
+      const deck = ANIMAL && ROWS === 3
+        ? [1, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8]
+        : ANIMAL
+          ? Array.from({ length: cellCount() }, (_, i) => (i % 8) + 1)
+          : Array.from({ length: cellCount() }, (_, i) => i + 1);
       const vals = shuffle(deck);
       S.quads.push(vals.map(v => [{ v, c: p }]));
     }

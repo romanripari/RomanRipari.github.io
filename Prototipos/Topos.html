@@ -1135,7 +1135,7 @@
   // Cartas: topos-cartas/topos_[color]_[número]_[a|b].png. El color es el del jugador dueño.
   const CARD_COLOR = ['amarillo', 'salmon', 'verde', 'rosa'];
   function cardHTML(c) {
-    const side = c.v % 2 === 0 ? (c.s || 'a') : 'a';   // impares: solo existe _a
+    const side = 'a';   // todos los PNG son _a; una carta repetida usa el mismo PNG
     const src = `topos-cartas/topos_${CARD_COLOR[c.c]}_${c.v}_${side}.png`;
     return `<img class="cimg" src="${src}" alt="${ANIMAL_NAMES[c.v]}" draggable="false">`;
   }

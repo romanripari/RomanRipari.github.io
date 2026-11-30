@@ -359,16 +359,16 @@
     S.quads = [];
     for (let p = 0; p < N; p++) {
       // Modo animales: 1..8 con 2 copias cada uno. Modo números: 1..16.
-      // Modo 12 agentes: 1,2,3,8 una vez; 4,5,6,7 dos veces.
+      // Modo 12 agentes: 1,3,5,7 una vez; 2,4,6,8 dos veces (1 2 2 3 4 4 5 6 6 7 8 8).
       const deck = ANIMAL && ROWS === 3
-        ? [1, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8]
+        ? [1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 8]
         : ANIMAL
           ? Array.from({ length: cellCount() }, (_, i) => (i % 8) + 1)
           : Array.from({ length: cellCount() }, (_, i) => i + 1);
       const vals = shuffle(deck);
       const seen = {};
-      // s = 'a' o 'b': cada número repetido (4, 5, 6, 7) tiene dos cartas; la segunda es la 'b'
-      S.quads.push(vals.map(v => { const s = seen[v] ? 'b' : 'a'; seen[v] = true; return [{ v, c: p, s }]; }));
+      // s = 'a' o 'b': solo los pares (2, 4, 6, 8) tienen _a y _b; los impares tienen solo _a
+      S.quads.push(vals.map(v => { const s = (v % 2 === 0 && seen[v]) ? 'b' : 'a'; seen[v] = true; return [{ v, c: p, s }]; }));
     }
     // Antes de arrancar: se giran coordenadas al azar (1 en la ronda 1, 2 en la 2, 3 en la 3).
     // En cada una, cada jugador entrega su agente de esa casilla al jugador de su izquierda (p+1).
@@ -1135,7 +1135,8 @@
   // Cartas: topos-cartas/topos_[color]_[número]_[a|b].png. El color es el del jugador dueño.
   const CARD_COLOR = ['amarillo', 'salmon', 'verde', 'rosa'];
   function cardHTML(c) {
-    const src = `topos-cartas/topos_${CARD_COLOR[c.c]}_${c.v}_${c.s || 'a'}.png`;
+    const side = c.v % 2 === 0 ? (c.s || 'a') : 'a';   // impares: solo existe _a
+    const src = `topos-cartas/topos_${CARD_COLOR[c.c]}_${c.v}_${side}.png`;
     return `<img class="cimg" src="${src}" alt="${ANIMAL_NAMES[c.v]}" draggable="false">`;
   }
 
@@ -1722,12 +1723,12 @@
   function soNewRound() {
     SOLO_ROUND++;
     const seen = {};
-    const own = shuffle([1, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8]).map(v => {
-      const s = seen[v] ? 'b' : 'a'; seen[v] = true; return { v, c: 0, s };
+    const own = shuffle([1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 8]).map(v => {
+      const s = (v % 2 === 0 && seen[v]) ? 'b' : 'a'; seen[v] = true; return { v, c: 0, s };
     });
     // Agentes Libres: 5 copias de cada número. Colores 2 (verde) y 3 (rosa), como en CadenasSolo.
     const nat = [];
-    for (let v = 1; v <= 8; v++) for (let j = 0; j < 5; j++) nat.push({ v, c: j < 3 ? 2 : 3, s: (v >= 4 && v <= 7 && j % 2 === 1) ? 'b' : 'a' });
+    for (let v = 1; v <= 8; v++) for (let j = 0; j < 5; j++) nat.push({ v, c: j < 3 ? 2 : 3, s: (v % 2 === 0 && j % 2 === 1) ? 'b' : 'a' });
     SO = { board: own, under: Array.from({ length: cellCount() }, () => []), presas: [], eatenVals: [], eatenOwn: [],
       rival: [], nat: shuffle(nat), shown: [], seq: [], pairIdx: 0, sel: null, pending: false, placed: false,
       pushMode: false, boost: 0, over: false, score: 0, msg: '' };

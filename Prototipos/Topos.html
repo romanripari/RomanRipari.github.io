@@ -187,9 +187,11 @@
         <h2>Poderes (modo agentes)</h2>
         <ul class="powerList">
           <li><b>Informante (1), poder Reclutar +1:</b> al reclutar, podés gastarlo para ampliar en 1 el rango de ese movimiento. Se gasta una sola vez: queda girado en tus reclutados y sigue contando para los números distintos.</li>
-          <li><b>Seguidor (3), poder Caminar:</b> si está visible en tu Red, podés usarla en tu turno en lugar de reclutar. Se desliza con su célula en línea recta por casillas vacías, hasta el próximo tope (otro agente o el borde).</li>
+          <li><b>Criptógrafo (2), poder Caminar:</b> si está visible en tu Red, podés usarla en tu turno en lugar de reclutar. Se desliza con su célula en línea recta por casillas vacías, hasta el próximo tope (otro agente o el borde).</li>
+          <li><b>Seguidor (3), poder Diagonal:</b> si está visible en tu Red, podés usarla en tu turno en lugar de reclutar. Se mueve con su célula una casilla en diagonal, a un espacio vacío.</li>
           <li><b>Doble Agente (8), poder Saltar:</b> si está visible en tu Red, podés usarlo en tu turno en lugar de reclutar. Atraviesa a un agente sin ser detectado, en línea recta, y cae en la primera casilla vacía.</li>
-          <li><b>Espía (5), poder Empujar:</b> si tenés uno en tus reclutados, podés gastarlo en tu turno en lugar de reclutar. Empuja una célula de tu Red, sea de quien sea, hasta el tope, en línea recta. No puede saltar ni empujar otros agentes. Se gasta una sola vez.</li>
+          <li><b>Archivista (4), siempre queda arriba:</b> no tiene poder activo. Si una carta le cae encima, queda debajo de ella y no la tapa.</li>
+          <li><b>Topo (6), poder Empujar:</b> si tenés uno en tus reclutados, podés gastarlo en tu turno en lugar de reclutar. Empuja una célula de tu Red, sea de quien sea, hasta el tope, en línea recta. No puede saltar ni empujar otros agentes. Se gasta una sola vez.</li><li><b>Espía (5), poder Intercambiar:</b> si tenés uno en tus reclutados, podés gastarlo en tu turno en lugar de reclutar. Intercambia de lugar dos agentes adyacentes de tu Red. Se gasta una sola vez.</li><li><b>Encubierto (7), poder Reclutar en diagonal:</b> si tenés uno en tus reclutados, podés gastarlo antes de reclutar: en ese movimiento también podés reclutar en diagonal. Se gasta una sola vez.</li>
         </ul>
       </div>
       <div class="box">
@@ -359,9 +361,9 @@
     S.quads = [];
     for (let p = 0; p < N; p++) {
       // Modo animales: 1..8 con 2 copias cada uno. Modo números: 1..16.
-      // Modo 12 agentes: 1,3,5,7 una vez; 2,4,6,8 dos veces (1 2 2 3 4 4 5 6 6 7 8 8).
+      // Modo 12 agentes: 1 2 3 4 5 6 7 8 4 5 6 7.
       const deck = ANIMAL && ROWS === 3
-        ? [1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 8]
+        ? [1, 2, 3, 4, 5, 6, 7, 8, 4, 5, 6, 7]
         : ANIMAL
           ? Array.from({ length: cellCount() }, (_, i) => (i % 8) + 1)
           : Array.from({ length: cellCount() }, (_, i) => i + 1);
@@ -437,6 +439,12 @@
     if (r < ROWS - 1) out.push(i + COLS);
     if (c > 0) out.push(i - 1);
     if (c < COLS - 1) out.push(i + 1);
+    if (DIAG) {   // Reclutar en diagonal: solo mientras esté activado el poder de la Encubierto
+      if (r > 0 && c > 0) out.push(i - COLS - 1);
+      if (r > 0 && c < COLS - 1) out.push(i - COLS + 1);
+      if (r < ROWS - 1 && c > 0) out.push(i + COLS - 1);
+      if (r < ROWS - 1 && c < COLS - 1) out.push(i + COLS + 1);
+    }
     return out;
   }
 
@@ -488,7 +496,7 @@
     if (S.chain) return legalMoves(p).filter(m => m.x === S.chain.x && m.q === S.chain.q);
     const eats = legalMoves(p);
     if (S.antUsed) return eats;   // ya moviste una hormiga en este turno: ahora tenés que reclutar
-    const ants = (ANIMAL && p === 0) ? antMoves(p).concat(hawkMoves(p)) : [];   // poderes de hormiga y halcón: solo el humano
+    const ants = (ANIMAL && p === 0) ? antMoves(p).concat(hawkMoves(p), diagStepMoves(p)) : [];   // poderes de hormiga y halcón: solo el humano
     if (eats.length) return eats.concat(ants);
     // Sin reclutados: solo los poderes del humano. Los bots usan sus poderes desde bestAnt y bestPush.
     return ants;
@@ -497,11 +505,28 @@
   // Poder de la hormiga (modo animales): una hormiga visible en tu cuadrado mueve su célula un casillero
   // a un espacio vacío. Reemplaza reclutar en ese turno.
   // La hormiga se desliza en línea recta (ortogonal) por espacios vacíos, hasta el próximo tope (agente o borde).
+  // Seguidor (3): se mueve una casilla en diagonal, a un espacio vacío
+  function diagStepMoves(p) {
+    const moves = [];
+    for (let i = 0; i < cellCount(); i++) {
+      const a = S.quads[p][i];
+      if (!a.length || a[a.length - 1].v !== 3) continue;
+      const r0 = Math.floor(i / COLS), c0 = i % COLS;
+      [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([dr, dc]) => {
+        const r = r0 + dr, c = c0 + dc;
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+        const y = r * COLS + c;
+        if (S.quads[p][y].length === 0) moves.push({ t: 'ant', q: p, x: i, y });
+      });
+    }
+    return moves;
+  }
+
   function antMoves(p) {
     const moves = [];
     for (let i = 0; i < cellCount(); i++) {
       const a = S.quads[p][i];
-      if (!a.length || a[a.length - 1].v !== 3) continue;   // 3 = Hormiga
+      if (!a.length || a[a.length - 1].v !== 2) continue;   // 2 = Criptógrafo: se desliza recto
       const r0 = Math.floor(i / COLS), c0 = i % COLS;
       [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
         let last = -1;   // último espacio vacío antes del próximo tope (otra agente o el borde)
@@ -536,7 +561,7 @@
   }
 
   // Movimientos de un poder de movimiento (3 = hormiga, 8 = halcón)
-  function powerMovesOf(v, p) { return v === 8 ? hawkMoves(p) : antMoves(p); }
+  function powerMovesOf(v, p) { return v === 8 ? hawkMoves(p) : v === 3 ? diagStepMoves(p) : antMoves(p); }
 
   function doAnt(p, m) {
     S.started = true; S.acted = true;
@@ -606,13 +631,13 @@
       BOOST = prev;
       if (n > 0) return true;
     }
-    if (!ANIMAL || !S.zone[0].some(c => c.v === 5 && !c.used)) return false;
+    if (!ANIMAL || !S.zone[0].some(c => c.v === 6 && !c.used)) return false;
     return S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
   }
 
   // Bots: el mejor empuje del escarabajo, solo si les da más reclutados.
   function bestPush(p) {
-    if (!ANIMAL || !S.zone[p].some(c => c.v === 5 && !c.used)) return null;
+    if (!ANIMAL || !S.zone[p].some(c => c.v === 6 && !c.used)) return null;
     const base = legalMoves(p).length;
     let best = null;
     for (let x = 0; x < cellCount(); x++) {
@@ -633,7 +658,7 @@
   function bestAnt(p) {
     if (!ANIMAL) return null;
     let best = null;
-    antMoves(p).concat(hawkMoves(p)).forEach(m => {
+    antMoves(p).concat(hawkMoves(p), diagStepMoves(p)).forEach(m => {
       const g = antGain(p, m);
       if (g > 0 && (!best || g > best.g)) best = { m, g };
     });
@@ -701,7 +726,11 @@
     }).join(', ');
     S.queue.forEach(it => {
       const d = recipientOf(it, p);
-      if (d !== null) S.quads[d][it.idx].push(...it.pile);
+      if (d !== null) {
+        const top = it.pile[it.pile.length - 1];
+        if (top.v === 4 && S.quads[d][it.idx].length) S.quads[d][it.idx] = [...it.pile, ...S.quads[d][it.idx]];   // Archivista (4): queda debajo
+        else S.quads[d][it.idx].push(...it.pile);
+      }
     });
     S.queue = [];
     S.lastNote = (p === 0 ? 'Pasaste' : `${NAMES[p]} pasó`) + ` las propias reclutadas: ${detail}.`;
@@ -739,7 +768,7 @@
 
   function advance(p) {
     BOOST = 0;
-    PUSH = 0;
+    PUSH = 0; SWAP = 0; DIAG = 0;
     ANT = 0; ANTSEL = null;
     S.chain = null; S.chainMove = false;   // al cambiar de turno no puede quedar una cadena colgada
     S.selected = null;                     // ni una selección del turno anterior (p. ej. de un bot)
@@ -861,7 +890,7 @@
       S.selected = { q: best.q, x: best.x };
       render();
       later(() => {
-        if (BOOST) spendHongo(p);
+        if (BOOST) spendHongo(p); if (DIAG) spendDiag(p);
         const res = doEat(p, best);
         render();
         afterEat(p, res);
@@ -899,9 +928,17 @@
     logLine(`${NAMES[p]} pinchó la línea: amplió en 1 el rango de reclutamiento.`);
   }
 
+  function spendDiag(p = 0) {
+    const c = S.zone[p].find(c => c.v === 7 && !c.used);
+    if (c) c.used = true;   // se gasta: queda girada en la mesa
+    DIAG = 0;
+    logLine(`${NAMES[p]} usó Reclutar en diagonal.`);
+  }
+
   // Escarabajo (modo animales): gasta un escarabajo de tus reclutados para empujar una célula de tu Red
   // hasta el tope: en línea recta, hasta el último hueco libre antes de otra agente o del borde. Sin saltar ni empujar otras agentes. No ocupa turno.
   let PUSH = 0;
+  let SWAP = 0, DIAG = 0;   // Intercambiar (5, en lugar de reclutar) y Reclutar en diagonal (7, para el próximo movimiento)
   // Hormiga (modo del humano): elegís la hormiga y después el espacio vacío a donde moverla
   let ANT = 0;
   let ANTSEL = null;
@@ -922,27 +959,57 @@
     return out;
   }
 
+  // Intercambiar (5): cambia de lugar dos agentes adyacentes de tu Red. Reemplaza reclutar, como el Empujar.
+  function doSwap(p, x, y) {
+    S.started = true; S.acted = true;
+    const a = S.quads[p][x]; S.quads[p][x] = S.quads[p][y]; S.quads[p][y] = a;
+    const c = S.zone[p].find(c => c.v === 5 && !c.used);
+    if (c) c.used = true;
+    S.lastNote = `${NAMES[p]} intercambió dos agentes adyacentes: ${labelOf(p, x)} y ${labelOf(p, y)}.`;
+  }
+  function swapReadyN() {
+    if (!(S.turn === 0 && !S.roundOver && !S.gameOver && !S.chain && !S.busy)) return false;
+    if (!S.zone[0].some(c => c.v === 5 && !c.used)) return false;
+    return S.quads[0].some((a, x) => a.length > 0 && nbrs(x).some(y => S.quads[0][y].length > 0));
+  }
+  // Reclutar en diagonal: sirve si el movimiento de diagonal da reclutados que no había
+  function diagReadyN() {
+    if (!(S.turn === 0 && !S.roundOver && !S.gameOver && !S.chain && !S.busy)) return false;
+    if (!S.zone[0].some(c => c.v === 7 && !c.used)) return false;
+    const pb = DIAG;
+    DIAG = 0; const a = legalFor(0).filter(m => m.t === 'eat').length;
+    DIAG = 1; const b = legalFor(0).filter(m => m.t === 'eat').length;
+    DIAG = pb;
+    return b > a;
+  }
+
   function doPush(p, x, y) {
     S.started = true; S.acted = true;
     const pile = S.quads[p][x].splice(0);
     S.quads[p][y].push(...pile);
-    const c = S.zone[p].find(c => c.v === 5 && !c.used);   // 5 = Espía (Empujar)
+    const c = S.zone[p].find(c => c.v === 6 && !c.used);   // 5 = Espía (Empujar)
     if (c) c.used = true;   // se gasta: sigue contando para los números distintos
     S.lastNote = `${NAMES[p]} carpeteó: empujó su célula de ${labelOf(p, x)} a ${labelOf(p, y)}.`;
   }
 
   function togglePush() {
-    PUSH = PUSH ? 0 : 1;
+    PUSH = PUSH ? 0 : 1; SWAP = 0;
     ANT = 0; ANTSEL = null;
     S.pushSel = null;
     S.selected = null;
     render();
   }
 
+  function toggleSwap() {
+    SWAP = SWAP ? 0 : 1; PUSH = 0; ANT = 0; ANTSEL = null; DIAG = 0;
+    S.pushSel = null; S.selected = null;
+    render();
+  }
+
   // v = 3 (hormiga) u 8 (halcón); toca de nuevo para cancelar
   function toggleAnt(v) {
     ANT = ANT === v ? 0 : v;
-    PUSH = 0; S.pushSel = null;
+    PUSH = 0; SWAP = 0; S.pushSel = null;
     ANTSEL = null;
     S.selected = null;
     render();
@@ -957,15 +1024,15 @@
     const txtRow = (label, n) => `<div style="margin-bottom:2px;color:#5f5b52;">${label} (${plural(n)})</div>`;
     return `<div class="pwPanel" style="margin-top:6px;padding:4px 6px;background:#fff;border-radius:6px;font-size:11px;max-width:210px;">` +
       `<div style="font-weight:700;margin-bottom:4px;">Poderes desde Reclutados:</div>` +
-      btnRow('1-Reclutar +1 rango', o.rec) + btnRow('5-Empujar', o.push) +
+      btnRow('1-Reclutar +1 rango', o.rec) + btnRow('6-Empujar', o.push) + btnRow('5-Intercambiar 2 adyacentes', o.swap) + btnRow('7-Reclutar en diagonal', o.diag) +
       `<div style="font-weight:700;margin:6px 0 3px;">Se usan desde tu Red:</div>` +
-      txtRow('3-Caminar', o.caminar) + txtRow('8-Saltar', o.saltar) + `</div>`;
+      txtRow('2-Caminar recto', o.caminar) + txtRow('3-Diagonal, 1 casilla', o.step) + txtRow('8-Saltar', o.saltar) + `</div>`;
   }
 
   // Columna de poderes a la derecha del propio Red: solo aparecen los que se pueden usar ahora.
   // Tooltips breves de cada poder
-  const POWER_WORD = { 3: 'Caminar', 8: 'Saltar', 5: 'Empujar', 1: 'Reclutar +1' };
-  const POWER_TIP = { 3: 'Se desliza en línea hasta el próximo tope', 8: 'Uso en Red: salta sobre otro agente hasta un espacio vacío', 5: 'Empuja cualquier agente o célula', 1: 'Un uso desde cuartel: +1 para Reclutar' };
+  const POWER_WORD = { 2: 'Caminar', 3: 'Paso diagonal', 8: 'Saltar', 6: 'Empujar', 5: 'Intercambiar', 7: 'Diagonal', 1: 'Reclutar +1' };
+  const POWER_TIP = { 2: 'Se desliza recto hasta el próximo tope', 3: 'Uso en Red: se mueve una casilla en diagonal', 8: 'Uso en Red: salta sobre otro agente hasta un espacio vacío', 6: 'Un uso desde cuartel: empuja un agente recto hasta un límite', 5: 'Un uso desde cuartel: intercambia 2 agentes adyacentes', 7: 'Un uso desde cuartel: puede reclutar en diagonal', 1: 'Un uso desde cuartel: aumenta en 1 rango al reclutar' };
 
   // Los iconos quedan visibles siempre que el poder exista; fuera de tu turno aparecen apagados.
   function powerColumn() {
@@ -975,10 +1042,10 @@
     // Cantidad: hormigas que pueden moverse, y escarabajos / hongos en la zona (se gastan al usarse)
     const antN = new Set(antMoves(0).map(m => m.x)).size;
     const hawkN = new Set(hawkMoves(0).map(m => m.x)).size;
-    const pushN = S.zone[0].filter(c => c.v === 5 && !c.used).length;
+    const pushN = S.zone[0].filter(c => c.v === 6 && !c.used).length;
     const hongoN = S.zone[0].filter(c => c.v === 1 && !c.used).length;
     // Listo para usar: se resalta el ícono de afuera (solo en tu turno)
-    const pushReady = S.zone[0].some(c => c.v === 5 && !c.used) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
+    const pushReady = S.zone[0].some(c => c.v === 6 && !c.used) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
     let hongoReady = false;
     if (S.zone[0].some(c => c.v === 1 && !c.used)) {
       const prev = BOOST;
@@ -987,11 +1054,11 @@
       BOOST = prev;
       hongoReady = nB > nb;   // el hongo sirve si da reclutados que no había
     }
-    const ready = { 3: can && antN > 0, 8: can && hawkN > 0, 5: can && pushReady, 1: can && hongoReady };
+    const ready = { 3: can && antN > 0, 8: can && hawkN > 0, 6: can && pushReady, 1: can && hongoReady };
     const items = [];
     if (antN) items.push(['pwAnt', 3, ANT === 3, antN]);
     if (hawkN) items.push(['pwHawk', 8, ANT === 8, hawkN]);
-    if (pushN) items.push(['pwPush', 5, PUSH, pushN]);
+    if (pushN) items.push(['pwPush', 6, PUSH, pushN]);
     if (hongoN) items.push(['pwHongo', 1, BOOST, hongoN]);
     col.innerHTML = items.map(([id, v, on, n]) =>
       `<button id="${id}" class="pw${on ? ' on' : ''}${ready[v] ? ' ready' : ''}" title="${POWER_TIP[v]}"${can ? '' : ' disabled'}>${ICONS[v]}<span class="pwName">${POWER_WORD[v]}</span>${n > 1 ? `<span class="pwCount">${n}</span>` : ''}</button>`
@@ -1003,7 +1070,7 @@
   function powerReady() {
     const out = { hongo: false, push: false };
     if (S.turn !== 0 || S.roundOver || S.gameOver || S.chain || S.busy || S.antUsed) return out;
-    out.push = S.zone[0].some(c => c.v === 5 && !c.used) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
+    out.push = S.zone[0].some(c => c.v === 6 && !c.used) && S.quads[0].some((a, x) => a.length > 0 && pushTargets(0, x).length > 0);
     if (S.zone[0].some(c => c.v === 1 && !c.used)) {
       const prev = BOOST;
       BOOST = 0; const nb = legalFor(0).filter(m => m.t === 'eat').length;
@@ -1037,6 +1104,21 @@
       return;
     }
 
+    if (SWAP) {
+      if (q !== 0) return;
+      if (S.pushSel === null) {
+        if (S.quads[0][i].length) { S.pushSel = i; render(); }
+        return;
+      }
+      if (i === S.pushSel) { S.pushSel = null; render(); return; }
+      if (S.quads[0][i].length && nbrs(S.pushSel).includes(i)) {
+        doSwap(0, S.pushSel, i);
+        SWAP = 0; S.pushSel = null;
+        passNext(0);
+      }
+      return;
+    }
+
     if (PUSH) {
       if (q !== 0) return;
       if (S.pushSel === null) {
@@ -1062,7 +1144,7 @@
       if (ok) {
         S.lastNote = '';
         if (ok.t === 'eat') {
-          if (BOOST) spendHongo();
+          if (BOOST) spendHongo(); if (DIAG) spendDiag();
           const res = doEat(0, ok);
           render();
           afterEat(0, res);
@@ -1132,11 +1214,11 @@
 
   // Agente del modo animales: 4 renglones. El número va con marco del color del dueño.
   // El contenido se contrarrota para verse derecho; en laterales ocupa el lado largo de el agente.
-  // Cartas: topos-cartas/topos_[color]_[número]_[a|b].png. El color es el del jugador dueño.
-  const CARD_COLOR = ['amarillo', 'salmon', 'verde', 'rosa'];
+  // Cartas: topos-cartas/[color]_[número].png. El color es el del jugador dueño.
+  // Una carta repetida (4, 5, 6, 7) usa el mismo PNG.
+  const CARD_COLOR = ['amarillo', 'salmon', 'verde', 'violeta'];
   function cardHTML(c) {
-    const side = 'a';   // todos los PNG son _a; una carta repetida usa el mismo PNG
-    const src = `topos-cartas/topos_${CARD_COLOR[c.c]}_${c.v}_${side}.png`;
+    const src = `topos-cartas/${CARD_COLOR[c.c]}_${c.v}.png`;
     return `<img class="cimg" src="${src}" alt="${ANIMAL_NAMES[c.v]}" draggable="false">`;
   }
 
@@ -1223,7 +1305,8 @@
 
     const legal = S.turn === 0 && !S.roundOver && !S.gameOver && !PUSH ? legalFor(0) : [];
     const PWR = powerReady();
-    const pushT = (PUSH && S.pushSel !== null) ? pushTargets(0, S.pushSel) : [];
+    const pushT = (PUSH && S.pushSel !== null) ? pushTargets(0, S.pushSel)
+      : (SWAP && S.pushSel !== null) ? nbrs(S.pushSel).filter(j => S.quads[0][j].length).map(y => ({ y })) : [];
     const eatsH = legal.filter(m => m.t === 'eat');
     const sel = S.chain ? { q: S.chain.q, x: S.chain.x } : S.selected;
     const seats = seatsFor(N);
@@ -1290,7 +1373,7 @@
         if (i === 0 && c) d.classList.add('start');   // a1 solo se marca cuando tiene agente
         if (c) {
           // Tooltip: el agente visible, y si hay célula, las de abajo (de arriba hacia abajo)
-          const PW_TXT = { 1: 'Un uso desde cuartel: +1 para Reclutar', 3: 'Uso en Red: se mueve hasta límite', 5: 'Un uso desde cuartel: Empuja hasta límite', 8: 'Uso en Red: salta sobre otro agente' };
+  const PW_TXT = { 1: 'Un uso desde cuartel: Aumenta en 1 Rango al Reclutar', 2: 'Uso en Red: se mueve recto hasta un límite', 3: 'Uso en Red: se mueve una casilla en diagonal', 5: 'Un uso desde cuartel: Intercambia 2 agentes adyacentes', 6: 'Un uso desde cuartel: Empuja recto un agente hasta un límite', 7: 'Un uso desde cuartel: Puede reclutar en diagonal', 4: 'Uso en Red: siempre queda arriba', 8: 'Uso en Red: salta sobre otro agente' };
           const nm = v => ANIMAL ? `${v} ${ANIMAL_NAMES[v]}${PW_TXT[v] ? ' · ' + PW_TXT[v] : ''}` : `${v}`;
           let tip = nm(c.v);
           if (arr.length > 1) tip += '\nAbajo:\n' + arr.slice(0, -1).reverse().map(x => nm(x.v)).join('\n');
@@ -1407,9 +1490,9 @@
       const zone = S.zone[p];
       const chips = zone.slice().sort((a, b) => a.v - b.v).map(c => {
         // Reclutar +1 (1) y Empujar (5) se usan desde acá: se marcan si pueden usarse ahora
-        const pw = p === 0 && ((c.v === 1 && !c.used && PWR.hongo) || (c.v === 5 && !c.used && PWR.push));
-        const on = p === 0 && ((c.v === 1 && BOOST && !c.used) || (c.v === 5 && PUSH && !c.used));
-        const key = c.v === 1 ? 'hongo' : 'push';
+        const pw = p === 0 && ((c.v === 1 && !c.used && PWR.hongo) || (c.v === 6 && !c.used && PWR.push) || (c.v === 5 && !c.used && swapReadyN()) || (c.v === 7 && !c.used && diagReadyN()));
+        const on = p === 0 && ((c.v === 1 && BOOST && !c.used) || (c.v === 6 && PUSH && !c.used) || (c.v === 5 && SWAP && !c.used) || (c.v === 7 && DIAG && !c.used));
+        const key = c.v === 1 ? 'hongo' : c.v === 6 ? 'push' : c.v === 5 ? 'swap' : 'diag';
         return `<span class="zchip ${c.c === p ? 'zown' : 'zfor'}${c.used ? ' used' : ''}${pw ? ' pwready' : ''}${on ? ' pwon' : ''}"${pw || on ? ` data-zpow="${key}"` : ''} style="background:${COLORS[c.c]};" title="${c.c === p ? 'propia' : 'ajena'}${c.used ? ' (gastada)' : ''}${pw ? ' · tocá para usar' : ''}">${c.v}</span>`;
       }).join('');
       const zoneEl = document.createElement('div');
@@ -1422,8 +1505,11 @@
         const pe = document.createElement('div');
         pe.innerHTML = pwPanelHTML({
           rec: { n: S.zone[0].filter(c => c.v === 1 && !c.used).length, ready: PWR.hongo, on: !!BOOST, attr: 'data-zpow="hongo"' },
-          push: { n: S.zone[0].filter(c => c.v === 5 && !c.used).length, ready: PWR.push, on: !!PUSH, attr: 'data-zpow="push"' },
+          push: { n: S.zone[0].filter(c => c.v === 6 && !c.used).length, ready: PWR.push, on: !!PUSH, attr: 'data-zpow="push"' },
+          swap: { n: S.zone[0].filter(c => c.v === 5 && !c.used).length, ready: swapReadyN(), on: !!SWAP, attr: 'data-zpow="swap"' },
+          diag: { n: S.zone[0].filter(c => c.v === 7 && !c.used).length, ready: diagReadyN(), on: !!DIAG, attr: 'data-zpow="diag"' },
           caminar: canP ? new Set(antMoves(0).map(m => m.x)).size : 0,
+          step: canP ? new Set(diagStepMoves(0).map(m => m.x)).size : 0,
           saltar: canP ? new Set(hawkMoves(0).map(m => m.x)).size : 0
         });
         box.appendChild(pe.firstElementChild);
@@ -1541,6 +1627,8 @@
     if (zc) {
       if (zc.dataset.zpow === 'hongo') { BOOST = BOOST ? 0 : 1; render(); }
       if (zc.dataset.zpow === 'push') togglePush();
+      if (zc.dataset.zpow === 'swap') toggleSwap();
+      if (zc.dataset.zpow === 'diag') { DIAG = DIAG ? 0 : 1; render(); }
       return;
     }
     const b = e.target.closest('button');
@@ -1581,14 +1669,25 @@
     const lo = COME[a.v].length ? Math.min(...COME[a.v]) : a.v;
     return b.v >= lo - SO.boost;
   }
+  function soNbrs(x) {
+    const out = nbrs(x);
+    if (SO.diag) {
+      const r = Math.floor(x / COLS), c = x % COLS;
+      if (r > 0 && c > 0) out.push(x - COLS - 1);
+      if (r > 0 && c < COLS - 1) out.push(x - COLS + 1);
+      if (r < ROWS - 1 && c > 0) out.push(x + COLS - 1);
+      if (r < ROWS - 1 && c < COLS - 1) out.push(x + COLS + 1);
+    }
+    return out;
+  }
   function soEats(x) {
     const out = [], a = SO.board[x]; if (!a) return out;
-    nbrs(x).forEach(y => { const b = SO.board[y]; if (b && soCanEat(a, b)) out.push({ t: 'eat', x, y }); });
+    soNbrs(x).forEach(y => { const b = SO.board[y]; if (b && soCanEat(a, b)) out.push({ t: 'eat', x, y }); });
     return out;
   }
   // 3 (Caminar): se desliza y frena en el último espacio vacío antes del tope
   function soSlide(x) {
-    const out = []; if (!SO.board[x] || SO.board[x].v !== 3) return out;
+    const out = []; if (!SO.board[x] || SO.board[x].v !== 2) return out;
     const r0 = Math.floor(x / COLS), c0 = x % COLS;
     SO_DIRS.forEach(([dr, dc]) => {
       let last = -1;
@@ -1600,6 +1699,17 @@
     return out;
   }
   // 8 (Saltar): salta sobre agentes en línea recta y cae en el primer espacio vacío
+  // Seguidor (3): una casilla en diagonal, a un espacio vacío
+  function soStep(x) {
+    const out = []; if (!SO.board[x] || SO.board[x].v !== 3) return out;
+    const r0 = Math.floor(x / COLS), c0 = x % COLS;
+    [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([dr, dc]) => {
+      const r = r0 + dr, c = c0 + dc;
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+      const y = r * COLS + c; if (!SO.board[y]) out.push({ t: 'step', x, y });
+    });
+    return out;
+  }
   function soJump(x) {
     const out = []; if (!SO.board[x] || SO.board[x].v !== 8) return out;
     const r0 = Math.floor(x / COLS), c0 = x % COLS;
@@ -1626,10 +1736,10 @@
     });
     return out;
   }
-  function soTargets(x) { return [...soEats(x), ...soSlide(x), ...soJump(x)]; }
+  function soTargets(x) { return [...soEats(x), ...soSlide(x), ...soStep(x), ...soJump(x)]; }
   function soHasMove() {
     for (let x = 0; x < cellCount(); x++) if (soTargets(x).length) return true;
-    if (soAvail(5)) for (let x = 0; x < cellCount(); x++) if (soPush(x).length) return true;
+    if (soAvail(6)) for (let x = 0; x < cellCount(); x++) if (soPush(x).length) return true;
     return false;
   }
   function soCanMove() {
@@ -1652,7 +1762,7 @@
   }
   function soAct(m) {
     if (SO.over || SO.pending) return;
-    if (m.t !== 'eat') SO.boost = 0;
+    if (m.t !== 'eat') { SO.boost = 0; SO.diag = false; }
     SO.sel = null;
     if (m.t === 'eat') {
       const target = SO.board[m.y];
@@ -1662,6 +1772,7 @@
       if (target.c === 0) SO.eatenOwn.push(target);
       soMoveTop(m.x, m.y);
       if (SO.boost) { const h = soUsable().find(c => c.v === 1 && !c.used); if (h) h.used = true; SO.boost = 0; }
+      if (SO.diag) { const d = soUsable().find(c => c.v === 7 && !c.used); if (d) d.used = true; SO.diag = false; }
       if (target.c === 0) {
         SO.pending = true;
         soMsg(`Comiste una propia (${target.v}): sale del juego. Elegí AHORA un Agente Libre para la coordenada marcada.`);
@@ -1672,13 +1783,13 @@
       soMsg(`Comiste un ${target.v} ajeno: va a tus Reclutados.${extra}`);
       return soEndTurn();
     }
-    if (m.t === 'slide' || m.t === 'jump') {
+    if (m.t === 'slide' || m.t === 'jump' || m.t === 'step') {
       soMoveTop(m.x, m.y);
       soMsg(`Usaste el poder de ${ANIMAL_NAMES[SO.board[m.y].v]}. Turno terminado.`);
       return soEndTurn();
     }
     if (m.t === 'push') {
-      const h = soUsable().find(c => c.v === 5 && !c.used); if (h) h.used = true;
+      const h = soUsable().find(c => c.v === 6 && !c.used); if (h) h.used = true;
       soMoveTop(m.x, m.y); SO.pushMode = false;
       soMsg('Empujar: empujaste una carta hasta el tope. Turno terminado.');
       return soEndTurn();
@@ -1686,6 +1797,12 @@
   }
   function soClick(i) {
     if (SO.over || SO.pending) return;
+    if (SO.swapMode) {
+      if (SO.sel === null) { if (SO.board[i]) { SO.sel = i; soRender(); } return; }
+      if (SO.sel === i) { SO.sel = null; soRender(); return; }
+      if (SO.board[i] && soNbrs(SO.sel).includes(i)) return soDoSwap(SO.sel, i);
+      return;
+    }
     if (SO.pushMode) {
       if (SO.sel !== null && soPush(SO.sel).some(m => m.y === i)) return soAct({ t: 'push', x: SO.sel, y: i });
       if (SO.board[i] && SO.sel !== i) { SO.sel = i; return soRender(); }
@@ -1704,12 +1821,22 @@
     }
     soRender();
   }
+  // Intercambiar (5): dos agentes adyacentes de tu Red cambian de lugar; reemplaza reclutar
+  function soDoSwap(x, y) {
+    const a = SO.board[x]; SO.board[x] = SO.board[y]; SO.board[y] = a;
+    const ua = SO.under[x]; SO.under[x] = SO.under[y]; SO.under[y] = ua;
+    const h = soUsable().find(c => c.v === 5 && !c.used); if (h) h.used = true;
+    SO.swapMode = false; SO.sel = null;
+    soMsg('Intercambio hecho: dos agentes adyacentes cambiaron de lugar. Turno terminado.');
+    return soEndTurn();
+  }
   function soPlaceNat(i) {
     if (!SO.pending) return;
     const card = SO.shown.splice(i, 1)[0];
     const ci = soCoordIdx();
-    if (SO.board[ci]) SO.under[ci].push(SO.board[ci]);   // la que estaba queda debajo
-    SO.board[ci] = card; SO.pending = false; SO.placed = true;
+    if (SO.board[ci] && card.v === 4) SO.under[ci].push(card);   // Archivista (4): si le cae encima, queda debajo
+    else { if (SO.board[ci]) SO.under[ci].push(SO.board[ci]); SO.board[ci] = card; }   // la que estaba queda debajo
+    SO.pending = false; SO.placed = true;
     soMsg('Colocaste el Agente Libre en la coordenada. El otro fue al Reclutabot.');
     soEndTurn();
   }
@@ -1727,7 +1854,7 @@
   function soNewRound() {
     SOLO_ROUND++;
     const seen = {};
-    const own = shuffle([1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8, 8]).map(v => {
+    const own = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 4, 5, 6, 7]).map(v => {
       const s = (v % 2 === 0 && seen[v]) ? 'b' : 'a'; seen[v] = true; return { v, c: 0, s };
     });
     // Agentes Libres: 5 copias de cada número. Colores 2 (verde) y 3 (rosa), como en CadenasSolo.
@@ -1735,7 +1862,7 @@
     for (let v = 1; v <= 8; v++) for (let j = 0; j < 5; j++) nat.push({ v, c: j < 3 ? 2 : 3, s: (v % 2 === 0 && j % 2 === 1) ? 'b' : 'a' });
     SO = { board: own, under: Array.from({ length: cellCount() }, () => []), presas: [], eatenVals: [], eatenOwn: [],
       rival: [], nat: shuffle(nat), shown: [], seq: [], pairIdx: 0, sel: null, pending: false, placed: false,
-      pushMode: false, boost: 0, over: false, score: 0, msg: '' };
+      pushMode: false, swapMode: false, diag: false, boost: 0, over: false, score: 0, msg: '' };
     soMakePairs();
     SO.shown = [SO.nat.pop(), SO.nat.pop()];
     soMsg('Turno tuyo. Tocá una carta de tu Red para ver sus movimientos.');
@@ -1750,7 +1877,7 @@
     el.style.gridTemplateRows = ''; el.style.gridTemplateColumns = ''; el.style.justifyContent = '';
     const ci = soCoordIdx();
     const live = !SO.over && !SO.pending;
-    const tg = SO.sel !== null ? (SO.pushMode ? soPush(SO.sel) : soTargets(SO.sel)).map(m => m.y) : [];
+    const tg = SO.sel !== null ? (SO.swapMode ? soNbrs(SO.sel).filter(j => SO.board[j]) : (SO.pushMode ? soPush(SO.sel) : soTargets(SO.sel)).map(m => m.y)) : [];
     const cellArr = [];
     for (let i = 0; i < cellCount(); i++) {
       const c = SO.board[i];
@@ -1765,7 +1892,7 @@
       if (c) {
         inner = cardHTML(c);
         if (live && soEats(i).length) inner = '<span class="rdot" title="Puede reclutar"></span>' + inner;   // puede reclutar
-        if (live && (soSlide(i).length || soJump(i).length)) inner += '<span class="pbox"></span>';   // puede usar su poder de Red
+        if (live && (soSlide(i).length || soStep(i).length || soJump(i).length)) inner += '<span class="pbox"></span>';   // puede usar su poder de Red
         if (SO.under[i].length) {
           inner += '<div class="uwrap" style="left:0;right:0;top:2cqw;bottom:auto;justify-content:center;">' +
             '<div class="under" style="font-size:16cqw;color:#000;background:rgba(255,255,255,.85);border-radius:3px;">' +
@@ -1792,10 +1919,13 @@
     const btn = (id, txt, on) => `<button id="${id}" ${on ? '' : 'disabled'} style="padding:6px 12px;">${txt}</button>`;
     const slideN = live ? Array.from({ length: cellCount() }, (_, i) => i).filter(i => soSlide(i).length).length : 0;
     const jumpN = live ? Array.from({ length: cellCount() }, (_, i) => i).filter(i => soJump(i).length).length : 0;
+    const stepN = live ? Array.from({ length: cellCount() }, (_, i) => i).filter(i => soStep(i).length).length : 0;
     const powersBlock = pwPanelHTML({
       rec: { n: soUsable().filter(c => c.v === 1 && !c.used).length, ready: live && soAvail(1), on: !!SO.boost, attr: 'id="soPinch"' },
-      push: { n: soUsable().filter(c => c.v === 5 && !c.used).length, ready: live && soAvail(5), on: !!SO.pushMode, attr: 'id="soCarp"' },
-      caminar: slideN, saltar: jumpN
+      push: { n: soUsable().filter(c => c.v === 6 && !c.used).length, ready: live && soAvail(6), on: !!SO.pushMode, attr: 'id="soCarp"' },
+      swap: { n: soUsable().filter(c => c.v === 5 && !c.used).length, ready: live && soAvail(5), on: !!SO.swapMode, attr: 'id="soSwap"' },
+      diag: { n: soUsable().filter(c => c.v === 7 && !c.used).length, ready: live && soAvail(7), on: !!SO.diag, attr: 'id="soDiag"' },
+      caminar: slideN, step: stepN, saltar: jumpN
     });
     const distinct = new Set(SO.eatenVals).size;
     const WIN = '#2e9e48', TIE = '#f0a500';
@@ -1841,7 +1971,9 @@
     el.querySelectorAll('#soBoard .cell').forEach(d => d.addEventListener('click', () => soClick(+d.dataset.i)));
     el.querySelectorAll('.soFree').forEach(d => d.addEventListener('click', () => soPlaceNat(+d.dataset.free)));
     document.getElementById('soPinch').onclick = () => { SO.boost = SO.boost ? 0 : 1; soMsg(SO.boost ? 'Reclutar +1 activado: el próximo movimiento de comer tiene rango +1.' : 'Reclutar +1 no usado: sigue disponible.'); soRender(); };
-    document.getElementById('soCarp').onclick = () => { SO.pushMode = !SO.pushMode; SO.sel = null; soMsg(SO.pushMode ? 'Empujar: elegí una carta de tu Red y después el hueco.' : 'Cancelado.'); soRender(); };
+    document.getElementById('soSwap').onclick = () => { SO.swapMode = !SO.swapMode; SO.pushMode = false; SO.sel = null; soMsg(SO.swapMode ? 'Intercambiar: elegí una carta de tu Red y después una adyacente.' : 'Cancelado.'); soRender(); };
+    document.getElementById('soDiag').onclick = () => { SO.diag = !SO.diag; soMsg(SO.diag ? 'Reclutar en diagonal activado para el próximo movimiento de comer.' : 'Reclutar en diagonal no usado: sigue disponible.'); soRender(); };
+    document.getElementById('soCarp').onclick = () => { SO.pushMode = !SO.pushMode; SO.swapMode = false; SO.sel = null; soMsg(SO.pushMode ? 'Empujar: elegí una carta de tu Red y después el hueco.' : 'Cancelado.'); soRender(); };
     document.getElementById('soEndRound').onclick = () => { if (live) soFinish('Ronda terminada a mano.'); soRender(); };
     document.getElementById('soNext').onclick = soNextRound;
   }

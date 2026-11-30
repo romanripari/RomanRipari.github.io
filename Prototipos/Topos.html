@@ -79,8 +79,8 @@
   /* El agente del modo animales mide todo en cqw respecto de su propio ancho (container en .cell).
      .aIn es la capa que se contrarrota para que el texto quede derecho; sus tamaños son proporcionales a el agente. */
   /* Fondo de el agente = color del dueño. El cuadro cremoso del centro lleva el ícono y el nombre. */
-  .cell.animal { container-type:inline-size; color:#fff; }
-  .cimg { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; display:block; pointer-events:none; }
+  .cell.animal { container-type:inline-size; color:#fff; aspect-ratio:1/1; align-self:center; }
+  .cimg { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
   /* Marcas sobre la carta (la imagen tapa el box-shadow de la celda) */
   .cell.curcoord::after { content:""; position:absolute; inset:0; border:4px solid #ff5f1f; z-index:3; pointer-events:none; }
   .cell.target::after { content:""; position:absolute; inset:0; border:3px dashed #ff8a1f; z-index:3; pointer-events:none; }
@@ -1885,7 +1885,7 @@
       if (tg.includes(i)) cls.push('target');
       if (SO.sel === i) cls.push('selected');
       // posición explícita en la cuadrícula: columna = i%COLS + 2, fila = fila + 2 (la 1 y la columna 1 son rótulos)
-      let style = `aspect-ratio:2/3;grid-column:${i % COLS + 2};grid-row:${Math.floor(i / COLS) + 2};`;
+      let style = `aspect-ratio:1/1;grid-column:${i % COLS + 2};grid-row:${Math.floor(i / COLS) + 2};`;
       if (!c) style += 'background:#fbfaf6;border:2px dashed #b9b29f;';   // hueco: se ve, y puede caer una coordenada ahí
       if (i === ci && !SO.over) cls.push('curcoord');   // se marca también mientras se espera el Agente Libre   // no 'coord': esa clase ya es la de los rótulos del tablero
       let inner = '';
@@ -1908,7 +1908,7 @@
     }
     cells += cellArr.join('');
     const free = SO.shown.map((c, i) =>
-      `<div class="soFree" data-free="${i}" style="position:relative;width:96px;aspect-ratio:2/3;${SO.pending ? 'cursor:pointer;outline:3px solid #ff5f1f;' : 'opacity:.85;'}">${cardHTML(c)}</div>`).join('');
+      `<div class="soFree" data-free="${i}" style="position:relative;width:96px;aspect-ratio:1/1;${SO.pending ? 'cursor:pointer;outline:3px solid #ff5f1f;' : 'opacity:.85;'}">${cardHTML(c)}</div>`).join('');
     const pill = (c, extra = '', bg = '#ece7db') => `<span style="display:inline-block;margin:2px;padding:2px 8px;border-radius:12px;background:${bg};${extra}">${c.v} ${ANIMAL_NAMES[c.v]}</span>`;
     const byVal = (a, b) => a.v - b.v;   // siempre de menor a mayor
     const presas = [...SO.presas, ...SO.eatenOwn].sort(byVal).map(c => pill(c, c.used ? 'opacity:.45;text-decoration:line-through;' : '', '#d4ecd9')).join('');

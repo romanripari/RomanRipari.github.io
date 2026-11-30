@@ -681,12 +681,27 @@
     passNext(p);
   }
 
-  // Al final del turno pasan las células propias reclutados. Si el vecino ya salió, la célula se va del juego.
+  // Destinatario de una pila propia: el vecino indicado o, si ya salió, el siguiente de la ronda en el mismo sentido.
+  // Nunca vuelve a quien la recluta (p). Si no queda nadie, la pila se va a la caja.
+  function recipientOf(it, p) {
+    const dir = it.to === (p + 1) % N ? 1 : -1;
+    for (let k = 0; k < N; k++) {
+      const q = ((it.to + dir * k) % N + N) % N;
+      if (q !== p && !S.out[q]) return q;
+    }
+    return null;
+  }
+
+  // Al final del turno pasan las células propias reclutados. Si el vecino ya salió, la recibe el siguiente de la ronda.
   function passNext(p) {
     if (S.queue.length === 0) { advance(p); return; }
-    const detail = S.queue.map(it => `${it.pile.length} agente(s) a ${NAMES[it.to]}${S.out[it.to] ? ' (se van del juego)' : ''}`).join(', ');
+    const detail = S.queue.map(it => {
+      const d = recipientOf(it, p);
+      return d === null ? `${it.pile.length} agente(s) a la caja (no hay a quién pasarlos)` : `${it.pile.length} agente(s) a ${NAMES[d]}`;
+    }).join(', ');
     S.queue.forEach(it => {
-      if (!S.out[it.to]) S.quads[it.to][it.idx].push(...it.pile);
+      const d = recipientOf(it, p);
+      if (d !== null) S.quads[d][it.idx].push(...it.pile);
     });
     S.queue = [];
     S.lastNote = (p === 0 ? 'Pasaste' : `${NAMES[p]} pasó`) + ` las propias reclutadas: ${detail}.`;
@@ -931,6 +946,20 @@
     ANTSEL = null;
     S.selected = null;
     render();
+  }
+
+  // Panel "Poderes desde Reclutados" (botones apretables) y "Se usan desde tu Red" (solo texto). Mismo formato en los dos modos.
+  function pwPanelHTML(o) {
+    const plural = n => `${n} ${n === 1 ? 'disponible' : 'disponibles'}`;
+    const btnRow = (label, r) => `<div style="margin-bottom:4px;"><button ${r.attr} ${r.ready ? '' : 'disabled'} style="padding:2px 6px;font-size:11px;display:inline-flex;align-items:center;gap:4px;">` +
+      (r.ready ? '<span style="width:7px;height:7px;border-radius:50%;background:#2e9e48;display:inline-block;"></span>' : '') +
+      `${label} (${plural(r.n)})${r.on ? ' · activado' : ''}</button></div>`;
+    const txtRow = (label, n) => `<div style="margin-bottom:2px;color:#5f5b52;">${label} (${plural(n)})</div>`;
+    return `<div class="pwPanel" style="margin-top:6px;padding:4px 6px;background:#fff;border-radius:6px;font-size:11px;max-width:210px;">` +
+      `<div style="font-weight:700;margin-bottom:4px;">Poderes desde Reclutados:</div>` +
+      btnRow('1-Reclutar +1 rango', o.rec) + btnRow('5-Empujar', o.push) +
+      `<div style="font-weight:700;margin:6px 0 3px;">Se usan desde tu Red:</div>` +
+      txtRow('3-Caminar', o.caminar) + txtRow('8-Saltar', o.saltar) + `</div>`;
   }
 
   // Columna de poderes a la derecha del propio Red: solo aparecen los que se pueden usar ahora.
@@ -1375,7 +1404,7 @@
 
       // Zona de agentes reclutados: tira horizontal debajo del tablero (no gira)
       const zone = S.zone[p];
-      const chips = zone.map(c => {
+      const chips = zone.slice().sort((a, b) => a.v - b.v).map(c => {
         // Reclutar +1 (1) y Empujar (5) se usan desde acá: se marcan si pueden usarse ahora
         const pw = p === 0 && ((c.v === 1 && !c.used && PWR.hongo) || (c.v === 5 && !c.used && PWR.push));
         const on = p === 0 && ((c.v === 1 && BOOST && !c.used) || (c.v === 5 && PUSH && !c.used));
@@ -1387,6 +1416,17 @@
       const strip = `<span class="ztag">Reclutados (${zone.length})</span>${chips}`;
       zoneEl.innerHTML = strip;
       box.appendChild(zoneEl);
+      if (p === 0) {
+        const canP = S.turn === 0 && !S.roundOver && !S.gameOver && !S.chain && !S.busy;
+        const pe = document.createElement('div');
+        pe.innerHTML = pwPanelHTML({
+          rec: { n: S.zone[0].filter(c => c.v === 1 && !c.used).length, ready: PWR.hongo, on: !!BOOST, attr: 'data-zpow="hongo"' },
+          push: { n: S.zone[0].filter(c => c.v === 5 && !c.used).length, ready: PWR.push, on: !!PUSH, attr: 'data-zpow="push"' },
+          caminar: canP ? new Set(antMoves(0).map(m => m.x)).size : 0,
+          saltar: canP ? new Set(hawkMoves(0).map(m => m.x)).size : 0
+        });
+        box.appendChild(pe.firstElementChild);
+      }
 
       tableEl.appendChild(box);
       if (N === 3) fitTurn3(box, rot);
@@ -1737,21 +1777,22 @@
     cells += cellArr.join('');
     const free = SO.shown.map((c, i) =>
       `<div class="soFree" data-free="${i}" style="position:relative;width:96px;aspect-ratio:2/3;${SO.pending ? 'cursor:pointer;outline:3px solid #ff5f1f;' : 'opacity:.85;'}">${cardHTML(c)}</div>`).join('');
-    const pill = (c, extra = '') => `<span style="display:inline-block;margin:2px;padding:2px 8px;border-radius:12px;background:#ece7db;${extra}">${c.v} ${ANIMAL_NAMES[c.v]}</span>`;
-    const presas = SO.presas.map(c => pill(c, c.used ? 'opacity:.45;text-decoration:line-through;' : '')).join('');
-    const propias = SO.eatenOwn.map(c => pill(c, c.used ? 'opacity:.45;text-decoration:line-through;' : '')).join('');
-    const rival = SO.rival.map(c => pill(c)).join('');
+    const pill = (c, extra = '', bg = '#ece7db') => `<span style="display:inline-block;margin:2px;padding:2px 8px;border-radius:12px;background:${bg};${extra}">${c.v} ${ANIMAL_NAMES[c.v]}</span>`;
+    const byVal = (a, b) => a.v - b.v;   // siempre de menor a mayor
+    const presas = SO.presas.slice().sort(byVal).map(c => pill(c, c.used ? 'opacity:.45;text-decoration:line-through;' : '', '#d4ecd9')).join('');
+    const propias = SO.eatenOwn.map(c => pill(c, c.used ? 'opacity:.45;text-decoration:line-through;' : '', '#fde3c0')).join('');
+    const rival = SO.rival.slice().sort(byVal).map(c => pill(c, '', '#f5d0d0')).join('');
     const occupied = SO.board.filter(Boolean).length;
     const header = SOLO_ROUND >= ROUNDS && SO.over ? 'Juego terminado' : `Ronda ${SOLO_ROUND} de ${ROUNDS}`;
     const coordLabel = `${LETTERS[ci % COLS]}${Math.floor(ci / COLS) + 1}`;
     const btn = (id, txt, on) => `<button id="${id}" ${on ? '' : 'disabled'} style="padding:6px 12px;">${txt}</button>`;
-    const pinchTxt = SO.boost ? 'activado: el próximo movimiento de comer tiene +1' : (soAvail(1) ? 'disponible' : 'no disponible');
-    const carpTxt = SO.pushMode ? 'elegí una carta de tu Red y después el hueco' : (soAvail(5) ? 'disponible' : 'no disponible');
-    const powersBlock = `<div style="margin-top:10px;padding:8px 10px;background:#fff;border-radius:8px;">` +
-      `<div style="font-weight:700;margin-bottom:6px;">Poderes desde Reclutados (propias o ajenas)</div>` +
-      `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">${btn('soPinch', SO.boost ? 'No usar Reclutar +1' : 'Usar Reclutar +1 (1)', live && soAvail(1))}<span>${pinchTxt}</span></div>` +
-      `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">${btn('soCarp', SO.pushMode ? 'No usar Empujar' : 'Usar Empujar (5)', live && soAvail(5))}<span>${carpTxt}</span></div>` +
-      `<div style="font-size:0.9em;color:#5f5b52;">Caminar (3) y Saltar (8) se usan desde tu Red: esas cartas están marcadas en el tablero. Las que tienen punto verde pueden reclutar.</div></div>`;
+    const slideN = live ? Array.from({ length: cellCount() }, (_, i) => i).filter(i => soSlide(i).length).length : 0;
+    const jumpN = live ? Array.from({ length: cellCount() }, (_, i) => i).filter(i => soJump(i).length).length : 0;
+    const powersBlock = pwPanelHTML({
+      rec: { n: soUsable().filter(c => c.v === 1 && !c.used).length, ready: live && soAvail(1), on: !!SO.boost, attr: 'id="soPinch"' },
+      push: { n: soUsable().filter(c => c.v === 5 && !c.used).length, ready: live && soAvail(5), on: !!SO.pushMode, attr: 'id="soCarp"' },
+      caminar: slideN, saltar: jumpN
+    });
     const distinct = new Set(SO.eatenVals).size;
     const WIN = '#2e9e48', TIE = '#f0a500';
     const cmpColors = (pl, rv) => pl > rv ? [WIN, '#222'] : pl < rv ? ['#222', WIN] : [TIE, TIE];

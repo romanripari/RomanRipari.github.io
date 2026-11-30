@@ -1780,8 +1780,7 @@
       `<div class="soFree" data-free="${i}" style="position:relative;width:96px;aspect-ratio:2/3;${SO.pending ? 'cursor:pointer;outline:3px solid #ff5f1f;' : 'opacity:.85;'}">${cardHTML(c)}</div>`).join('');
     const pill = (c, extra = '', bg = '#ece7db') => `<span style="display:inline-block;margin:2px;padding:2px 8px;border-radius:12px;background:${bg};${extra}">${c.v} ${ANIMAL_NAMES[c.v]}</span>`;
     const byVal = (a, b) => a.v - b.v;   // siempre de menor a mayor
-    const presas = SO.presas.slice().sort(byVal).map(c => pill(c, c.used ? 'opacity:.45;text-decoration:line-through;' : '', '#d4ecd9')).join('');
-    const propias = SO.eatenOwn.map(c => pill(c, c.used ? 'opacity:.45;text-decoration:line-through;' : '', '#fde3c0')).join('');
+    const presas = [...SO.presas, ...SO.eatenOwn].sort(byVal).map(c => pill(c, c.used ? 'opacity:.45;text-decoration:line-through;' : '', '#d4ecd9')).join('');
     const rival = SO.rival.slice().sort(byVal).map(c => pill(c, '', '#f5d0d0')).join('');
     const occupied = SO.board.filter(Boolean).length;
     const header = SOLO_ROUND >= ROUNDS && SO.over ? 'Juego terminado' : `Ronda ${SOLO_ROUND} de ${ROUNDS}`;
@@ -1807,7 +1806,6 @@
           `<div>Coordenada: <span style="display:inline-block;padding:2px 10px;border-radius:12px;background:#ff5f1f;color:#fff;font-weight:700;">${coordLabel}</span> quedan ${SO.seq.length - SO.pairIdx - 1} en el mazo</div>` +
           `<div>Agentes Libres ${SO.pending ? '(elegí uno)' : ''}<div style="display:flex;gap:10px;margin-top:6px;">${free}</div></div>` +
           `<div>Reclutados: ${presas || '<span style="color:#888">ninguno</span>'}</div>` +
-          `<div>Propias comidas: ${propias || '<span style="color:#888">ninguna</span>'}</div>` +
           `<div>Reclutabot: ${rival || '<span style="color:#888">ninguno</span>'}</div>` +
           `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
             `<div style="background:#fff;border-radius:8px;padding:8px;"><div style="font-weight:700;margin-bottom:4px;">a) Sistema actual</div>` +

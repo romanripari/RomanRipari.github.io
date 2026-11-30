@@ -1594,7 +1594,7 @@
     if (soAvail(1) && !SO.boost) { SO.boost = 1; const ok = soHasMove(); SO.boost = 0; if (ok) return true; }
     return false;
   }
-  function soRoundScore() { return new Set(SO.eatenVals).size - SO.board.filter(Boolean).length; }
+  function soRoundScore() { return Math.max(0, new Set(SO.eatenVals).size - SO.board.filter(Boolean).length); }
   function soRivalScore() { return new Set(SO.rival.map(c => c.v)).size; }
   function soFinish(prefix) {
     SO.over = true; SO.score = soRoundScore(); SO_TOTAL += SO.score; SO_RIV += soRivalScore();
@@ -1752,6 +1752,10 @@
       `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">${btn('soCarp', SO.pushMode ? 'No usar Empujar' : 'Usar Empujar (5)', live && soAvail(5))}<span>${carpTxt}</span></div>` +
       `<div style="font-size:0.9em;color:#5f5b52;">Caminar (3) y Saltar (8) se usan desde tu Red: esas cartas están marcadas en el tablero. Las que tienen punto verde pueden reclutar.</div></div>`;
     const distinct = new Set(SO.eatenVals).size;
+    const WIN = '#2e9e48', TIE = '#f0a500';
+    const cmpColors = (pl, rv) => pl > rv ? [WIN, '#222'] : pl < rv ? ['#222', WIN] : [TIE, TIE];
+    const scA = soRoundScore(), rvA = soRivalScore(), scB = Math.max(0, distinct + cellCount() - occupied), rvB = soRivalScore() * 3;
+    const colA = cmpColors(scA, rvA), colB = cmpColors(scB, rvB);
     el.innerHTML =
       `<div style="font-weight:700;margin-bottom:8px;">${header} · Total: ${SO_TOTAL} · Reclutabot: ${SO_RIV}</div>` +
       `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">` +
@@ -1764,11 +1768,11 @@
           `<div>Reclutabot: ${rival || '<span style="color:#888">ninguno</span>'}</div>` +
           `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
             `<div style="background:#fff;border-radius:8px;padding:8px;"><div style="font-weight:700;margin-bottom:4px;">a) Sistema actual</div>` +
-              `<div>Jugador: números distintos comidos <b>${distinct}</b> − espacios ocupados <b>${occupied}</b> = <b>${soRoundScore()}</b></div>` +
-              `<div>Reclutabot (distintos de Agentes Libres no elegidos): <b>${soRivalScore()}</b></div></div>` +
+              `<div style="color:${colA[0]};font-weight:700;">Jugador: números distintos comidos <b>${distinct}</b> − espacios ocupados <b>${occupied}</b> = <b>${scA}</b></div>` +
+              `<div style="color:${colA[1]};font-weight:700;">Reclutabot (distintos de Agentes Libres no elegidos): <b>${rvA}</b></div></div>` +
             `<div style="background:#fff;border-radius:8px;padding:8px;"><div style="font-weight:700;margin-bottom:4px;">b) Sistema alternativo</div>` +
-              `<div>Jugador: números distintos comidos <b>${distinct}</b> + espacios vacíos <b>${cellCount() - occupied}</b> = <b>${distinct + cellCount() - occupied}</b></div>` +
-              `<div>Reclutabot (distintos de Agentes Libres no elegidos) x3: <b>${soRivalScore() * 3}</b></div></div>` +
+              `<div style="color:${colB[0]};font-weight:700;">Jugador: números distintos comidos <b>${distinct}</b> + espacios vacíos <b>${cellCount() - occupied}</b> = <b>${scB}</b></div>` +
+              `<div style="color:${colB[1]};font-weight:700;">Reclutabot (distintos de Agentes Libres no elegidos) x3: <b>${rvB}</b></div></div>` +
           `</div>` +
           `<div style="min-height:2.5em;">${SO.msg || ''}</div>` +
           `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +

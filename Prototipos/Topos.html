@@ -84,10 +84,9 @@
   /* Marcas sobre la carta (la imagen tapa el box-shadow de la celda) */
   .cell.curcoord::after { content:""; position:absolute; inset:0; border:4px solid #ff5f1f; z-index:3; pointer-events:none; }
   .cell.target::after { content:""; position:absolute; inset:0; border:3px dashed #ff8a1f; z-index:3; pointer-events:none; }
-  .cell.pwready::after { content:""; position:absolute; inset:0; border:3px solid var(--magenta); z-index:3; pointer-events:none; }
+  .pbox { position:absolute; left:3%; right:3%; bottom:3%; height:21%; box-sizing:border-box; border:3px dashed #1a9e4b; z-index:3; pointer-events:none; }
   .zchip.pwready { box-shadow:0 0 0 2px var(--magenta); cursor:pointer; }
   .zchip.pwon { box-shadow:0 0 0 3px var(--magenta), 0 0 0 5px #fff; }
-  .cell.pwmark::before { content:""; position:absolute; inset:0; border:3px dashed var(--magenta); z-index:3; pointer-events:none; }
   .rdot { position:absolute; left:4px; top:4px; width:14px; height:14px; border-radius:50%; background:var(--green); border:2px solid #fff; z-index:4; pointer-events:none; }
   .cell.selected::after { content:""; position:absolute; inset:0; border:3px solid #111; z-index:3; pointer-events:none; }
   .aIn { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:4cqw; text-align:center; }
@@ -1306,7 +1305,8 @@
         }
         if (sel && sel.q === p && sel.x === i) d.classList.add('selected');
         // Agente de Caminar (3) o Saltar (8) que puede usar su poder: se marca la carta misma
-        if (p === 0 && legal.some(m => m.t === 'ant' && m.x === i)) d.classList.add('pwready');
+        if (p === 0 && legal.some(m => m.t === 'ant' && m.x === i)) { d.classList.add('pwready'); d.insertAdjacentHTML('beforeend', '<span class="pbox"></span>'); }
+        if (p === 0 && legalMoves(0).some(m => m.x === i)) d.insertAdjacentHTML('afterbegin', '<span class="rdot" title="Puede reclutar"></span>');
         const isTarget = sel && sel.q === p && legal.some(m => m.q === p && m.x === sel.x && m.y === i);
         if (isTarget) {
           d.classList.add('target');
@@ -1622,7 +1622,8 @@
         return soRender();
       }
       SO.presas.push(target, ...beneathOwn);
-      soMsg(`Comiste un ${target.v} ajeno: va a tus Reclutados.`);
+      const extra = beneathOwn.length ? ` Junto con tu ${beneathOwn.map(c => c.v).join(', ')} que estaba debajo, también a tus Reclutados.` : '';
+      soMsg(`Comiste un ${target.v} ajeno: va a tus Reclutados.${extra}`);
       return soEndTurn();
     }
     if (m.t === 'slide' || m.t === 'jump') {
@@ -1710,7 +1711,6 @@
       const cls = ['cell', 'animal'];
       if (tg.includes(i)) cls.push('target');
       if (SO.sel === i) cls.push('selected');
-      if (c && (c.v === 3 || c.v === 8)) cls.push('pwmark');   // cartas con poder de Red (Caminar / Saltar)
       // posición explícita en la cuadrícula: columna = i%COLS + 2, fila = fila + 2 (la 1 y la columna 1 son rótulos)
       let style = `aspect-ratio:2/3;grid-column:${i % COLS + 2};grid-row:${Math.floor(i / COLS) + 2};`;
       if (!c) style += 'background:#fbfaf6;border:2px dashed #b9b29f;';   // hueco: se ve, y puede caer una coordenada ahí
@@ -1719,6 +1719,7 @@
       if (c) {
         inner = cardHTML(c);
         if (soTargets(i).length) inner = '<span class="rdot" title="Puede reclutar"></span>' + inner;   // puede reclutar algo
+        if (c.v === 3 || c.v === 8) inner += '<span class="pbox"></span>';   // poder de Red (Caminar / Saltar)
         if (SO.under[i].length) {
           inner += '<div class="uwrap" style="left:0;right:0;top:2cqw;bottom:auto;justify-content:center;">' +
             '<div class="under" style="font-size:16cqw;color:#000;background:rgba(255,255,255,.85);border-radius:3px;">' +

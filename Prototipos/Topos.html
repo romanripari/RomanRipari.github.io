@@ -87,6 +87,8 @@
   .cell.pwready::after { content:""; position:absolute; inset:0; border:3px solid var(--magenta); z-index:3; pointer-events:none; }
   .zchip.pwready { box-shadow:0 0 0 2px var(--magenta); cursor:pointer; }
   .zchip.pwon { box-shadow:0 0 0 3px var(--magenta), 0 0 0 5px #fff; }
+  .cell.pwmark::before { content:""; position:absolute; inset:0; border:3px dashed var(--magenta); z-index:3; pointer-events:none; }
+  .rdot { position:absolute; left:4px; top:4px; width:14px; height:14px; border-radius:50%; background:var(--green); border:2px solid #fff; z-index:4; pointer-events:none; }
   .cell.selected::after { content:""; position:absolute; inset:0; border:3px solid #111; z-index:3; pointer-events:none; }
   .aIn { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:4cqw; text-align:center; }
   .aNum { font-size:26cqw; font-weight:800; line-height:1; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.6); }
@@ -1708,13 +1710,15 @@
       const cls = ['cell', 'animal'];
       if (tg.includes(i)) cls.push('target');
       if (SO.sel === i) cls.push('selected');
+      if (c && (c.v === 3 || c.v === 8)) cls.push('pwmark');   // cartas con poder de Red (Caminar / Saltar)
       // posición explícita en la cuadrícula: columna = i%COLS + 2, fila = fila + 2 (la 1 y la columna 1 son rótulos)
       let style = `aspect-ratio:2/3;grid-column:${i % COLS + 2};grid-row:${Math.floor(i / COLS) + 2};`;
       if (!c) style += 'background:#fbfaf6;border:2px dashed #b9b29f;';   // hueco: se ve, y puede caer una coordenada ahí
-      if (i === ci && live) cls.push('curcoord');   // no 'coord': esa clase ya es la de los rótulos del tablero
+      if (i === ci && !SO.over) cls.push('curcoord');   // se marca también mientras se espera el Agente Libre   // no 'coord': esa clase ya es la de los rótulos del tablero
       let inner = '';
       if (c) {
         inner = cardHTML(c);
+        if (soTargets(i).length) inner = '<span class="rdot" title="Puede reclutar"></span>' + inner;   // puede reclutar algo
         if (SO.under[i].length) {
           inner += '<div class="uwrap" style="left:0;right:0;top:2cqw;bottom:auto;justify-content:center;">' +
             '<div class="under" style="font-size:16cqw;color:#000;background:rgba(255,255,255,.85);border-radius:3px;">' +
@@ -1739,21 +1743,34 @@
     const header = SOLO_ROUND >= ROUNDS && SO.over ? 'Juego terminado' : `Ronda ${SOLO_ROUND} de ${ROUNDS}`;
     const coordLabel = `${LETTERS[ci % COLS]}${Math.floor(ci / COLS) + 1}`;
     const btn = (id, txt, on) => `<button id="${id}" ${on ? '' : 'disabled'} style="padding:6px 12px;">${txt}</button>`;
+    const pinchTxt = SO.boost ? 'activado: el próximo movimiento de comer tiene +1' : (soAvail(1) ? 'disponible' : 'no disponible');
+    const carpTxt = SO.pushMode ? 'elegí una carta de tu Red y después el hueco' : (soAvail(5) ? 'disponible' : 'no disponible');
+    const powersBlock = `<div style="margin-top:10px;padding:8px 10px;background:#fff;border-radius:8px;">` +
+      `<div style="font-weight:700;margin-bottom:6px;">Poderes desde Reclutados (propias o ajenas)</div>` +
+      `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">${btn('soPinch', SO.boost ? 'No usar Reclutar +1' : 'Usar Reclutar +1 (1)', live && soAvail(1))}<span>${pinchTxt}</span></div>` +
+      `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">${btn('soCarp', SO.pushMode ? 'No usar Empujar' : 'Usar Empujar (5)', live && soAvail(5))}<span>${carpTxt}</span></div>` +
+      `<div style="font-size:0.9em;color:#5f5b52;">Caminar (3) y Saltar (8) se usan desde tu Red: esas cartas están marcadas en el tablero. Las que tienen punto verde pueden reclutar.</div></div>`;
+    const distinct = new Set(SO.eatenVals).size;
     el.innerHTML =
       `<div style="font-weight:700;margin-bottom:8px;">${header} · Total: ${SO_TOTAL} · Reclutabot: ${SO_RIV}</div>` +
       `<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">` +
-        `<div id="soBoard" style="display:grid;grid-template-columns:18px repeat(4,1fr);gap:6px;width:min(480px,100%);">${cells}</div>` +
+        `<div style="width:min(480px,100%);"><div id="soBoard" style="display:grid;grid-template-columns:18px repeat(4,1fr);gap:6px;">${cells}</div>${powersBlock}</div>` +
         `<div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:10px;">` +
           `<div>Coordenada: <span style="display:inline-block;padding:2px 10px;border-radius:12px;background:#ff5f1f;color:#fff;font-weight:700;">${coordLabel}</span> quedan ${SO.seq.length - SO.pairIdx - 1} en el mazo</div>` +
           `<div>Agentes Libres ${SO.pending ? '(elegí uno)' : ''}<div style="display:flex;gap:10px;margin-top:6px;">${free}</div></div>` +
           `<div>Reclutados: ${presas || '<span style="color:#888">ninguno</span>'}</div>` +
           `<div>Propias comidas: ${propias || '<span style="color:#888">ninguna</span>'}</div>` +
           `<div>Reclutabot: ${rival || '<span style="color:#888">ninguno</span>'}</div>` +
-          `<div>Números distintos comidos <b>${new Set(SO.eatenVals).size}</b> − ocupados <b>${occupied}</b> = <b>${soRoundScore()}</b><br>Reclutabot (distintos de Agentes Libres no elegidos): <b>${soRivalScore()}</b></div>` +
+          `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+            `<div style="background:#fff;border-radius:8px;padding:8px;"><div style="font-weight:700;margin-bottom:4px;">a) Sistema actual</div>` +
+              `<div>Jugador: números distintos comidos <b>${distinct}</b> − espacios ocupados <b>${occupied}</b> = <b>${soRoundScore()}</b></div>` +
+              `<div>Reclutabot (distintos de Agentes Libres no elegidos): <b>${soRivalScore()}</b></div></div>` +
+            `<div style="background:#fff;border-radius:8px;padding:8px;"><div style="font-weight:700;margin-bottom:4px;">b) Sistema alternativo</div>` +
+              `<div>Jugador: números distintos comidos <b>${distinct}</b> + espacios vacíos <b>${cellCount() - occupied}</b> = <b>${distinct + cellCount() - occupied}</b></div>` +
+              `<div>Reclutabot (distintos de Agentes Libres no elegidos) x3: <b>${soRivalScore() * 3}</b></div></div>` +
+          `</div>` +
           `<div style="min-height:2.5em;">${SO.msg || ''}</div>` +
           `<div style="display:flex;gap:8px;flex-wrap:wrap;">` +
-            btn('soPinch', SO.boost ? 'No usar Reclutar +1' : 'Usar Reclutar +1 (1)', live && soAvail(1)) +
-            btn('soCarp', SO.pushMode ? 'No usar Empujar' : 'Usar Empujar (5)', live && soAvail(5)) +
             btn('soEndRound', 'Salir de la ronda', live) +
             btn('soNext', 'Siguiente ronda', SO.over && SOLO_ROUND < ROUNDS) +
           `</div>` +

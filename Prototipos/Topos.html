@@ -87,7 +87,7 @@
   .pbox { position:absolute; left:3%; right:3%; bottom:3%; height:21%; box-sizing:border-box; border:3px dashed #1a9e4b; z-index:3; pointer-events:none; }
   .zchip.pwready { box-shadow:0 0 0 2px var(--magenta); cursor:pointer; }
   .zchip.pwon { box-shadow:0 0 0 3px var(--magenta), 0 0 0 5px #fff; }
-  .rdot { position:absolute; left:4px; top:4px; width:14px; height:14px; border-radius:50%; background:var(--green); border:2px solid #fff; z-index:4; pointer-events:none; }
+  .rdot { position:absolute; left:3%; top:3%; width:26%; height:24%; box-sizing:border-box; border:3px solid var(--green); z-index:4; pointer-events:none; }
   .cell.selected::after { content:""; position:absolute; inset:0; border:3px solid #111; z-index:3; pointer-events:none; }
   .aIn { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:4cqw; text-align:center; }
   .aNum { font-size:26cqw; font-weight:800; line-height:1; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.6); }
@@ -1718,8 +1718,8 @@
       let inner = '';
       if (c) {
         inner = cardHTML(c);
-        if (soTargets(i).length) inner = '<span class="rdot" title="Puede reclutar"></span>' + inner;   // puede reclutar algo
-        if (c.v === 3 || c.v === 8) inner += '<span class="pbox"></span>';   // poder de Red (Caminar / Saltar)
+        if (live && soEats(i).length) inner = '<span class="rdot" title="Puede reclutar"></span>' + inner;   // puede reclutar
+        if (live && (soSlide(i).length || soJump(i).length)) inner += '<span class="pbox"></span>';   // puede usar su poder de Red
         if (SO.under[i].length) {
           inner += '<div class="uwrap" style="left:0;right:0;top:2cqw;bottom:auto;justify-content:center;">' +
             '<div class="under" style="font-size:16cqw;color:#000;background:rgba(255,255,255,.85);border-radius:3px;">' +

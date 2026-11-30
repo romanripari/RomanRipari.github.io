@@ -1643,8 +1643,8 @@
   function soFinish(prefix) {
     SO.over = true; SO.score = soRoundScore();
     SO_A.j += SO.score; SO_A.r += soRivalScore();
-    SO_B.j += soAltJ(); SO_B.r += soRivalScore() * 3;
-    soMsg(`${prefix} Ronda: a) ${SO.score} a ${soRivalScore()} · b) ${soAltJ()} a ${soRivalScore() * 3}.`);
+    SO_B.j += soAltJ(); SO_B.r += soRivalScore() * 4;
+    soMsg(`${prefix} Ronda: a) ${SO.score} a ${soRivalScore()} · b) ${soAltJ()} a ${soRivalScore() * 4}.`);
   }
   function soCheck() {
     if (SO.over) return;
@@ -1800,7 +1800,7 @@
     const distinct = new Set(SO.eatenVals).size;
     const WIN = '#2e9e48', TIE = '#f0a500';
     const cmpColors = (pl, rv) => pl > rv ? [WIN, '#222'] : pl < rv ? ['#222', WIN] : [TIE, TIE];
-    const scA = soRoundScore(), rvA = soRivalScore(), scB = Math.max(0, distinct + cellCount() - occupied), rvB = soRivalScore() * 3;
+    const scA = soRoundScore(), rvA = soRivalScore(), scB = Math.max(0, distinct + cellCount() - occupied), rvB = soRivalScore() * 4;
     const colA = cmpColors(scA, rvA), colB = cmpColors(scB, rvB);
     const totA = cmpColors(SO_A.j, SO_A.r), totB = cmpColors(SO_B.j, SO_B.r);
     const winTxt = T => T.j > T.r ? 'Gana el Jugador' : T.j < T.r ? 'Gana el Reclutabot' : 'Empate';
@@ -1828,7 +1828,7 @@
             `<div style="background:#fff;border-radius:8px;padding:8px;font-size:0.95em;">` +
               `<div style="font-weight:700;margin-bottom:4px;">b) Sistema alternativo</div>` +
               `<div style="color:${colB[0]};font-weight:700;">Ronda · Jugador: distintos comidos ${distinct} + espacios vacíos ${cellCount() - occupied} = ${scB}</div>` +
-              `<div style="color:${colB[1]};font-weight:700;">Ronda · Reclutabot x3: distintos de Agentes Libres no elegidos ${soRivalScore()} × 3 = ${rvB}</div>` +
+              `<div style="color:${colB[1]};font-weight:700;">Ronda · Reclutabot x4: distintos de Agentes Libres no elegidos ${soRivalScore()} × 4 = ${rvB}</div>` +
               `<div style="margin-top:6px;padding-top:4px;border-top:0.5px solid #ccc;">Total del partido · <span style="color:${totB[0]};font-weight:700;">Jugador ${SO_B.j}</span> · <span style="color:${totB[1]};font-weight:700;">Reclutabot ${SO_B.r}</span></div></div>` +
           `</div>` +
           `<div style="min-height:2.5em;">${SO.msg || ''}</div>` +

@@ -89,8 +89,14 @@
   .cell.curcoord::after { content:""; position:absolute; inset:0; border:4px solid #ff5f1f; z-index:3; pointer-events:none; }
   .cell.target::after { content:""; position:absolute; inset:0; border:3px dashed #ff8a1f; z-index:3; pointer-events:none; }
   .pbox { position:absolute; left:3%; right:3%; bottom:3%; height:21%; box-sizing:border-box; border:3px dashed #1a9e4b; z-index:3; pointer-events:none; }
-  .zchip.pwready { box-shadow:0 0 0 2px var(--magenta); cursor:pointer; }
-  .zchip.pwon { box-shadow:0 0 0 3px var(--magenta), 0 0 0 5px #fff; }
+  /* Modo normal: todas las reclutadas del mismo color, superpuestas; las que tienen poder se destacan */
+  /* Se superponen solo las del mismo número: así se ve cuántos números distintos hay */
+  #table .zgroup { display:inline-flex; align-items:center; margin-right:6px; }
+  #table .zgroup .zchip + .zchip { margin-left:-12px; }
+  #table .zone .zchip { border:2px solid #fff; }
+  #table .zone .zchip.pwready { box-shadow:0 0 0 3px #fff, 0 0 0 6px var(--magenta); cursor:pointer; transform:translateY(-3px); }
+  #table .zone .zchip.pwon { box-shadow:0 0 0 3px #fff, 0 0 0 6px #ff8a1f; transform:translateY(-3px); }
+  .zchip.pwready { cursor:pointer; }
   .rdot { position:absolute; left:3%; top:3%; width:30%; height:27%; box-sizing:border-box; border:3px solid var(--green); z-index:4; pointer-events:none; }
   .rdot.n { height:20%; }   /* modo normal: el número ocupa menos alto */
   .cell.selected::after { content:""; position:absolute; inset:0; border:3px solid #111; z-index:3; pointer-events:none; }
@@ -1569,13 +1575,21 @@
 
       // Zona de agentes reclutados: tira horizontal debajo del tablero (no gira)
       const zone = S.zone[p];
-      const chips = zone.slice().sort((a, b) => a.v - b.v).map(c => {
+      const chipsOf = zone.slice().sort((a, b) => a.v - b.v).map(c => {
         // Reclutar +1 (1) y Empujar (5) se usan desde acá: se marcan si pueden usarse ahora
         const pw = p === 0 && ((c.v === 1 && !c.used && POWER_ON(1) && PWR.hongo) || (c.v === 6 && !c.used && POWER_ON(6) && PWR.push) || (c.v === 5 && !c.used && POWER_ON(5) && swapReadyN()) || (c.v === 7 && !c.used && POWER_ON(7) && diagReadyN()));
         const on = p === 0 && ((c.v === 1 && BOOST && !c.used) || (c.v === 6 && PUSH && !c.used) || (c.v === 5 && SWAP && !c.used) || (c.v === 7 && DIAG && !c.used));
         const key = c.v === 1 ? 'hongo' : c.v === 6 ? 'push' : c.v === 5 ? 'swap' : 'diag';
-        return `<span class="zchip ${c.c === p ? 'zown' : 'zfor'}${c.used ? ' used' : ''}${pw ? ' pwready' : ''}${on ? ' pwon' : ''}"${pw || on ? ` data-zpow="${key}"` : ''} style="background:${COLORS[c.c]};" title="${c.c === p ? 'propia' : 'ajena'}${c.used ? ' (gastada)' : ''}${pw ? ' · tocá para usar' : ''}">${c.v}</span>`;
-      }).join('');
+        return `<span class="zchip ${c.c === p ? 'zown' : 'zfor'}${c.used ? ' used' : ''}${pw ? ' pwready' : ''}${on ? ' pwon' : ''}"${pw || on ? ` data-zpow="${key}"` : ''} style="background:#4a5568;" title="${c.c === p ? 'propia' : 'ajena'}${c.used ? ' (gastada)' : ''}${pw ? ' · tocá para usar' : ''}">${c.v}</span>`;
+      });
+      // Agrupadas por número: las del mismo número se superponen, los números distintos quedan separados
+      const groups = [];
+      chipsOf.forEach(html => {
+        const v = +html.match(/>(\d+)<\/span>$/)[1];
+        const g = groups.find(x => x.v === v);
+        if (g) g.h.push(html); else groups.push({ v, h: [html] });
+      });
+      const chips = groups.map(g => `<span class="zgroup">${g.h.join('')}</span>`).join('');
       const zoneEl = document.createElement('div');
       zoneEl.className = 'zone';
       const strip = `<span class="ztag">Reclutados (${zone.length})</span>${chips}`;

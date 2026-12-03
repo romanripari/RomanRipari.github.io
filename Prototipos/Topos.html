@@ -47,7 +47,7 @@
 
   /* Caja del tablero: para los laterales, ancho y alto invertidos */
   .boardWrap { position:relative; width:100%; }
-  :root { --cell: min(92px, 7.4vw); }
+  :root { --cell: min(64px, 6vw); }   /* un tablero de 4 celdas entra en la columna de 260px */
   .grid { position:absolute; left:50%; top:50%; display:grid; grid-template-columns:repeat(4,1fr); border:1px solid #444; }
   .cell { position:relative; border:1px solid #c9c3b6; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:clamp(0.8rem,2.2vw,1.1rem); color:#fff; user-select:none; cursor:pointer; overflow:hidden; }
   .cell.sr { border-right:3px solid #222; }
@@ -1540,8 +1540,6 @@
 
       tableEl.appendChild(box);
       if (N === 3) fitTurn3(box, rot);
-      if (N === 4 && p === 2) box.style.marginBottom = '-120px';   // Bot 2 baja
-      if (N === 4 && p === 0) box.style.marginTop = '-120px';      // Vos sube
     }
 
     // Indicación de lados para tu zona: afuera de tu cuadrado, a la altura del medio, hacia donde van las células

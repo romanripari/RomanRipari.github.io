@@ -176,6 +176,13 @@
         <option value="complejo">Complejo (todos)</option>
       </select>
     </label>
+    <label>Nivel de bots
+      <select id="botlevel">
+        <option value="1" selected>Fácil</option>
+        <option value="2">Medio</option>
+        <option value="3">Difícil</option>
+      </select>
+    </label>
     <label id="botsLabel">Bots
       <select id="bots">
         <option value="1">1 bot (2 jugadores)</option>
@@ -857,6 +864,55 @@
     return arr[Math.floor(Math.random() * arr.length)];
   }
 
+  // Bots medio y difícil: buscan en su propia Red varias reclutadas seguidas (2 o 3) y eligen la que
+  // deja el mejor puntaje de ronda (espacios vacíos + números distintos reclutados).
+  // No simulan a los rivales: lo que ellos hacen solo llega a tu Red por las pilas que pasan, y eso se ignora.
+  function simScore(board, zone) {
+    const vis = board.filter(a => a.length).length;
+    return (cellCount() - vis) + new Set(zone.map(c => c.v)).size;
+  }
+  function simHasEat(board, j) {
+    const card = board[j][board[j].length - 1];
+    if (!card) return false;
+    return nbrs(j).some(k => board[k].length && canEat(card, board[k][board[k].length - 1]));
+  }
+  // Aplica un reclutamiento sobre copias: la pila de destino se va (propia: a la Red vecina; ajena: a la zona).
+  function simApply(board, zone, p, i, j) {
+    const mover = board[i];
+    board[i] = [];
+    const pile = board[j];
+    board[j] = mover;
+    if (pile.length && pile[pile.length - 1].c !== p) zone.push(...pile);
+  }
+  // Mejor puntaje alcanzable en 'depth' reclutadas. Si la agente que acaba de reclutar puede seguir, la cadena la obliga.
+  function simBest(board, zone, p, forced, depth) {
+    if (depth === 0) return simScore(board, zone);
+    const cands = [];
+    const xs = forced !== null ? [forced] : Array.from({ length: cellCount() }, (_, k) => k);
+    xs.forEach(i => {
+      if (!board[i].length) return;
+      const card = board[i][board[i].length - 1];
+      nbrs(i).forEach(j => {
+        const y = board[j].length ? board[j][board[j].length - 1] : null;
+        if (y && canEat(card, y)) cands.push([i, j]);
+      });
+    });
+    if (!cands.length) return simScore(board, zone);
+    let best = -Infinity;
+    cands.forEach(([i, j]) => {
+      const nb = board.map(a => a.slice()), nz = zone.slice();
+      simApply(nb, nz, p, i, j);
+      const v = simBest(nb, nz, p, simHasEat(nb, j) ? j : null, depth - 1);
+      if (v > best) best = v;
+    });
+    return best;
+  }
+  function simMove(p, m, depth) {
+    const nb = S.quads[p].map(a => a.slice()), nz = S.zone[p].slice();
+    simApply(nb, nz, p, m.x, m.y);
+    return simBest(nb, nz, p, simHasEat(nb, m.y) ? m.y : null, depth - 1);
+  }
+
   function botTurn() {
     const p = S.turn;
     if (S.gameOver || S.roundOver || p === 0 || S.out[p]) return;   // solo juega el bot de turno
@@ -898,8 +954,10 @@
 
     if (eats.length) {
       let best = null, bestScore = -Infinity;
+      const level = +document.getElementById('botlevel').value;
       eats.forEach(m => {
-        const s = eatScore(p, m);
+        // Fácil: heurística de siempre. Medio y difícil: primero el puntaje que se busca (2 o 3 reclutadas), y la heurística desempata.
+        const s = level > 1 ? simMove(p, m, level) * 1000 + eatScore(p, m) : eatScore(p, m);
         if (s > bestScore) { bestScore = s; best = m; }
       });
       S.lastNote = '';

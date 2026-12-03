@@ -75,7 +75,7 @@
   /* Modo animales: sin recuadro ni bordes, mismo fondo que la página, menos margen alrededor del tablero */
   body.animal .quad, body.animal .quad.mine, body.animal .quad.active { background:transparent; border:none; padding:0; }
   body.animal .grid { border:none; }
-  body.animal #table { grid-template-columns:minmax(260px,1fr) 240px minmax(260px,1fr); }
+  body.animal #table { grid-template-columns:auto auto auto; justify-content:center; }   /* cada columna mide lo que su tablero, sin estirarse */
   body.animal .layout { grid-template-columns:1fr 230px; }
   /* El agente del modo animales mide todo en cqw respecto de su propio ancho (container en .cell).
      .aIn es la capa que se contrarrota para que el texto quede derecho; sus tamaños son proporcionales a el agente. */
@@ -1538,6 +1538,8 @@
         box.appendChild(pe.firstElementChild);
       }
 
+      // Modo animales: el recuadro tiene el ancho del tablero (4 celdas), así los Reclutados no se estiran
+      if (ANIMAL) box.style.width = 'calc(var(--cell) * 4 + 24px)';
       tableEl.appendChild(box);
       if (N === 3) fitTurn3(box, rot);
     }

@@ -47,6 +47,7 @@
 
   /* Caja del tablero: para los laterales, ancho y alto invertidos */
   .boardWrap { position:relative; width:100%; }
+  :root { --cell: min(92px, 7.4vw); }
   .grid { position:absolute; left:50%; top:50%; display:grid; grid-template-columns:repeat(4,1fr); border:1px solid #444; }
   .cell { position:relative; border:1px solid #c9c3b6; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:clamp(0.8rem,2.2vw,1.1rem); color:#fff; user-select:none; cursor:pointer; overflow:hidden; }
   .cell.sr { border-right:3px solid #222; }
@@ -1363,19 +1364,25 @@
       // Los agentes miden lo mismo en 16 y en 12 agentes: el tablero se achica en alto (o en ancho si está de costado), no el agente.
       const hUnits = ROWS * 1.5;   // 4 columnas de ancho, cartas 2:3
       // De costado, la altura la dan las 4 columnas (no cambia). Arriba o abajo, la altura la dan las filas.
-      wrap.style.aspectRatio = side ? `${ROWS} / 4` : `4 / ${ROWS}`;
+      if (ANIMAL) {
+        // Todas las cartas miden lo mismo (--cell) en cualquier tablero: el tablero se arma con celdas de tamaño fijo.
+        wrap.style.height = `calc(var(--cell) * ${side ? 4 : ROWS})`;
+      } else {
+        wrap.style.aspectRatio = side ? `${ROWS} / 4` : `4 / ${ROWS}`;
+      }
 
       const grid = document.createElement('div');
       grid.className = 'grid';
       if (ANIMAL) {
-        // Cartas cuadradas: cada celda es un cuadrado, así que el tablero es 4 x ROWS cuadrados
-        grid.style.width = side ? `${86 * 4 / ROWS}%` : '100%';
-        grid.style.aspectRatio = `4 / ${ROWS}`;
+        grid.style.width = 'calc(var(--cell) * 4)';
+        grid.style.height = `calc(var(--cell) * ${ROWS})`;
+        grid.style.gridTemplateColumns = 'repeat(4, var(--cell))';
+        grid.style.gridTemplateRows = `repeat(${ROWS}, var(--cell))`;
       } else {
         grid.style.width = side ? `${86 * 4 / ROWS}%` : '86%';
         grid.style.aspectRatio = `4 / ${ROWS}`;
       }
-      grid.style.gridTemplateRows = `repeat(${ROWS}, 1fr)`;
+      if (!ANIMAL) grid.style.gridTemplateRows = `repeat(${ROWS}, 1fr)`;
       grid.style.transform = N === 3 ? 'translate(-50%, -50%)' : `translate(-50%, -50%) rotate(${rot}deg)`;
 
       const corner = screenBL(rot);

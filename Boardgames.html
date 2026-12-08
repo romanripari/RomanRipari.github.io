@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juegos de mesa · Román Ripari</title>
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --ink: #222;
+    --muted: #6b6558;
+    --card: #fffdf8;
+    --line: #e2dccd;
+    --accent: #2f6b4f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+  }
+  header {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 48px 20px 16px;
+  }
+  header h1 { margin: 0 0 6px; font-size: 2rem; }
+  header p { margin: 0; color: var(--muted); }
+  main {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 16px 20px 80px;
+  }
+  article {
+    display: grid;
+    grid-template-columns: 1fr 200px;
+    gap: 28px;
+    align-items: center;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 28px;
+  }
+  article h2 { margin: 0 0 4px; font-size: 1.6rem; }
+  .sub { margin: 0 0 12px; color: var(--accent); font-weight: 600; }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 0 0 12px;
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+  .meta span::before { content: "• "; color: var(--accent); }
+  article p.texto { margin: 0; }
+  .thumb {
+    width: 100%;
+    aspect-ratio: 1 / 1.4142;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    cursor: zoom-in;
+    background: #eee;
+    display: block;
+  }
+  .thumb-wrap { position: relative; }
+  .thumb-wrap .falta {
+    position: absolute; inset: 0;
+    display: none;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 12px;
+    font-size: 0.85rem; color: var(--muted);
+    border: 1px dashed var(--line); border-radius: 6px;
+  }
+  .thumb-wrap.sin-imagen .falta { display: flex; }
+  .thumb-wrap.sin-imagen .thumb { visibility: hidden; }
+
+  /* Visor a pantalla completa */
+  .visor {
+    position: fixed; inset: 0;
+    background: rgba(20, 18, 14, 0.88);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    z-index: 10;
+    overflow-y: auto;
+  }
+  .visor.abierto { display: flex; }
+  .visor-barra {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .visor-barra h3 { margin: 0; color: #fff; font-size: 1.05rem; }
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    border: 0;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+  }
+  .btn:hover { background: #ece7da; }
+  .btn.primario { background: var(--accent); color: #fff; }
+  .btn.primario:hover { background: #245540; }
+  .visor img.a4 {
+    width: 100%;
+    max-width: 900px;
+    height: auto;
+    background: #fff;
+    border-radius: 4px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  }
+  .compartir {
+    display: none;
+    width: 100%;
+    max-width: 900px;
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .compartir.abierto { display: flex; }
+
+  @media (max-width: 680px) {
+    article { grid-template-columns: 1fr; }
+    .thumb { max-width: 240px; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Juegos de mesa</h1>
+  <p>Prototipos y sell sheets de Román Ripari.</p>
+</header>
+
+<main id="lista"></main>
+
+<div class="visor" id="visor" role="dialog" aria-modal="true" aria-label="Sell sheet">
+  <div class="visor-barra">
+    <h3 id="visor-titulo"></h3>
+    <div class="botones">
+      <a class="btn primario" id="btn-descargar" href="#" download>Descargar</a>
+      <button class="btn" id="btn-enviar" type="button">Enviar vía…</button>
+      <button class="btn" id="btn-cerrar" type="button">Cerrar</button>
+    </div>
+  </div>
+  <img class="a4" id="visor-img" alt="">
+  <div class="compartir" id="compartir">
+    <a class="btn" id="s-wa" target="_blank" rel="noopener">WhatsApp</a>
+    <a class="btn" id="s-tg" target="_blank" rel="noopener">Telegram</a>
+    <a class="btn" id="s-mail" href="#">Mail</a>
+    <button class="btn" id="s-copiar" type="button">Copiar enlace</button>
+    <button class="btn" id="s-nativo" type="button">Más opciones…</button>
+  </div>
+</div>
+
+<script>
+  // Cada entrada: título, subtítulo, jugadores, duración, texto corto y archivo de la sell sheet (A4).
+  // Las imágenes van en /Boardgames/Sellsheets/ con el nombre del juego.
+  const JUEGOS = [
+    {
+      titulo: "Milpas",
+      subtitulo: "Cultivos, milpas y estaciones",
+      jugadores: "Jugadores: por definir",
+      duracion: "Duración: por definir",
+      texto: "Prototipo de Román Ripari y Bruno Sassone Torcello. Antes se llamaba Eras y, más atrás, Paseo Comercial.",
+      imagen: "Sellsheets/Milpas.png"
+    },
+    {
+      titulo: "Subastar",
+      subtitulo: "Juego de subastas",
+      jugadores: "Jugadores: 2 a 4",
+      duracion: "Duración: por definir",
+      texto: "Juego de subastas en desarrollo. Las reglas todavía no están definidas.",
+      imagen: "Sellsheets/Subastar.png"
+    }
+  ];
+
+  const lista = document.getElementById("lista");
+  const visor = document.getElementById("visor");
+  const visorImg = document.getElementById("visor-img");
+  const visorTitulo = document.getElementById("visor-titulo");
+  const btnDescargar = document.getElementById("btn-descargar");
+  const btnEnviar = document.getElementById("btn-enviar");
+  const compartir = document.getElementById("compartir");
+  let actual = null;
+
+  function absoluta(ruta) {
+    return new URL(ruta, location.href).href;
+  }
+
+  function crearEntrada(j) {
+    const art = document.createElement("article");
+    art.innerHTML = `
+      <div>
+        <h2></h2>
+        <p class="sub"></p>
+        <div class="meta"><span class="m-jug"></span><span class="m-dur"></span></div>
+        <p class="texto"></p>
+      </div>
+      <div class="thumb-wrap">
+        <img class="thumb" alt="">
+        <div class="falta">Sell sheet pendiente</div>
+      </div>`;
+    art.querySelector("h2").textContent = j.titulo;
+    art.querySelector(".sub").textContent = j.subtitulo;
+    art.querySelector(".m-jug").textContent = j.jugadores;
+    art.querySelector(".m-dur").textContent = j.duracion;
+    art.querySelector(".texto").textContent = j.texto;
+
+    const img = art.querySelector(".thumb");
+    const wrap = art.querySelector(".thumb-wrap");
+    img.src = j.imagen;
+    img.alt = "Sell sheet de " + j.titulo;
+    img.onerror = () => wrap.classList.add("sin-imagen");
+    img.addEventListener("click", () => abrir(j));
+    return art;
+  }
+
+  function abrir(j) {
+    actual = j;
+    visorTitulo.textContent = j.titulo;
+    visorImg.src = j.imagen;
+    visorImg.alt = "Sell sheet de " + j.titulo;
+    btnDescargar.href = j.imagen;
+    btnDescargar.setAttribute("download", j.imagen.split("/").pop());
+    compartir.classList.remove("abierto");
+    visor.classList.add("abierto");
+    document.body.style.overflow = "hidden";
+    preparar();
+  }
+
+  function cerrar() {
+    visor.classList.remove("abierto");
+    document.body.style.overflow = "";
+  }
+
+  function datosCompartir() {
+    const url = absoluta(actual.imagen);
+    const texto = "Sell sheet de " + actual.titulo + " · Román Ripari";
+    return { url, texto };
+  }
+
+  btnEnviar.addEventListener("click", () => {
+    const { url, texto } = datosCompartir();
+    // Si el navegador tiene el menú nativo de compartir (celular), lo usamos directo.
+    if (navigator.share) {
+      navigator.share({ title: texto, text: texto, url }).catch(() => {});
+      return;
+    }
+    compartir.classList.toggle("abierto");
+  });
+
+  function preparar() {
+    const { url, texto } = datosCompartir();
+    const enlace = encodeURIComponent(url);
+    const txt = encodeURIComponent(texto + " " + url);
+    document.getElementById("s-wa").href = "https://wa.me/?text=" + txt;
+    document.getElementById("s-tg").href = "https://t.me/share/url?url=" + enlace + "&text=" + encodeURIComponent(texto);
+    document.getElementById("s-mail").href = "mailto:?subject=" + encodeURIComponent(texto) + "&body=" + txt;
+  }
+
+  document.getElementById("btn-cerrar").addEventListener("click", cerrar);
+  visor.addEventListener("click", (e) => { if (e.target === visor) cerrar(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrar(); });
+
+  document.getElementById("s-copiar").addEventListener("click", async () => {
+    const { url } = datosCompartir();
+    try { await navigator.clipboard.writeText(url); alert("Enlace copiado"); }
+    catch { prompt("Copiá el enlace:", url); }
+  });
+
+  document.getElementById("s-nativo").addEventListener("click", () => {
+    const { url, texto } = datosCompartir();
+    if (navigator.share) navigator.share({ title: texto, text: texto, url }).catch(() => {});
+    else alert("Tu navegador no tiene el menú de compartir.");
+  });
+
+  JUEGOS.forEach(j => lista.appendChild(crearEntrada(j)));
+</script>
+</body>
+</html>

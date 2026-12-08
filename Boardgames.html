@@ -178,18 +178,22 @@
   const JUEGOS = [
     {
       titulo: "Milpas",
-      subtitulo: "Cultivos, milpas y estaciones",
-      jugadores: "Jugadores: por definir",
-      duracion: "Duración: por definir",
-      texto: "Prototipo de Román Ripari y Bruno Sassone Torcello. Antes se llamaba Eras y, más atrás, Paseo Comercial.",
+      subtitulo: "Tus cultivos te ayudan... pero también a tus rivales",
+      componentes: "45 cartas, 80 fichas y 11 losetas pequeñas",
+      jugadores: "Jugadores: 2-5",
+      autores: "Bruno Sassone - Román Ripari",
+      duracion: "Duración: 20 minutos",
+      texto: "Milpas lleva a la mesa el sistema agrícola ancestral mesoamericano, basado en la simbiosis y la rotación de cultivos. Cada turno se juega una carta a tu tablero, de forma simultánea, y se resuelve al instante. Tus cultivos te ayudan, pero también ayudan a tus rivales. Al completar campos se obtienen bonificaciones, y al final se puntúa según las mayorías que cada jugador elige. Como una estación da paso a la siguiente, planificar es clave.",
       imagen: "Sellsheets/Milpas.png"
     },
     {
       titulo: "Subastar",
-      subtitulo: "Juego de subastas",
-      jugadores: "Jugadores: 2 a 4",
-      duracion: "Duración: por definir",
-      texto: "Juego de subastas en desarrollo. Las reglas todavía no están definidas.",
+      subtitulo: "Decidí en qué frente jugar fuerte, sumá estrellas y evitá las incompatibilidades",
+      componentes: "40 fichas y 36 cartas",
+      jugadores: "Jugadores: 3 a 5",
+      autores: "Román Ripari",
+      duracion: "Duración: 25 minutos",
+      texto: "Subastar es un juego de subastas simultáneas, en cada ronda se revelan cartas en tres frentes: un duelo lateral con cada vecino y una subasta central para todos. Cada jugador asigna a esos frentes un tipo (Amarillo, Celeste o Magenta) y una ficha de intensidad (de 20 a 100 %), sin repetir ninguna. En un duelo lateral gana el tipo que aparece más arriba en el orden del reverso de la carta y, si hay empate, la intensidad más alta; quien pierde le entrega su ficha al rival. En el centro gana el tipo más fuerte de ese mismo orden, con la intensidad como desempate, y se lleva las dos cartas. Las cartas tienen estrellas y signos (+ o −): si un jugador junta un + y un − del mismo color, el + se descarta y el − va al medio. Al final se suman las estrellas de las cartas ganadas y las de las fichas que quedan en mano.",
       imagen: "Sellsheets/Subastar.png"
     }
   ];
@@ -213,7 +217,8 @@
       <div>
         <h2></h2>
         <p class="sub"></p>
-        <div class="meta"><span class="m-jug"></span><span class="m-dur"></span></div>
+        <p class="comp"></p>
+        <div class="meta"><span class="m-jug"></span><span class="m-dur"></span><span class="m-aut"></span></div>
         <p class="texto"></p>
       </div>
       <div class="thumb-wrap">
@@ -222,6 +227,8 @@
       </div>`;
     art.querySelector("h2").textContent = j.titulo;
     art.querySelector(".sub").textContent = j.subtitulo;
+    art.querySelector(".comp").textContent = j.componentes;
+    art.querySelector(".m-aut").textContent = j.autores;
     art.querySelector(".m-jug").textContent = j.jugadores;
     art.querySelector(".m-dur").textContent = j.duracion;
     art.querySelector(".texto").textContent = j.texto;

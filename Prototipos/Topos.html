@@ -189,6 +189,12 @@
         <option value="3">Difícil</option>
       </select>
     </label>
+    <label>Ronda
+      <select id="rondas">
+        <option value="normal" selected>Normal</option>
+        <option value="corta">Corta</option>
+      </select>
+    </label>
     <label id="botsLabel">Bots
       <select id="bots">
         <option value="1">1 bot (2 jugadores)</option>
@@ -303,6 +309,8 @@
   // Modo de poderes: Simple (predeterminado) solo activa 1, 2, 6 y 8. Las cartas 3, 4, 5 y 7 no hacen nada.
   let SIMPLE = true;
   const POWER_ON = v => !SIMPLE || v === 1 || v === 2 || v === 6 || v === 8;
+  // Ronda corta: cuando alguien sale, los demás juegan una vez más y se termina la ronda
+  let SHORT = false;
   // Puntaje único: suma de los números de los agentes reclutados, menos 1 por cada agente visible en tu Red.
   // Íconos anteriores en SVG (ya no se usan; quedan de respaldo)
   const ICONS_SVG = {
@@ -374,6 +382,7 @@
     document.body.classList.toggle('animal', ANIMAL);
     SIMPLE = document.getElementById('powers').value === 'simple';
     document.body.classList.toggle('simple', SIMPLE);
+    SHORT = document.getElementById('rondas').value === 'corta';
     NAMES = ['Vos', ...shuffle(PLAYER_NAMES.slice()).slice(0, N - 1)];
     S = { round: 0, start: 0, totals: Array(N).fill(0), history: [],
           turn: 0, quads: [], selected: null, chain: null, chainMove: false,
@@ -416,6 +425,7 @@
     S.out = Array(N).fill(false);
     S.zone = Array.from({ length: N }, () => []);   // zona de agentes reclutados de cada jugador
     S.queue = [];
+    S.lastCall = null;
   }
 
   function topOf(p, i) {
@@ -770,6 +780,12 @@
   // Salir de la ronda: no jugás más, pero tu Red y tus reclutados cuentan.
   function passTurn(p, msg) {
     S.out[p] = true;
+    if (SHORT && !S.lastCall) {
+      // Ronda corta: cada uno de los que siguen juega una vez más
+      S.lastCall = new Set();
+      S.out.forEach((o, q) => { if (!o) S.lastCall.add(q); });
+      if (S.lastCall.size) msg += ' Última vuelta: los demás juegan una vez más.';
+    }
     S.selected = null;
     S.chain = null;
     S.chainMove = false;
@@ -796,6 +812,10 @@
   }
 
   function advance(p) {
+    if (S.lastCall) {
+      S.lastCall.delete(p);   // ya jugó su última vuelta
+      if (S.lastCall.size === 0) { S.lastCall = null; endRound(); return; }
+    }
     BOOST = 0;
     PUSH = 0; SWAP = 0; DIAG = 0;
     ANT = 0; ANTSEL = null;
@@ -936,7 +956,7 @@
       later(() => {
         doPush(p, pb.x, pb.y);
         render();
-        passNext(p);
+        later(botTurn);   // el poder no consume el turno: sigue reclutando o sale
       });
       return;
     }
@@ -951,7 +971,7 @@
         doAnt(p, antBest.m);
         S.antUsed = true;
         render();
-        passNext(p);
+        later(botTurn);
       });
       return;
     }
@@ -987,7 +1007,7 @@
     pts.forEach((v, p) => { S.totals[p] += v; });
     S.roundOver = true; S.busy = false; S.selected = null;
     if (S.round + 1 >= ROUNDS) S.gameOver = true;   // al cerrar la última ronda, el resultado aparece directo
-    S.chain = null; S.chainMove = false; S.queue = [];
+    S.chain = null; S.chainMove = false; S.queue = []; S.lastCall = null;
     render();
   }
 
@@ -1177,9 +1197,10 @@
       const mv = srcs.find(m => m.x === ANTSEL && m.y === i);
       if (mv) {
         // La hormiga reemplaza reclutar: termina el turno
-        doAnt(0, mv);
+        doAnt(0, mv);   // el poder no consume el turno: después seguís moviendo o salís
         ANT = 0; ANTSEL = null;
-        passNext(0);
+        S.antUsed = true;
+        render();
       }
       return;
     }
@@ -1194,7 +1215,7 @@
       if (S.quads[0][i].length && nbrs(S.pushSel).includes(i)) {
         doSwap(0, S.pushSel, i);
         SWAP = 0; S.pushSel = null;
-        passNext(0);
+        render();
       }
       return;
     }
@@ -1211,7 +1232,7 @@
         doPush(0, S.pushSel, i);
         PUSH = 0;
         S.pushSel = null;
-        passNext(0);
+        render();
       }
       return;
     }
@@ -1232,7 +1253,7 @@
           // La hormiga reemplaza reclutar: termina el turno
           doAnt(0, ok);
           S.antUsed = true;
-          passNext(0);
+          render();
         }
         return;
       }
@@ -1247,7 +1268,7 @@
 
   // Solo se puede salir si no hay reclutados
   function humanPass() {
-    if (S.turn !== 0 || S.busy || S.roundOver || S.gameOver || S.chain || PUSH || ANT || S.acted) return;
+    if (S.turn !== 0 || S.busy || S.roundOver || S.gameOver || S.chain || PUSH || ANT || SWAP) return;
     passTurn(0, 'Saliste de la ronda. Tu Red y tus reclutados quedan como están y ya no recibís agentes.');
   }
 
@@ -1294,12 +1315,18 @@
 
   // Agente del modo animales: 4 renglones. El número va con marco del color del dueño.
   // El contenido se contrarrota para verse derecho; en laterales ocupa el lado largo de el agente.
-  // Cartas: topos-cartas/[color]_[número].png. El color es el del jugador dueño.
-  // Una carta repetida (4, 5, 6, 7) usa el mismo PNG.
-  const CARD_COLOR = ['amarillo', 'salmon', 'verde', 'violeta'];
+  // Cartas: cada hoja topos-cartas/sheet_[color][_simple].png tiene 8 cartas en 4 × 2:
+  // fila 1 = 1 2 3 4, fila 2 = 5 6 7 8. Cada número muestra solo su octavo de la hoja.
+  // Carpeta de las hojas, relativa a Topos.html (cambiar acá si la carpeta está en otro lugar).
+  const CARTAS_DIR = 'topos-cartas/';
+  // Nombres de las hojas tal como están en la carpeta: amarillas_.png, amarillas_simple_.png, etc.
+  const CARD_SHEET = ['amarillas', 'salmon', 'verdes', 'violetas'];
   function cardHTML(c) {
-    const src = `topos-cartas/${CARD_COLOR[c.c]}${SIMPLE ? '_simple' : ''}_${c.v}.png`;
-    return `<img class="cimg" src="${src}" alt="${ANIMAL_NAMES[c.v]}" draggable="false">`;
+    const src = `${CARTAS_DIR}${CARD_SHEET[c.c]}_${SIMPLE ? 'simple_' : ''}.png`;
+    const i = c.v - 1;
+    const col = i % 4, row = Math.floor(i / 4);
+    const pos = `${(col / 3) * 100}% ${row * 100}%`;
+    return `<div class="cimg" role="img" aria-label="${ANIMAL_NAMES[c.v]}" style="background-image:url('${src}');background-size:400% 200%;background-position:${pos};"></div>`;
   }
 
   function animalHTML(c, rot, side) {
@@ -1644,7 +1671,7 @@
 
     // Texto de estado, en el centro de la cruz
     // Salir solo al empezar el turno: después de reclutar o mover, el turno sigue hasta terminar (o con Listo)
-    const canPass = S.turn === 0 && !S.busy && !S.roundOver && !S.gameOver && !S.chain && !PUSH && !ANT && !S.acted;
+    const canPass = S.turn === 0 && !S.busy && !S.roundOver && !S.gameOver && !S.chain && !PUSH && !ANT && !SWAP;
 
     let text;
     if (S.gameOver) {
@@ -2075,6 +2102,7 @@
 
   document.getElementById('mode').addEventListener('change', newGame);
   document.getElementById('powers').addEventListener('change', newGame);
+  document.getElementById('rondas').addEventListener('change', newGame);
   document.getElementById('newGame').addEventListener('click', newGame);
   document.getElementById('bots').addEventListener('change', newGame);
 

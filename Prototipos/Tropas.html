@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOPOS - prototipo</title>
+<style>
+  :root { --bg:#f4f1ea; --ink:#1d1d1d; --muted:#5f5b52; --line:#cfc8b8; --accent:#8e2f25; --mine:#b03a2e; --panel:#ffffff; --panel2:#faf8f3; --green:#2e9e48; --magenta:#d600d6; --orange:#f08c00; --red:#c0392b;
+    /* Colores de los jugadores: vos, bot 1, bot 2, bot 3 */
+    --c-vos:#75c1c5; --c-azul:#e57d65; --c-verde:#74a57c; --c-lila:#c06ba8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); display:flex; justify-content:center; padding:20px 12px; }
+  .wrap { width:100%; max-width:1040px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:12px; }
+  h1 { font-size:1.6rem; margin:0; letter-spacing:0.04em; color:#1d1d1d; }
+  .roundinfo { color:var(--muted); }
+  .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:0.9rem; }
+  .controls label { color:var(--muted); display:flex; align-items:center; gap:6px; }
+  select, input[type=number] { font:inherit; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  input[type=number] { width:64px; }
+  button { font:inherit; font-size:0.9rem; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:#fafafa; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .muted { color:var(--muted); font-size:0.85rem; }
+
+  .layout { display:grid; grid-template-columns:1fr 260px; gap:18px; align-items:start; }
+  @media (max-width:860px) { .layout { grid-template-columns:1fr; } }
+
+  #table { display:grid; grid-template-columns:minmax(210px,1fr) 240px minmax(210px,1fr); grid-template-rows:auto auto auto; gap:6px 12px; }
+  .quad { background:#fff; border:2px solid var(--line); border-radius:10px; padding:8px; }
+  .quad.active { border-color:var(--accent); }
+  .quad.mine { border-color:var(--mine); }
+  .quad.out { opacity:.6; }
+  .qhead { display:flex; align-items:center; gap:8px; margin-bottom:4px; font-size:0.9rem; flex-wrap:wrap; }
+  .qhead .dot { width:13px; height:13px; border-radius:50%; }
+  .qhead .qname { font-weight:700; flex:1; }
+  .qhead .qtot { font-weight:700; font-size:1rem; font-variant-numeric:tabular-nums; }
+  .badge { color:#fff; background:var(--red); border-radius:4px; padding:1px 6px; font-size:0.75rem; font-weight:700; }
+  .score { display:flex; flex-wrap:nowrap; white-space:nowrap; gap:2px 10px; font-size:0.82rem; color:#333; margin:0 0 6px; font-variant-numeric:tabular-nums; align-items:center; }
+  .score b { font-size:0.9rem; }
+  .ic { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; color:#fff; font-size:0.65rem; font-weight:700; vertical-align:middle; margin:0 3px 0 2px; }
+  .ic-own { border:2px solid #fff; box-shadow:0 0 0 1px #555; }
+  .ic-for { background:#222; }
+  .ic-vis { background:#222; }
+  .ic-vis i { display:block; width:7px; height:7px; background:#fff; }
+  .ic-gray { background:#999; }
+
+  /* Caja del tablero: para los laterales, ancho y alto invertidos */
+  .boardWrap { position:relative; width:100%; }
+  :root { --cell: min(64px, 6vw); }   /* un tablero de 4 celdas entra en la columna de 260px */
+  .grid { position:absolute; left:50%; top:50%; display:grid; grid-template-columns:repeat(4,1fr); border:1px solid #444; }
+  .cell { position:relative; border:1px solid #c9c3b6; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:clamp(0.8rem,2.2vw,1.1rem); color:#fff; user-select:none; cursor:pointer; overflow:hidden; }
+  .cell.sr { border-right:3px solid #222; }
+  .cell.empty { background:#fbfaf6; cursor:default; }
+  .cell.start { box-shadow: inset 0 0 0 1px #9a9385; }
+  .cell .num { display:inline-block; }
+  .uwrap { position:absolute; inset:0; display:flex; pointer-events:none; }
+  /* Números tapados: blancos, sin bordes, uno abajo del otro */
+  .under { font-weight:700; color:#fff; line-height:1; white-space:nowrap; padding:0 2px; }
+  .under span { display:block; }
+  .cell .mark { position:absolute; right:3px; top:1px; font-size:0.95rem; font-weight:700; text-shadow:0 0 3px rgba(0,0,0,.7); }
+  .cell.can { box-shadow: inset 0 0 0 3px var(--magenta); background-image: linear-gradient(rgba(214,0,214,.22), rgba(214,0,214,.22)); }
+  /* Agentes que pueden reclutar: se resalta solo el número, y flechitas hacia donde reclutarían */
+  .numHL { background:var(--magenta); color:#fff; border-radius:4px; padding:0 3px; box-shadow:0 0 0 2px #fff; }
+  /* Hormiga y escarabajo: se rodea el dibujo con magenta */
+  .iconHL { box-shadow:0 0 0 3px var(--magenta); border-radius:6px; }
+  .dirArrow { position:absolute; font-size:0.6rem; line-height:1; color:#fff; text-shadow:0 0 2px #000; pointer-events:none; z-index:1; }
+  .cell.target { box-shadow: inset 0 0 0 3px var(--orange), 0 0 0 2px var(--orange); z-index:1; }
+  .cell.selected { box-shadow: inset 0 0 0 3px #111, 0 0 0 3px #111; z-index:2; }
+  .coord { position:absolute; font-size:0.7rem; color:#555; line-height:1; pointer-events:none; white-space:nowrap; font-weight:600; }
+
+  /* Modo animales: cada agente es un organismo con 4 renglones (número, ícono, nombre, datos).
+     Los agentes tienen proporción 5:7 y el texto escala con cqmin (el lado menor de el agente). */
+  body.animal .wrap { max-width:1240px; }
+  /* Modo animales: sin recuadro ni bordes, mismo fondo que la página, menos margen alrededor del tablero */
+  body.animal .quad, body.animal .quad.mine, body.animal .quad.active { background:transparent; border:none; padding:0; }
+  body.animal .grid { border:none; }
+  body.animal #table { grid-template-columns:auto auto auto; justify-content:center; }   /* cada columna mide lo que su tablero, sin estirarse */
+  body.animal .layout { grid-template-columns:1fr 230px; }
+  /* El agente del modo animales mide todo en cqw respecto de su propio ancho (container en .cell).
+     .aIn es la capa que se contrarrota para que el texto quede derecho; sus tamaños son proporcionales a el agente. */
+  /* Fondo de el agente = color del dueño. El cuadro cremoso del centro lleva el ícono y el nombre. */
+  .cell.animal { container-type:inline-size; color:#fff; }
+  body.simple .pcx { display:none; }
+  .pcs { display:none; }
+  body.simple .pcs { display:list-item; }
+  .cimg { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
+  /* Marcas sobre la carta (la imagen tapa el box-shadow de la celda) */
+  .cell.curcoord::after { content:""; position:absolute; inset:0; border:4px solid #ff5f1f; z-index:3; pointer-events:none; }
+  .cell.target::after { content:""; position:absolute; inset:0; border:3px dashed #ff8a1f; z-index:3; pointer-events:none; }
+  .pbox { position:absolute; left:3%; right:3%; bottom:3%; height:21%; box-sizing:border-box; border:3px dashed #1a9e4b; z-index:3; pointer-events:none; }
+  /* Modo normal: todas las reclutadas del mismo color, superpuestas; las que tienen poder se destacan */
+  /* Se superponen solo las del mismo número: así se ve cuántos números distintos hay */
+  #table .zgroup { display:inline-flex; align-items:center; margin-right:6px; }
+  #table .zgroup .zchip + .zchip { margin-left:-12px; }
+  #table .zone .zchip { border:2px solid #fff; }
+  #table .zone .zchip.pwready { box-shadow:0 0 0 3px #fff, 0 0 0 6px var(--magenta); cursor:pointer; transform:translateY(-3px); }
+  #table .zone .zchip.pwon { box-shadow:0 0 0 3px #fff, 0 0 0 6px #ff8a1f; transform:translateY(-3px); }
+  .zchip.pwready { cursor:pointer; }
+  .rdot { position:absolute; left:3%; top:3%; width:30%; height:27%; box-sizing:border-box; border:3px solid var(--green); z-index:4; pointer-events:none; }
+  .rdot.n { height:20%; }   /* modo normal: el número ocupa menos alto */
+  .cell.selected::after { content:""; position:absolute; inset:0; border:3px solid #111; z-index:3; pointer-events:none; }
+  .aIn { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:4cqw; text-align:center; }
+  .aNum { font-size:26cqw; font-weight:800; line-height:1; color:#fff; text-shadow:0 0 3px rgba(0,0,0,.6); }
+  .aBox { width:80cqw; padding:4cqw 3cqw; background:#fbf7ee; border-radius:4cqw; color:#1d1d1b; display:flex; flex-direction:column; align-items:center; gap:2cqw; }
+  .aIcon { flex:none; width:38cqw; height:38cqw; display:flex; align-items:center; justify-content:center; }
+  .aIcon svg, .aIcon img, .pw img { width:100%; height:100%; object-fit:contain; display:block; }
+  .aName { font-size:11.5cqw; font-weight:700; line-height:1.05; }
+  .aData { font-size:13cqw; font-weight:700; line-height:1.1; color:#000; }
+
+  /* Columna de poderes a la derecha del propio Red (solo modo animales) */
+  .sideRight { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:10px; justify-self:start; }
+  .powCol { display:flex; flex-direction:row; flex-wrap:wrap; gap:8px; }
+  .pw { position:relative; width:46px; height:46px; padding:4px; border-radius:8px; background:#fff; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; }
+  .pwCount { position:absolute; left:2px; bottom:0; font-size:0.7rem; font-weight:800; line-height:1; color:#222; background:#fff; border-radius:3px; padding:1px 3px; box-shadow:0 0 0 1px #555; }
+  .pw svg { width:100%; height:100%; }
+  .pw { width:58px; height:auto; flex-direction:column; gap:2px; padding:3px 2px; }
+  .pw img { width:32px; height:32px; }
+  .pwName { font-size:0.62rem; font-weight:700; line-height:1.05; color:#222; white-space:nowrap; }
+  .pw.on { border-color:var(--magenta); box-shadow:0 0 0 2px var(--magenta); }
+  .pw.ready { box-shadow:0 0 0 3px var(--magenta); }
+  .pw:disabled { opacity:.4; cursor:default; }
+
+  /* Zona de agentes reclutados: tira horizontal debajo del tablero */
+  .zone { display:flex; align-items:center; gap:3px; margin-top:8px; padding:4px 6px; border:1px dashed var(--line); border-radius:6px; min-height:30px; overflow-x:auto; }
+  .ztag { font-size:0.72rem; color:var(--muted); flex:0 0 auto; margin-right:4px; }
+  .zoneRow { display:flex; align-items:center; gap:6px; margin-top:8px; }
+  .sideLbl { align-self:center; font-size:0.85rem; font-weight:700; color:var(--ink); white-space:nowrap; }
+  .zchip { min-width:24px; height:22px; padding:0 4px; border-radius:4px; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:0.72rem; flex:0 0 auto; font-variant-numeric:tabular-nums; }
+  .zown { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #555; }
+  .zchip.used { transform: rotate(90deg); }
+  .zfor { box-shadow: 0 0 0 2px #222; }
+
+  .centerBox { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:10px; padding:8px; min-height:90px; }
+  .msgText { font-size:0.98rem; line-height:1.4; }
+  .centerBox button { pointer-events:auto; }
+  .centerBox button.danger { background:#b5483a; border-color:#b5483a; color:#fff; }
+  .centerBox button.danger:hover { background:#9c3d31; }
+  .turnTag { display:inline-flex; align-items:center; gap:8px; padding:4px 14px; border-radius:999px; color:#fff; font-weight:700; font-size:0.95rem; }
+  .pulse { animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.25; } }
+
+  aside .box { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:14px; }
+  aside h2 { font-size:0.95rem; margin:0 0 8px; }
+  .powers { display:none; }
+  body.animal .powers { display:block; }
+  .powerList { margin:0; padding-left:18px; font-size:0.85rem; line-height:1.4; color:#333; }
+  .powerList li { margin-bottom:6px; }
+  table { width:100%; border-collapse:collapse; font-size:0.88rem; }
+  th, td { text-align:right; padding:4px 6px; border-bottom:1px solid #eee; font-variant-numeric:tabular-nums; }
+  th:first-child, td:first-child { text-align:left; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+
+  .log { margin-top:18px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+  .log h2 { font-size:0.95rem; margin:0 0 6px; }
+  #log { max-height:220px; overflow-y:auto; }
+  .logLine { font-size:0.85rem; padding:3px 0; border-bottom:1px solid #eee; display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+  .rules { margin-top:22px; }
+  .rules details { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 16px; margin-bottom:10px; }
+  .rules summary { cursor:pointer; font-weight:700; }
+  .rules p, .rules li { color:#444; font-size:0.93rem; line-height:1.5; }
+  .cnt { position:absolute; right:3px; bottom:3px; background:#222; color:#fff; border-radius:8px; font-size:11px; padding:0 5px; }
+  .cell.tg-def { box-shadow: inset 0 0 0 3px var(--orange), 0 0 0 2px var(--orange); z-index:1; }
+  .cell.tg-pw { box-shadow: inset 0 0 0 3px var(--magenta), 0 0 0 2px var(--magenta); z-index:1; }
+  .der { margin-top:6px; display:flex; flex-wrap:wrap; gap:2px; align-items:center; min-height:18px; font-size:0.8rem; }
+  .der small { width:100%; color:var(--muted); }
+  .mini { display:inline-block; width:calc(var(--cell) * .45); height:calc(var(--cell) * .45); background-size:400% 200%; border-radius:3px; }
+  .mini.spent { opacity:.3; }
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; z-index:50; }
+  .overlay[hidden] { display:none; }
+  .panel { background:#fff; border-radius:12px; padding:22px; min-width:300px; }
+  .panel table { border-collapse:collapse; margin:10px 0; }
+  .panel td, .panel th { padding:4px 10px; border-bottom:1px solid #ddd; text-align:center; }
+  .zgroup { display:inline-flex; align-items:center; margin-right:6px; }
+  .zchip { display:inline-flex; align-items:center; justify-content:center; min-width:26px; height:30px; padding:0 6px; border:2px solid #fff; border-radius:6px; background:#4a5568; color:#fff; font-weight:700; box-shadow:0 1px 2px rgba(0,0,0,.35); }
+  .zgroup .zchip + .zchip { margin-left:-12px; }
+  .zchip.spent { opacity:.35; }
+  .pwpanel { margin-top:8px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:0.85rem; }
+  .pwpanel button { display:block; width:100%; text-align:left; margin:4px 0; font-size:0.85rem; padding:4px 8px; }
+  .pwpanel button:disabled { color:#aaa; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Tropas</h1>
+    <div class="roundinfo" id="roundInfo"></div>
+  </header>
+
+  <div class="controls">
+    <label>Jugadores
+      <select id="bots">
+        <option value="1">2</option>
+        <option value="2">3</option>
+        <option value="3" selected>4</option>
+      </select>
+    </label>
+    <label>Rondas
+      <select id="rondas">
+        <option value="1">1</option>
+        <option value="3" selected>3</option>
+        <option value="5">5</option>
+      </select>
+    </label>
+    <label>Fin de ronda
+      <select id="fin">
+        <option value="uno" selected>Cuando uno termina</option>
+        <option value="todos">Cuando todos terminan</option>
+      </select>
+    </label>
+    <button class="primary" id="newGame">Nueva partida</button>
+    <button id="btnPass">Pasar</button>
+    <button id="btnPw1">Poder 1 (+1 rango)</button>
+    <button id="btnPw6">Poder 6 (empujar)</button>
+    <button id="btnPw2">Poder 2 (recto)</button>
+    <button id="btnPw8">Poder 8 (saltar)</button>
+    <button id="btnCancel">Cancelar</button>
+    <span class="muted" id="scoreText"></span>
+  </div>
+
+  <div class="layout">
+    <section>
+      <div id="table"></div>
+    </section>
+    <aside>
+      <div class="box">
+        <h2>Totales</h2>
+        <table><tbody id="totals"></tbody></table>
+      </div>
+    </aside>
+  </div>
+
+  <section class="log"><h2>Registro</h2><div id="log"></div></section>
+  <div id="overlay" hidden class="overlay"><div class="panel" id="panel"></div></div>
+<script>
+  // Hojas: topos-cartas/<color>_simple_.png, 4 × 2 cartas: fila 1 = 1 2 3 4, fila 2 = 5 6 7 8.
+  // Cambiar acá si la carpeta está en otro lugar (relativa a este archivo).
+  const CARTAS_DIR = 'topos-cartas/';
+  const CARD_SHEET = ['amarillas', 'salmon', 'verdes', 'violetas'];
+  const COLORS = ['#f0d020', '#e57d65', '#74a57c', '#c06ba8'];
+  const NAMES_COLOR = ['Amarillo', 'Salmón', 'Verde', 'Violeta'];
+  const MAZO = [1, 2, 3, 4, 5, 6, 7, 8, 3, 4, 6, 7];
+  const COLS = 4, ROWS = 3, CELLS = 12;
+  const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  const BOT_STEP = 500;
+  const PLAYER_NAMES = ['Vos', 'Bot 1', 'Bot 2', 'Bot 3'];
+  let GEN = 0, S = null, N = 4, CARD = 0;
+  // Textos de los poderes (mismos que en Topos). Solo se usan 1, 2, 6 y 8.
+  const PW_TXT = { 1: 'Un uso desde derrotadas: aumenta en 1 el rango al derrotar', 2: 'Uso en zona (una vez por turno): se mueve recto hasta un límite', 6: 'Un uso desde derrotadas: empuja una pila recto hasta un límite', 8: 'Uso en zona (una vez por turno): salta sobre otra pila hasta un espacio vacío' };
+  const nmTip = c => `${c.v} · ${c.c === 0 ? 'propia' : 'ajena (' + NAMES_COLOR[c.c] + ')'}${PW_TXT[c.v] ? '\n' + PW_TXT[c.v] : ''}`;
+  const pileTip = pile => {
+    let t = nmTip(topOf(pile));
+    if (pile.length > 1) t += '\nAbajo:\n' + pile.slice(0, -1).reverse().map(nmTip).join('\n');
+    return t;
+  };
+
+  const $ = id => document.getElementById(id);
+  const topOf = pile => pile[pile.length - 1];
+  const who = p => p === 0 ? 'Vos' : `Bot ${p}`;
+  const mk = (c, v) => ({ id: ++CARD, c, v, t: 0, spent: false });
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function later(fn) { const g = GEN; setTimeout(() => { if (g === GEN) fn(); }, BOT_STEP); }
+  function logMsg(m) { S.log.unshift(m); if (S.log.length > 120) S.log.length = 120; }
+
+  // Disposición de los tableros (la misma que en Topos).
+  function seatsFor(n) {
+    if (n === 2) return { pos: [[2, 1], [2, 3]], rot: [0, 0] };
+    if (n === 3) return { pos: [[2, 2], [1, 1], [1, 3]], rot: [0, 120, 240] };
+    return { pos: [[3, 2], [2, 1], [1, 2], [2, 3]], rot: [0, 90, 180, -90] };
+  }
+  function screenBL(rot) {
+    const t = -rot * Math.PI / 180;
+    const bx = -Math.cos(t) - Math.sin(t);
+    const by = -Math.sin(t) + Math.cos(t);
+    return { h: bx < 0 ? 'flex-start' : 'flex-end', v: by < 0 ? 'flex-start' : 'flex-end' };
+  }
+
+  // Geometría
+  function step(i, dr, dc) {
+    const r = Math.floor(i / COLS) + dr, c = (i % COLS) + dc;
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return -1;
+    return r * COLS + c;
+  }
+  // Derrota: el número de arriba del atacante es 1 o 2 mayor que el de la pila atacada (3 con poder 1).
+  function defeatTargets(p, from, boost) {
+    const a = topOf(S.b[p][from]).v, out = [];
+    for (const [dr, dc] of DIRS) {
+      const j = step(from, dr, dc);
+      if (j < 0 || !S.b[p][j].length) continue;
+      const d = a - topOf(S.b[p][j]).v;
+      if (d >= 1 && d <= 2 + boost) out.push(j);
+    }
+    return out;
+  }
+  // Poder 2 y 6: la pila se desliza recto hasta el último casillero libre antes de un límite.
+  function slideEnds(p, from) {
+    const out = [];
+    for (const [dr, dc] of DIRS) {
+      let cur = from, last = -1;
+      for (;;) {
+        const j = step(cur, dr, dc);
+        if (j < 0 || S.b[p][j].length) break;
+        last = j; cur = j;
+      }
+      if (last >= 0) out.push(last);
+    }
+    return out;
+  }
+  // Poder 8: salta sobre una pila adyacente y cae en el casillero vacío de más allá.
+  function jumpLands(p, from) {
+    const out = [];
+    for (const [dr, dc] of DIRS) {
+      const m = step(from, dr, dc);
+      if (m < 0 || !S.b[p][m].length) continue;
+      const l = step(m, dr, dc);
+      if (l >= 0 && !S.b[p][l].length) out.push(l);
+    }
+    return out;
+  }
+  function anyDefeat(p, boost) {
+    for (let i = 0; i < CELLS; i++) if (S.b[p][i].length && defeatTargets(p, i, boost).length) return true;
+    return false;
+  }
+  function extra1() { return S.der[0].some(c => c.v === 1 && !c.spent) ? 1 : 0; }
+  function powerOn(p, i) {
+    const pile = S.b[p][i];
+    if (!pile.length) return false;
+    const t = topOf(pile);
+    if (t.t === S.turnNo) return false;
+    if (t.v === 2) return slideEnds(p, i).length > 0;
+    if (t.v === 8) return jumpLands(p, i).length > 0;
+    return false;
+  }
+  // Hay algún poder usable en este turno (cuenta como movimiento).
+  function anyPower(p) {
+    for (let i = 0; i < CELLS; i++) if (p === 0 && powerOn(0, i)) return true;
+    if (p === 0 && S.der[0].some(c => c.v === 6 && !c.spent)) {
+      for (let i = 0; i < CELLS; i++) if (S.b[0][i].length && slideEnds(0, i).length) return true;
+    }
+    return false;
+  }
+  function targetsNow() {
+    if (S.sel === null || S.cur !== 0 || S.roundOver) return [];
+    const i = S.sel, pile = S.b[0][i];
+    if (!pile.length) return [];
+    const t = topOf(pile);
+    switch (S.mode) {
+      case 'def': return defeatTargets(0, i, S.boost ? 1 : 0);
+      case 'pw2': return (t.v === 2 && t.t !== S.turnNo) ? slideEnds(0, i) : [];
+      case 'pw8': return (t.v === 8 && t.t !== S.turnNo) ? jumpLands(0, i) : [];
+      case 'push': return slideEnds(0, i);
+    }
+    return [];
+  }
+  // Vecino que no pasó: dir 1 = derecha, -1 = izquierda, respecto de quien come.
+  function nextSeat(p, dir) {
+    for (let k = 1; k < N; k++) {
+      const q = (((p + dir * k) % N) + N) % N;
+      if (!S.pass[q]) return q;
+    }
+    return null;
+  }
+
+  // Derrota: el escuadrón (pila entera) se mueve sobre la pila derrotada.
+  function doDefeat(p, i, j) {
+    const def = S.b[p][j], mover = S.b[p][i];
+    S.b[p][i] = [];
+    S.b[p][j] = mover;
+    const t = topOf(def);
+    if (t.c === p) {
+      const q = t.v % 2 === 0 ? nextSeat(p, 1) : nextSeat(p, -1);
+      if (q !== null) S.b[q][j] = S.b[q][j].concat(def);
+      logMsg(`${who(p)} derrota ${t.v} propio: pasa a ${q === null ? 'ningún lado (se pierde)' : who(q)}.`);
+    } else {
+      S.der[p].push(...def);
+      logMsg(`${who(p)} derrota ${t.v} de ${NAMES_COLOR[t.c]}: va a derrotadas.`);
+    }
+  }
+
+  function startTurn(p) {
+    S.cur = p; S.turnNo++;
+    S.sel = null; S.mode = 'def'; S.locked = null; S.boost = false; S.defeats = 0;
+    if (p === 0) {
+      S.busy = false;
+      if (!anyDefeat(0, extra1()) && !anyPower(0)) { logMsg('No tenés movimientos: salís de la ronda.'); return passPlayer(0); }
+      return render();
+    }
+    S.busy = true; render();
+    later(() => botTurn(p));
+  }
+
+  function botTurn(p) {
+    if (!S || S.cur !== p || S.roundOver) return;
+    let loc = null, made = 0;
+    for (;;) {
+      let best = null;
+      for (let i = 0; i < CELLS; i++) {
+        if (loc !== null && i !== loc) continue;
+        if (!S.b[p][i].length) continue;
+        for (const j of defeatTargets(p, i, 0)) {
+          const v = topOf(S.b[p][j]).v;
+          if (!best || v > best.v) best = { i, j, v };
+        }
+      }
+      if (!best) break;
+      doDefeat(p, best.i, best.j);
+      loc = best.j; made++;
+    }
+    if (made === 0) passPlayer(p); else endTurn(p);
+  }
+
+  // Termina el turno sin salir de la ronda: pasa al siguiente jugador.
+  function endTurn(p) {
+    S.busy = false;
+    logMsg(`${who(p)} termina su turno.`);
+    nextTurn(p);
+  }
+
+  // Sale de la ronda (solo si no tiene ningún movimiento válido al principio del turno).
+  function passPlayer(p) {
+    S.pass[p] = true; S.busy = false;
+    if (S.last) S.last.delete(p);
+    else if (S.fin === 'uno') {
+      S.last = new Set();
+      for (let q = 0; q < N; q++) if (q !== p && !S.pass[q]) S.last.add(q);
+    }
+    logMsg(`${who(p)} pasa.`);
+    if (S.last ? S.last.size === 0 : S.pass.every(Boolean)) return endRound();
+    nextTurn(p);
+  }
+
+  function nextTurn(from) {
+    for (let k = 1; k <= N; k++) {
+      const q = (from + k) % N;
+      if (!S.pass[q] && (!S.last || S.last.has(q))) return startTurn(q);
+    }
+    endRound();
+  }
+
+  function endRound() {
+    S.roundOver = true; S.busy = false; S.score = [];
+    for (let p = 0; p < N; p++) {
+      const d = new Set(S.der[p].map(c => c.v)).size;
+      const e = S.b[p].filter(x => !x.length).length;
+      let m = 0;
+      for (let q = 0; q < N; q++) if (q !== p) for (const pile of S.b[q]) for (const c of pile) if (c.c === p) m++;
+      const t = d + e + m;
+      S.score.push({ d, e, m, t });
+      S.totals[p] += t;
+    }
+    logMsg('Fin de ronda.');
+    render();
+  }
+
+  function nextRound() {
+    if (S.round >= S.rounds) { S.over = true; return render(); }
+    S.round++;
+    newRound();
+  }
+
+  function newRound() {
+    S.b = Array.from({ length: N }, () => Array.from({ length: CELLS }, () => []));
+    S.der = Array.from({ length: N }, () => []);
+    S.pass = Array(N).fill(false); S.last = null;
+    S.roundOver = false; S.turnNo = 0; S.busy = false; S.sel = null; S.mode = 'def';
+    for (let p = 0; p < N; p++) {
+      const vals = shuffle(MAZO.slice());
+      for (let i = 0; i < CELLS; i++) S.b[p][i].push(mk(p, vals[i]));
+    }
+    // Cada jugador gira una carta propia al tablero de su derecha, en la MISMA coordenada al azar
+    // para todos: así cada tablero arranca con los 12 casilleros ocupados.
+    const c0 = Math.floor(Math.random() * CELLS);
+    const picks = Array.from({ length: N }, () => c0);
+    const moved = picks.map((c, p) => S.b[p][c].pop());
+    moved.forEach((card, p) => S.b[(p + 1) % N][picks[p]].push(card));
+    logMsg(`Ronda ${S.round}: cada tablero recibió una carta ajena desde la izquierda.`);
+    startTurn(0);
+  }
+
+  // Acciones del humano
+  function onCell(p, i) {
+    if (!S || S.cur !== 0 || S.busy || S.roundOver || S.over || p !== 0) return;
+    if (targetsNow().includes(i)) return act(i);
+    if (S.locked !== null) return;
+    if (!S.b[0][i].length) return;
+    S.sel = i; render();
+  }
+
+  function act(j) {
+    const i = S.sel, mode = S.mode;
+    if (mode === 'def') {
+      doDefeat(0, i, j);
+      S.defeats++; S.boost = false; S.locked = j; S.sel = j;
+      return afterDefeat();
+    }
+    const pile = S.b[0][i], t = topOf(pile);
+    if (mode === 'pw2' || mode === 'pw8') { t.t = S.turnNo; logMsg(`Usa el poder ${t.v}.`); }
+    if (mode === 'push') {
+      const c = S.der[0].find(c => c.v === 6 && !c.spent); if (c) c.spent = true;
+      logMsg('Usa el poder 6: empuja una pila.');
+    }
+    S.b[0][j] = pile; S.b[0][i] = [];
+    // Cualquier movimiento ata el turno a la pila movida: solo esa puede seguir.
+    S.locked = j;
+    S.sel = j; S.mode = 'def';
+    if (!defeatTargets(0, j, extra1()).length && !powerOn(0, j)) {
+      logMsg('La pila movida no puede seguir: termina el turno.');
+      return endTurn(0);
+    }
+    render();
+  }
+
+  function afterDefeat() {
+    const L = S.locked;
+    const more = defeatTargets(0, L, 0).length > 0;
+    if (!more) { logMsg('El escuadrón no puede seguir: termina el turno.'); return endTurn(0); }
+    render();
+  }
+
+  function canPass() {
+    if (S.cur !== 0 || S.busy || S.roundOver || S.over) return false;
+    if (S.locked !== null) return !defeatTargets(0, S.locked, extra1()).length && !powerOn(0, S.locked);
+    return S.defeats >= 1 || !anyDefeat(0, extra1());
+  }
+  function humanPass() {
+    if (S.defeats >= 1 || S.locked !== null) return endTurn(0);
+    return passPlayer(0);   // sin derrotas en el turno: sale de la ronda
+  }
+  function usePw(v) { if (S.sel === null || S.defeats > 0) return; S.mode = 'pw' + v; render(); }
+  function useBoost() {
+    if (S.defeats > 0) return;
+    const c = S.der[0].find(c => c.v === 1 && !c.spent);
+    if (!c || S.boost) return;
+    c.spent = true; S.boost = true;
+    logMsg('Usa el poder 1: el próximo derrote amplía 1 rango.');
+    render();
+  }
+  function useSix() {
+    if (S.defeats > 0 || S.locked !== null) return;
+    if (!S.der[0].some(c => c.v === 6 && !c.spent)) return;
+    S.mode = 'push'; S.sel = S.locked; render();
+  }
+  function cancelSel() {
+    if (S.locked !== null) return;
+    S.sel = null; S.mode = 'def'; render();
+  }
+
+  function pwPanelHTML() {
+    const cnt1 = S.der[0].filter(c => c.v === 1 && !c.spent).length;
+    const cnt6 = S.der[0].filter(c => c.v === 6 && !c.spent).length;
+    const cnt2 = S.b[0].filter(x => x.length && topOf(x).v === 2 && topOf(x).t !== S.turnNo).length;
+    const cnt8 = S.b[0].filter(x => x.length && topOf(x).v === 8 && topOf(x).t !== S.turnNo).length;
+    const open = S.defeats === 0 && S.cur === 0 && !S.roundOver && !S.busy;
+    const b = (id, label, n, ok) => `<button data-pw="${id}" ${open && ok && n > 0 ? '' : 'disabled'}>${label} (${n} disponibles)</button>`;
+    return `<b>Poderes desde Derrotadas:</b>${b(1, '1 Reclutar +1 rango', cnt1, true)}${b(6, '6 Empujar', cnt6, true)}` +
+      `<b>Se usan desde tu Red:</b>${b(2, '2 Caminar recto', cnt2, true)}${b(8, '8 Saltar', cnt8, true)}`;
+  }
+
+  // Render: misma estructura que Topos (cuadros por jugador, tablero rotado según la disposición)
+  function spriteStyle(c) {
+    const i = c.v - 1, col = i % COLS, row = Math.floor(i / COLS);
+    return `background-image:url('${CARTAS_DIR}${CARD_SHEET[c.c]}_simple_.png');background-position:${(col / 3) * 100}% ${row * 100}%`;
+  }
+
+  function render() {
+    if (!S) return;
+    $('roundInfo').textContent = S.over ? 'Juego terminado' : `Ronda ${S.round} de ${S.rounds}`;
+    $('scoreText').textContent = S.cur === 0 && !S.roundOver ? 'Tu turno: derrotá (obligatorio) o pasá.' : (S.roundOver ? '' : `Turno: ${who(S.cur)}`);
+    const seats = seatsFor(N);
+    const tableEl = $('table');
+    tableEl.innerHTML = '';
+    tableEl.style.gridTemplateRows = N === 3 ? 'auto auto' : 'auto auto auto';
+    tableEl.style.gridTemplateColumns = N === 3 ? '240px 240px 240px' : '';
+    tableEl.style.justifyContent = N === 3 ? 'center' : '';
+    const tg = new Map();
+    for (const j of targetsNow()) tg.set(j, S.mode === 'def' ? 'tg-def' : 'tg-pw');
+
+    for (let p = 0; p < N; p++) {
+      const rot = seats.rot[p];
+      const box = document.createElement('div');
+      box.className = 'quad' + (p === 0 ? ' mine' : '') + (!S.roundOver && S.cur === p ? ' active' : '');
+      box.style.gridRow = seats.pos[p][0];
+      box.style.gridColumn = seats.pos[p][1];
+      const passed = S.pass[p] ? ' · pasó' : '';
+      // Derrotadas: fichas con el mismo número solapadas, como en la foto
+      const byVal = {};
+      S.der[p].forEach(c => { (byVal[c.v] ??= []).push(c); });
+      const der = Object.keys(byVal).sort((a, b) => a - b).map(v =>
+        `<span class="zgroup">${byVal[v].map(c => `<span class="zchip ${c.spent ? 'spent' : ''}" title="${nmTip(c)}${c.spent ? ' (gastada)' : ''}">${c.v}</span>`).join('')}</span>`).join('');
+      const pwPanel = p === 0 ? `<div class="pwpanel">${pwPanelHTML()}</div>` : '';
+      box.innerHTML =
+        `<div class="qhead"><span class="dot" style="background:${COLORS[p]}"></span>` +
+        `<span class="qname">${who(p)} · ${NAMES_COLOR[p]}${passed}</span>` +
+        `<span class="qtot">${S.totals[p]} pts</span></div>` +
+        `<div class="der"><small>Derrotadas (${S.der[p].length})</small>${der}</div>${pwPanel}`;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'boardWrap';
+      // Tableros de costado: el alto del contenedor son las 4 columnas (el tablero está rotado)
+      const side = rot === 90 || rot === -90;
+      wrap.style.height = `calc(var(--cell) * ${side ? 4 : ROWS})`;
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+      grid.style.width = 'calc(var(--cell) * 4)';
+      grid.style.height = `calc(var(--cell) * ${ROWS})`;
+      grid.style.gridTemplateColumns = 'repeat(4, var(--cell))';
+      grid.style.gridTemplateRows = `repeat(${ROWS}, var(--cell))`;
+      grid.style.transform = N === 3 ? 'translate(-50%, -50%)' : `translate(-50%, -50%) rotate(${rot}deg)`;
+      const corner = screenBL(rot);
+      grid.dataset.h = corner.h;
+
+      for (let i = 0; i < CELLS; i++) {
+        const pile = S.b[p][i];
+        const d = document.createElement('div');
+        let cls = 'cell' + (pile.length ? '' : ' empty');
+        if (p === 0 && S.sel === i) cls += ' selected';
+        if (p === 0 && tg.has(i)) cls += ' ' + tg.get(i);
+        d.className = cls;
+        d.dataset.p = p; d.dataset.i = i;
+        if (pile.length) d.title = pileTip(pile);
+        if (pile.length) {
+          const t = topOf(pile);
+          // Números de las cartas de la pila, uno abajo del otro. Quedan detrás de la imagen
+          // y se ven solo si la imagen no carga.
+          const nums = pile.slice().reverse().map(c => `<span>${c.v}</span>`).join('');
+          d.innerHTML = `<div class="uwrap" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0"><div class="under" style="color:#222;font-size:clamp(.9rem,2.6vw,1.6rem);text-align:center">${nums}</div></div>` +
+            `<div class="card" style="position:absolute;inset:0;z-index:1;background-size:400% 200%;border-radius:6px;${spriteStyle(t)}"></div>` +
+            (pile.length > 1 ? `<span class="cnt" style="z-index:2">${pile.length}</span>` : '');
+        }
+        grid.appendChild(d);
+      }
+      wrap.appendChild(grid);
+      box.appendChild(wrap);
+      tableEl.appendChild(box);
+    }
+
+    // Controles
+    const human = S.cur === 0 && !S.roundOver && !S.over && !S.busy;
+    const sel = S.sel !== null ? topOf(S.b[0][S.sel]) : null;
+    $('btnPass').disabled = !(human && canPass());
+    $('btnPw1').disabled = !(human && !S.boost && S.der[0].some(c => c.v === 1 && !c.spent));
+    $('btnPw6').disabled = !(human && S.mode !== 'push' && S.der[0].some(c => c.v === 6 && !c.spent));
+    $('btnPw2').disabled = !(human && sel && sel.v === 2 && sel.t !== S.turnNo && S.mode !== 'pw2');
+    $('btnPw8').disabled = !(human && sel && sel.v === 8 && sel.t !== S.turnNo && S.mode !== 'pw8');
+    $('btnCancel').disabled = !(human && S.locked === null && (S.sel !== null || S.mode !== 'def'));
+    $('totals').innerHTML = S.totals.map((t, p) => `<tr><td>${who(p)}</td><td><b>${t}</b></td></tr>`).join('');
+    $('log').innerHTML = S.log.slice(0, 12).map(x => `<div>${x}</div>`).join('');
+
+    const ov = S.roundOver || S.over;
+    $('overlay').hidden = !ov;
+    if (ov) {
+      const rows = (S.score || []).map((s, p) => `<tr><td>${who(p)} (${NAMES_COLOR[p]})</td><td>${s.d}</td><td>${s.e}</td><td>${s.m}</td><td>${s.t}</td><td><b>${S.totals[p]}</b></td></tr>`).join('');
+      let winner = '';
+      if (S.over) {
+        const max = Math.max(...S.totals);
+        winner = `<p><b>Ganador: ${S.totals.map((t, p) => t === max ? who(p) : null).filter(Boolean).join(' y ')}</b></p>`;
+      }
+      $('panel').innerHTML = `
+        <h2 style="margin:0 0 6px">${S.over ? 'Fin del juego' : `Fin de la ronda ${S.round}`}</h2>
+        <table><tr><th>Jugador</th><th>Derrotados</th><th>Vacíos</th><th>Ajenas vivas</th><th>Ronda</th><th>Total</th></tr>${rows}</table>
+        ${winner}
+        <button id="btnNext">${S.over ? 'Cerrar' : 'Siguiente ronda'}</button>
+        <button id="btnNewIn">Nueva partida</button>`;
+      $('btnNext').onclick = () => { if (S.over) { $('overlay').hidden = true; render(); } else nextRound(); };
+      $('btnNewIn').onclick = newGame;
+    }
+  }
+
+  function newGame() {
+    GEN++;
+    N = +$('bots').value + 1;
+    S = { N, rounds: +$('rondas').value, fin: $('fin').value, round: 1, totals: Array(N).fill(0),
+          log: [], over: false, roundOver: false, busy: false, cur: 0, sel: null, mode: 'def',
+          locked: null, boost: false, defeats: 0, turnNo: 0, last: null, pass: [], b: [], der: [], score: [] };
+    newRound();
+  }
+
+  $('table').addEventListener('click', e => {
+    const pb = e.target.closest('[data-pw]');
+    if (pb) {
+      const v = +pb.dataset.pw;
+      if (v === 1) return useBoost();
+      if (v === 6) return useSix();
+      return usePw(v);
+    }
+    const el = e.target.closest('[data-i]');
+    if (el) onCell(+el.dataset.p, +el.dataset.i);
+  });
+  $('newGame').onclick = newGame;
+  $('btnPass').onclick = () => { if (canPass()) humanPass(); };
+  $('btnPw1').onclick = useBoost;
+  $('btnPw6').onclick = useSix;
+  $('btnPw2').onclick = () => usePw(2);
+  $('btnPw8').onclick = () => usePw(8);
+  $('btnCancel').onclick = cancelSel;
+
+  newGame();
+</script>
+</body>
+</html>

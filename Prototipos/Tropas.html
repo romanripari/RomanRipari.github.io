@@ -178,9 +178,27 @@
   .pwpanel { margin-top:8px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:0.85rem; }
   .pwpanel button { display:block; width:100%; text-align:left; margin:4px 0; font-size:0.85rem; padding:4px 8px; }
   .pwpanel button:disabled { color:#aaa; }
+  /* Franja superior: Derrotadas/poderes del jugador, en una fila y con altura normal */
+  .pwstrip { display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin-bottom:14px; font-size:0.85rem; }
+  .pwstrip b { margin-right:4px; }
+  .pwstrip button { width:auto; display:inline-block; margin:0; }
+  .pwstrip button:disabled { color:#aaa; }
+  /* Botones bajo el tablero, turno en el centro y marcas */
+  .pwstrip span { margin-right:12px; }
+  .pwbar { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:8px; }
+  .pwbar button { font-size:0.78rem; padding:5px 8px; }
+  .pwbar button:disabled { color:#aaa; }
+  .zchip { position:relative; }
+  .zchip.used { transform:rotate(90deg); }
+  .zdot { position:absolute; right:-4px; top:-4px; width:10px; height:10px; border-radius:50%; background:var(--green); border:2px solid #fff; }
+  .gdot { position:absolute; left:4px; top:4px; width:12px; height:12px; border-radius:50%; background:var(--green); border:2px solid #fff; z-index:4; pointer-events:none; }
+  .pwRect { position:absolute; inset:3px; border:3px dashed var(--green); border-radius:6px; z-index:4; pointer-events:none; }
+  .stackNums { position:absolute; right:2px; bottom:2px; z-index:2; display:flex; flex-direction:column; align-items:flex-end; gap:1px; max-height:calc(100% - 4px); overflow:hidden; pointer-events:none; }
+  .stackNums span { background:rgba(0,0,0,.6); color:#fff; font-size:clamp(9px,1.5vw,11px); font-weight:700; line-height:1; padding:1px 3px; border-radius:3px; }
 </style>
 </head>
 <body>
+<div class="wrap">
   <header>
     <h1>Tropas</h1>
     <div class="roundinfo" id="roundInfo"></div>
@@ -208,15 +226,9 @@
       </select>
     </label>
     <button class="primary" id="newGame">Nueva partida</button>
-    <button id="btnPass">Pasar</button>
-    <button id="btnPw1">Poder 1 (+1 rango)</button>
-    <button id="btnPw6">Poder 6 (empujar)</button>
-    <button id="btnPw2">Poder 2 (recto)</button>
-    <button id="btnPw8">Poder 8 (saltar)</button>
-    <button id="btnCancel">Cancelar</button>
-    <span class="muted" id="scoreText"></span>
   </div>
 
+  <div id="pwStrip" class="pwstrip"></div>
   <div class="layout">
     <section>
       <div id="table"></div>
@@ -231,6 +243,7 @@
 
   <section class="log"><h2>Registro</h2><div id="log"></div></section>
   <div id="overlay" hidden class="overlay"><div class="panel" id="panel"></div></div>
+</div>
 <script>
   // Hojas: topos-cartas/<color>_simple_.png, 4 × 2 cartas: fila 1 = 1 2 3 4, fila 2 = 5 6 7 8.
   // Cambiar acá si la carpeta está en otro lugar (relativa a este archivo).
@@ -263,9 +276,9 @@
 
   // Disposición de los tableros (la misma que en Topos).
   function seatsFor(n) {
-    if (n === 2) return { pos: [[2, 1], [2, 3]], rot: [0, 0] };
-    if (n === 3) return { pos: [[2, 2], [1, 1], [1, 3]], rot: [0, 120, 240] };
-    return { pos: [[3, 2], [2, 1], [1, 2], [2, 3]], rot: [0, 90, 180, -90] };
+    if (n === 2) return { pos: [[3, 2], [1, 2]], rot: [0, 180], center: [2, 2] };
+    if (n === 3) return { pos: [[2, 2], [1, 1], [1, 3]], rot: [0, 120, 240], center: [1, 2] };
+    return { pos: [[3, 2], [2, 1], [1, 2], [2, 3]], rot: [0, 90, 180, -90], center: [2, 2] };
   }
   function screenBL(rot) {
     const t = -rot * Math.PI / 180;
@@ -338,6 +351,11 @@
     }
     return false;
   }
+  // ¿Se puede derrotar ahora mismo (usando el poder 1 si hace falta)?
+  function canDefeatNow() {
+    if (anyDefeat(0, S.boost ? 1 : 0)) return true;
+    return !S.boost && extra1() > 0 && anyDefeat(0, 1);
+  }
   function targetsNow() {
     if (S.sel === null || S.cur !== 0 || S.roundOver) return [];
     const i = S.sel, pile = S.b[0][i];
@@ -388,15 +406,70 @@
     later(() => botTurn(p));
   }
 
+  // Mejor posición de un jugador: valor de la mejor derrota posible y cantidad de derrotas (bb = bonus del poder 1)
+  function botScore(p, bb) {
+    let best = 0, n = 0;
+    for (let i = 0; i < CELLS; i++) {
+      if (!S.b[p][i].length) continue;
+      const ds = defeatTargets(p, i, bb);
+      if (ds.length) { n += ds.length; best = Math.max(best, topOf(S.b[p][i]).v); }
+    }
+    return best * 100 + n;
+  }
+  // Puntaje si se hiciera el movimiento m (se prueba y se deshace)
+  function scoreAfter(p, m, bb) {
+    const saved = S.b[p].map(x => x.slice());
+    S.b[p][m.j] = S.b[p][m.i]; S.b[p][m.i] = [];
+    const sc = botScore(p, bb);
+    S.b[p] = saved;
+    return sc;
+  }
+  // Los bots usan poderes antes de derrotar, solo si mejoran su posición (la mejor derrota posible).
+  // Devuelve el bonus del poder 1 activado para la primera derrota (0 o 1).
+  function botPowers(p) {
+    let bb = 0;
+    const spendable = v => S.der[p].find(c => c.v === v && !c.spent);
+    for (let guard = 0; guard < 40; guard++) {
+      const cur = botScore(p, bb);
+      let best = null;
+      if (!bb && spendable(1) && botScore(p, 1) > cur) best = { kind: 'boost', score: botScore(p, 1) };
+      for (let i = 0; i < CELLS; i++) {
+        const pile = S.b[p][i];
+        if (!pile.length) continue;
+        const t = topOf(pile);
+        const moves = [];
+        if (t.v === 2 && t.t !== S.turnNo) slideEnds(p, i).forEach(j => moves.push({ kind: 'pw2', i, j }));
+        if (t.v === 8 && t.t !== S.turnNo) jumpLands(p, i).forEach(j => moves.push({ kind: 'pw8', i, j }));
+        if (spendable(6)) slideEnds(p, i).forEach(j => moves.push({ kind: 'pw6', i, j }));
+        for (const m of moves) {
+          const sc = scoreAfter(p, m, bb);
+          if (sc > cur && (!best || sc > best.score)) best = { ...m, score: sc };
+        }
+      }
+      if (!best) break;
+      if (best.kind === 'boost') {
+        spendable(1).spent = true; bb = 1;
+        logMsg(`${who(p)} usa el poder 1: su próxima derrota amplía 1 rango.`);
+        continue;
+      }
+      const pile = S.b[p][best.i];
+      if (best.kind === 'pw6') spendable(6).spent = true; else topOf(pile).t = S.turnNo;
+      logMsg(`${who(p)} usa el poder ${best.kind === 'pw6' ? 6 : topOf(pile).v}.`);
+      S.b[p][best.j] = pile; S.b[p][best.i] = [];
+    }
+    return bb;
+  }
+
   function botTurn(p) {
     if (!S || S.cur !== p || S.roundOver) return;
+    const bb = botPowers(p);
     let loc = null, made = 0;
     for (;;) {
       let best = null;
       for (let i = 0; i < CELLS; i++) {
         if (loc !== null && i !== loc) continue;
         if (!S.b[p][i].length) continue;
-        for (const j of defeatTargets(p, i, 0)) {
+        for (const j of defeatTargets(p, i, loc === null ? bb : 0)) {
           const v = topOf(S.b[p][j]).v;
           if (!best || v > best.v) best = { i, j, v };
         }
@@ -409,9 +482,14 @@
   }
 
   // Termina el turno sin salir de la ronda: pasa al siguiente jugador.
+  // En la vuelta final ("cuando uno termina") cada jugador de esa vuelta juega un solo turno.
   function endTurn(p) {
     S.busy = false;
     logMsg(`${who(p)} termina su turno.`);
+    if (S.last) {
+      S.last.delete(p);
+      if (S.last.size === 0) return endRound();
+    }
     nextTurn(p);
   }
 
@@ -439,13 +517,9 @@
   function endRound() {
     S.roundOver = true; S.busy = false; S.score = [];
     for (let p = 0; p < N; p++) {
-      const d = new Set(S.der[p].map(c => c.v)).size;
-      const e = S.b[p].filter(x => !x.length).length;
-      let m = 0;
-      for (let q = 0; q < N; q++) if (q !== p) for (const pile of S.b[q]) for (const c of pile) if (c.c === p) m++;
-      const t = d + e + m;
-      S.score.push({ d, e, m, t });
-      S.totals[p] += t;
+      const s = roundScore(p);
+      S.score.push(s);
+      S.totals[p] += s.t;
     }
     logMsg('Fin de ronda.');
     render();
@@ -480,9 +554,20 @@
   function onCell(p, i) {
     if (!S || S.cur !== 0 || S.busy || S.roundOver || S.over || p !== 0) return;
     if (targetsNow().includes(i)) return act(i);
+    // Derrota desde la carta elegida, también si está en modo poder
+    if (S.sel !== null && S.locked === null && S.defeats === 0 && defeatTargets(0, S.sel, S.boost ? 1 : 0).includes(i)) { S.mode = 'def'; return act(i); }
     if (S.locked !== null) return;
     if (!S.b[0][i].length) return;
-    S.sel = i; render();
+    // Volver a clicar la carta elegida la des-selecciona (derrota o poder)
+    if (S.sel === i) { S.sel = null; S.mode = 'def'; return render(); }
+    S.sel = i;
+    if (S.mode !== 'push') {
+      S.mode = 'def';
+      // Carta 2 u 8 con poder disponible desde el tablero: elegirla directamente activa su poder
+      const t = topOf(S.b[0][i]);
+      if (S.defeats === 0 && (t.v === 2 || t.v === 8) && powerOn(0, i)) S.mode = 'pw' + t.v;
+    }
+    render();
   }
 
   function act(j) {
@@ -492,6 +577,7 @@
       S.defeats++; S.boost = false; S.locked = j; S.sel = j;
       return afterDefeat();
     }
+    // Poderes 2, 6 y 8: se usan antes de derrotar. Son ilimitados (uno por carta) y no atan el turno.
     const pile = S.b[0][i], t = topOf(pile);
     if (mode === 'pw2' || mode === 'pw8') { t.t = S.turnNo; logMsg(`Usa el poder ${t.v}.`); }
     if (mode === 'push') {
@@ -499,12 +585,11 @@
       logMsg('Usa el poder 6: empuja una pila.');
     }
     S.b[0][j] = pile; S.b[0][i] = [];
-    // Cualquier movimiento ata el turno a la pila movida: solo esa puede seguir.
-    S.locked = j;
-    S.sel = j; S.mode = 'def';
-    if (!defeatTargets(0, j, extra1()).length && !powerOn(0, j)) {
-      logMsg('La pila movida no puede seguir: termina el turno.');
-      return endTurn(0);
+    S.sel = null; S.mode = 'def';
+    // Si ya no hay forma de derrotar (ni derrota ni poder), sale de la ronda.
+    if (!canDefeatNow() && !anyPower(0)) {
+      logMsg('No queda forma de derrotar: sale de la ronda.');
+      return passPlayer(0);
     }
     render();
   }
@@ -516,15 +601,13 @@
     render();
   }
 
+  // Pasar: después de al menos una derrota, corta la cadena y termina el turno.
+  // Salir de la ronda no es un botón: pasa solo, cuando no hay forma de derrotar.
   function canPass() {
     if (S.cur !== 0 || S.busy || S.roundOver || S.over) return false;
-    if (S.locked !== null) return !defeatTargets(0, S.locked, extra1()).length && !powerOn(0, S.locked);
-    return S.defeats >= 1 || !anyDefeat(0, extra1());
+    return S.defeats >= 1;
   }
-  function humanPass() {
-    if (S.defeats >= 1 || S.locked !== null) return endTurn(0);
-    return passPlayer(0);   // sin derrotas en el turno: sale de la ronda
-  }
+  function humanPass() { return endTurn(0); }
   function usePw(v) { if (S.sel === null || S.defeats > 0) return; S.mode = 'pw' + v; render(); }
   function useBoost() {
     if (S.defeats > 0) return;
@@ -532,6 +615,7 @@
     if (!c || S.boost) return;
     c.spent = true; S.boost = true;
     logMsg('Usa el poder 1: el próximo derrote amplía 1 rango.');
+    if (!canDefeatNow() && !anyPower(0)) { logMsg('No queda forma de derrotar: sale de la ronda.'); return passPlayer(0); }
     render();
   }
   function useSix() {
@@ -544,15 +628,82 @@
     S.sel = null; S.mode = 'def'; render();
   }
 
-  function pwPanelHTML() {
-    const cnt1 = S.der[0].filter(c => c.v === 1 && !c.spent).length;
-    const cnt6 = S.der[0].filter(c => c.v === 6 && !c.spent).length;
-    const cnt2 = S.b[0].filter(x => x.length && topOf(x).v === 2 && topOf(x).t !== S.turnNo).length;
-    const cnt8 = S.b[0].filter(x => x.length && topOf(x).v === 8 && topOf(x).t !== S.turnNo).length;
-    const open = S.defeats === 0 && S.cur === 0 && !S.roundOver && !S.busy;
-    const b = (id, label, n, ok) => `<button data-pw="${id}" ${open && ok && n > 0 ? '' : 'disabled'}>${label} (${n} disponibles)</button>`;
-    return `<b>Poderes desde Derrotadas:</b>${b(1, '1 Reclutar +1 rango', cnt1, true)}${b(6, '6 Empujar', cnt6, true)}` +
-      `<b>Se usan desde tu Red:</b>${b(2, '2 Caminar recto', cnt2, true)}${b(8, '8 Saltar', cnt8, true)}`;
+  // Puntos de la ronda (en curso o terminada): huecos + derrotados distintos + cartas propias vivas en zonas ajenas
+  function roundScore(p) {
+    const d = new Set(S.der[p].map(c => c.v)).size;
+    const e = S.b[p].filter(x => !x.length).length;
+    let m = 0;
+    for (let q = 0; q < N; q++) if (q !== p) for (const pile of S.b[q]) for (const c of pile) if (c.c === p) m++;
+    return { d, e, m, t: d + e + m };
+  }
+
+  // Cantidades de poderes disponibles
+  function powerCounts() {
+    return {
+      c1: S.der[0].filter(c => c.v === 1 && !c.spent).length,
+      c6: S.der[0].filter(c => c.v === 6 && !c.spent).length,
+      c2: S.b[0].filter(x => x.length && topOf(x).v === 2 && topOf(x).t !== S.turnNo).length,
+      c8: S.b[0].filter(x => x.length && topOf(x).v === 8 && topOf(x).t !== S.turnNo).length,
+    };
+  }
+
+  // Franja superior: resumen de Derrotadas y poderes del jugador (los botones están bajo el tablero)
+  function pwStripHTML() {
+    const c = powerCounts();
+    const der = S.der[0];
+    const vals = [...new Set(der.map(x => x.v))].sort((a, b) => a - b);
+    return `<b>Derrotadas / poderes</b>` +
+      `<span>Derrotadas: ${der.length}${vals.length ? ' (números ' + vals.join(', ') + ')' : ''}</span>` +
+      `<span>Poder 1: ${c.c1} · Poder 6: ${c.c6} · Poder 2 en tu red: ${c.c2} · Poder 8 en tu red: ${c.c8}</span>`;
+  }
+
+  // Botones de poder bajo tu tablero
+  function pwBarHTML() {
+    const c = powerCounts();
+    const human = S.cur === 0 && !S.roundOver && !S.over && !S.busy;
+    const sel = S.sel !== null ? topOf(S.b[0][S.sel]) : null;
+    const b = (attr, label, on) => `<button ${attr} ${on ? '' : 'disabled'}>${label}</button>`;
+    return b('data-pw="1"', `1 Reclutar +1 rango (${c.c1})`, human && S.defeats === 0 && !S.boost && c.c1 > 0) +
+      b('data-pw="6"', `6 Empujar (${c.c6})`, human && S.defeats === 0 && S.locked === null && S.mode !== 'push' && c.c6 > 0) +
+      b('data-pw="2"', `2 Caminar recto (${c.c2})`, human && S.defeats === 0 && !!sel && sel.v === 2 && sel.t !== S.turnNo && S.mode !== 'pw2') +
+      b('data-pw="8"', `8 Saltar (${c.c8})`, human && S.defeats === 0 && !!sel && sel.v === 8 && sel.t !== S.turnNo && S.mode !== 'pw8') +
+      b('data-act="cancel"', 'Cancelar', human && S.locked === null && (S.sel !== null || S.mode !== 'def'));
+  }
+
+  // Centro entre los tableros: turno actual y Pasar
+  function centerHTML() {
+    if (S.over) return '<div class="msgText"><b>Juego terminado</b></div>';
+    if (S.roundOver) return `<div class="msgText"><b>Ronda ${S.round} terminada</b></div>`;
+    const pulse = S.busy ? ' pulse' : '';
+    const help = S.cur === 0 && !S.busy
+      ? `<div class="muted">${S.defeats === 0 ? 'Tu turno: derrotá (obligatorio).' : 'Podés seguir derrotando o pasar para terminar el turno.'}</div>` : '';
+    return `<span class="turnTag${pulse}" style="background:${COLORS[S.cur]};color:#1d1d1d">Turno: ${who(S.cur)}</span>` + help +
+      `<button data-act="pass" ${canPass() ? '' : 'disabled'}>Pasar</button>`;
+  }
+
+  // Marcas (solo en tu turno)
+  // Verde: cartas tuyas que pueden derrotar
+  function movableSet() {
+    const out = new Set();
+    if (S.cur !== 0 || S.roundOver || S.over || S.busy) return out;
+    const bo = S.boost ? 1 : (S.defeats === 0 ? extra1() : 0);
+    if (S.locked !== null) { if (defeatTargets(0, S.locked, bo).length) out.add(S.locked); return out; }
+    for (let i = 0; i < CELLS; i++) if (S.b[0][i].length && defeatTargets(0, i, bo).length) out.add(i);
+    return out;
+  }
+  // Recuadro verde punteado: cartas 2 u 8 que pueden usar su poder desde tu tablero
+  function powerSet() {
+    const out = new Set();
+    if (S.cur !== 0 || S.roundOver || S.over || S.busy || S.defeats > 0 || S.locked !== null) return out;
+    for (let i = 0; i < CELLS; i++) if (powerOn(0, i)) out.add(i);
+    return out;
+  }
+  // Punto verde en una derrotada tuya cuyo poder 1 o 6 se puede usar ahora
+  function derPowerReady(c) {
+    if (c.spent || S.cur !== 0 || S.roundOver || S.over || S.busy || S.defeats > 0) return false;
+    if (c.v === 1) return !S.boost;
+    if (c.v === 6) return S.locked === null;
+    return false;
   }
 
   // Render: misma estructura que Topos (cuadros por jugador, tablero rotado según la disposición)
@@ -564,7 +715,6 @@
   function render() {
     if (!S) return;
     $('roundInfo').textContent = S.over ? 'Juego terminado' : `Ronda ${S.round} de ${S.rounds}`;
-    $('scoreText').textContent = S.cur === 0 && !S.roundOver ? 'Tu turno: derrotá (obligatorio) o pasá.' : (S.roundOver ? '' : `Turno: ${who(S.cur)}`);
     const seats = seatsFor(N);
     const tableEl = $('table');
     tableEl.innerHTML = '';
@@ -573,40 +723,41 @@
     tableEl.style.justifyContent = N === 3 ? 'center' : '';
     const tg = new Map();
     for (const j of targetsNow()) tg.set(j, S.mode === 'def' ? 'tg-def' : 'tg-pw');
+    // Con una carta elegida en modo poder, sus derrotas también quedan marcadas
+    if (S.sel !== null && S.cur === 0 && !S.roundOver && S.locked === null && S.defeats === 0)
+      for (const j of defeatTargets(0, S.sel, S.boost ? 1 : 0)) if (!tg.has(j)) tg.set(j, 'tg-def');
+    const movable = movableSet();
+    const pwRect = powerSet();
+    const live = Array.from({ length: N }, (_, p) => roundScore(p));
 
     for (let p = 0; p < N; p++) {
       const rot = seats.rot[p];
+      const sc = live[p];
       const box = document.createElement('div');
       box.className = 'quad' + (p === 0 ? ' mine' : '') + (!S.roundOver && S.cur === p ? ' active' : '');
       box.style.gridRow = seats.pos[p][0];
       box.style.gridColumn = seats.pos[p][1];
       const passed = S.pass[p] ? ' · pasó' : '';
-      // Derrotadas: fichas con el mismo número solapadas, como en la foto
-      const byVal = {};
-      S.der[p].forEach(c => { (byVal[c.v] ??= []).push(c); });
-      const der = Object.keys(byVal).sort((a, b) => a - b).map(v =>
-        `<span class="zgroup">${byVal[v].map(c => `<span class="zchip ${c.spent ? 'spent' : ''}" title="${nmTip(c)}${c.spent ? ' (gastada)' : ''}">${c.v}</span>`).join('')}</span>`).join('');
-      const pwPanel = p === 0 ? `<div class="pwpanel">${pwPanelHTML()}</div>` : '';
+      // Puntos: X pts (huecos + derrotados + en zonas ajenas). En curso, X suma lo ganado antes con lo de esta ronda.
+      const total = S.roundOver ? S.totals[p] : S.totals[p] + sc.t;
       box.innerHTML =
         `<div class="qhead"><span class="dot" style="background:${COLORS[p]}"></span>` +
         `<span class="qname">${who(p)} · ${NAMES_COLOR[p]}${passed}</span>` +
-        `<span class="qtot">${S.totals[p]} pts</span></div>` +
-        `<div class="der"><small>Derrotadas (${S.der[p].length})</small>${der}</div>${pwPanel}`;
+        `<span class="qtot" title="huecos + derrotados + en zonas ajenas">${total} pts (${sc.e} + ${sc.d} + ${sc.m})</span></div>`;
 
       const wrap = document.createElement('div');
       wrap.className = 'boardWrap';
-      // Tableros de costado: el alto del contenedor son las 4 columnas (el tablero está rotado)
+      // Alto del contenedor según la rotación: de costado 4 casilleros; a 120°/240° 5 (el tablero queda inclinado)
       const side = rot === 90 || rot === -90;
-      wrap.style.height = `calc(var(--cell) * ${side ? 4 : ROWS})`;
+      const diag = rot === 120 || rot === 240 || rot === -120;
+      wrap.style.height = `calc(var(--cell) * ${side ? 4 : diag ? 5 : ROWS})`;
       const grid = document.createElement('div');
       grid.className = 'grid';
       grid.style.width = 'calc(var(--cell) * 4)';
       grid.style.height = `calc(var(--cell) * ${ROWS})`;
       grid.style.gridTemplateColumns = 'repeat(4, var(--cell))';
       grid.style.gridTemplateRows = `repeat(${ROWS}, var(--cell))`;
-      grid.style.transform = N === 3 ? 'translate(-50%, -50%)' : `translate(-50%, -50%) rotate(${rot}deg)`;
-      const corner = screenBL(rot);
-      grid.dataset.h = corner.h;
+      grid.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
 
       for (let i = 0; i < CELLS; i++) {
         const pile = S.b[p][i];
@@ -616,33 +767,54 @@
         if (p === 0 && tg.has(i)) cls += ' ' + tg.get(i);
         d.className = cls;
         d.dataset.p = p; d.dataset.i = i;
-        if (pile.length) d.title = pileTip(pile);
         if (pile.length) {
+          d.title = pileTip(pile);
           const t = topOf(pile);
-          // Números de las cartas de la pila, uno abajo del otro. Quedan detrás de la imagen
-          // y se ven solo si la imagen no carga.
-          const nums = pile.slice().reverse().map(c => `<span>${c.v}</span>`).join('');
-          d.innerHTML = `<div class="uwrap" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0"><div class="under" style="color:#222;font-size:clamp(.9rem,2.6vw,1.6rem);text-align:center">${nums}</div></div>` +
+          // Números de las cartas debajo de la de arriba, uno abajo del otro (reemplaza al contador)
+          const under = pile.slice(0, -1).reverse().map(c => `<span>${c.v}</span>`).join('');
+          d.innerHTML =
             `<div class="card" style="position:absolute;inset:0;z-index:1;background-size:400% 200%;border-radius:6px;${spriteStyle(t)}"></div>` +
-            (pile.length > 1 ? `<span class="cnt" style="z-index:2">${pile.length}</span>` : '');
+            (under ? `<div class="stackNums">${under}</div>` : '') +
+            (p === 0 && movable.has(i) ? '<span class="gdot"></span>' : '') +
+            (p === 0 && pwRect.has(i) ? '<span class="pwRect"></span>' : '');
         }
         grid.appendChild(d);
       }
       wrap.appendChild(grid);
       box.appendChild(wrap);
+
+      // Tus botones de poder, debajo de tu tablero
+      if (p === 0) {
+        const bar = document.createElement('div');
+        bar.className = 'pwbar';
+        bar.innerHTML = pwBarHTML();
+        box.appendChild(bar);
+      }
+
+      // Derrotadas: debajo del tablero (cada jugador)
+      const byVal = {};
+      S.der[p].forEach(c => { (byVal[c.v] ??= []).push(c); });
+      const der = Object.keys(byVal).sort((a, b) => a - b).map(v =>
+        `<span class="zgroup">${byVal[v].slice().sort((x, y) => (x.spent ? 0 : 1) - (y.spent ? 0 : 1)).map(c =>
+          `<span class="zchip${c.spent ? ' used' : ''}" title="${nmTip(c)}${c.spent ? ' (usada)' : ''}">${c.v}` +
+          (p === 0 && derPowerReady(c) ? '<span class="zdot"></span>' : '') + '</span>').join('')}</span>`).join('');
+      const dz = document.createElement('div');
+      dz.className = 'der';
+      dz.innerHTML = `<small>Derrotadas (${S.der[p].length})</small>${der}`;
+      box.appendChild(dz);
       tableEl.appendChild(box);
     }
 
-    // Controles
-    const human = S.cur === 0 && !S.roundOver && !S.over && !S.busy;
-    const sel = S.sel !== null ? topOf(S.b[0][S.sel]) : null;
-    $('btnPass').disabled = !(human && canPass());
-    $('btnPw1').disabled = !(human && !S.boost && S.der[0].some(c => c.v === 1 && !c.spent));
-    $('btnPw6').disabled = !(human && S.mode !== 'push' && S.der[0].some(c => c.v === 6 && !c.spent));
-    $('btnPw2').disabled = !(human && sel && sel.v === 2 && sel.t !== S.turnNo && S.mode !== 'pw2');
-    $('btnPw8').disabled = !(human && sel && sel.v === 8 && sel.t !== S.turnNo && S.mode !== 'pw8');
-    $('btnCancel').disabled = !(human && S.locked === null && (S.sel !== null || S.mode !== 'def'));
-    $('totals').innerHTML = S.totals.map((t, p) => `<tr><td>${who(p)}</td><td><b>${t}</b></td></tr>`).join('');
+    // Centro: turno y Pasar
+    const cb = document.createElement('div');
+    cb.className = 'centerBox';
+    cb.style.gridRow = seats.center[0];
+    cb.style.gridColumn = seats.center[1];
+    cb.innerHTML = centerHTML();
+    tableEl.appendChild(cb);
+
+    $('pwStrip').innerHTML = pwStripHTML();
+    $('totals').innerHTML = S.totals.map((t, p) => `<tr><td>${who(p)}</td><td><b>${S.roundOver ? t : t + live[p].t}</b></td></tr>`).join('');
     $('log').innerHTML = S.log.slice(0, 12).map(x => `<div>${x}</div>`).join('');
 
     const ov = S.roundOver || S.over;
@@ -674,10 +846,13 @@
     newRound();
   }
 
-  $('table').addEventListener('click', e => {
-    const pb = e.target.closest('[data-pw]');
-    if (pb) {
-      const v = +pb.dataset.pw;
+  document.body.addEventListener('click', e => {
+    const b = e.target.closest('button[data-pw],button[data-act]');
+    if (b) {
+      if (b.disabled) return;
+      if (b.dataset.act === 'pass') { if (canPass()) humanPass(); return; }
+      if (b.dataset.act === 'cancel') return cancelSel();
+      const v = +b.dataset.pw;
       if (v === 1) return useBoost();
       if (v === 6) return useSix();
       return usePw(v);
@@ -686,12 +861,6 @@
     if (el) onCell(+el.dataset.p, +el.dataset.i);
   });
   $('newGame').onclick = newGame;
-  $('btnPass').onclick = () => { if (canPass()) humanPass(); };
-  $('btnPw1').onclick = useBoost;
-  $('btnPw6').onclick = useSix;
-  $('btnPw2').onclick = () => usePw(2);
-  $('btnPw8').onclick = () => usePw(8);
-  $('btnCancel').onclick = cancelSel;
 
   newGame();
 </script>

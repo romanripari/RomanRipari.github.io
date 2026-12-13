@@ -258,7 +258,7 @@
   const PLAYER_NAMES = ['Vos', 'Bot 1', 'Bot 2', 'Bot 3'];
   let GEN = 0, S = null, N = 4, CARD = 0;
   // Textos de los poderes (mismos que en Topos). Solo se usan 1, 2, 6 y 8.
-  const PW_TXT = { 1: 'Un uso desde derrotadas: aumenta en 1 el rango al derrotar', 2: 'Uso en zona (una vez por turno): se mueve recto hasta un límite', 6: 'Un uso desde derrotadas: empuja una pila recto hasta un límite', 8: 'Uso en zona (una vez por turno): salta sobre otra pila hasta un espacio vacío' };
+  const PW_TXT = { 1: 'Un uso desde derrotadas: aumenta en 1 el rango al derrotar', 2: 'Uso ilimitado desde tu tablero: se mueve recto hasta un límite', 6: 'Un uso desde derrotadas: empuja una pila recto hasta un límite', 8: 'Uso ilimitado desde tu tablero: salta sobre otra pila hasta un espacio vacío' };
   const nmTip = c => `${c.v} · ${c.c === 0 ? 'propia' : 'ajena (' + NAMES_COLOR[c.c] + ')'}${PW_TXT[c.v] ? '\n' + PW_TXT[c.v] : ''}`;
   const pileTip = pile => {
     let t = nmTip(topOf(pile));
@@ -338,7 +338,6 @@
     const pile = S.b[p][i];
     if (!pile.length) return false;
     const t = topOf(pile);
-    if (t.t === S.turnNo) return false;
     if (t.v === 2) return slideEnds(p, i).length > 0;
     if (t.v === 8) return jumpLands(p, i).length > 0;
     return false;
@@ -363,8 +362,8 @@
     const t = topOf(pile);
     switch (S.mode) {
       case 'def': return defeatTargets(0, i, S.boost ? 1 : 0);
-      case 'pw2': return (t.v === 2 && t.t !== S.turnNo) ? slideEnds(0, i) : [];
-      case 'pw8': return (t.v === 8 && t.t !== S.turnNo) ? jumpLands(0, i) : [];
+      case 'pw2': return (t.v === 2) ? slideEnds(0, i) : [];
+      case 'pw8': return (t.v === 8) ? jumpLands(0, i) : [];
       case 'push': return slideEnds(0, i);
     }
     return [];
@@ -438,8 +437,8 @@
         if (!pile.length) continue;
         const t = topOf(pile);
         const moves = [];
-        if (t.v === 2 && t.t !== S.turnNo) slideEnds(p, i).forEach(j => moves.push({ kind: 'pw2', i, j }));
-        if (t.v === 8 && t.t !== S.turnNo) jumpLands(p, i).forEach(j => moves.push({ kind: 'pw8', i, j }));
+        if (t.v === 2) slideEnds(p, i).forEach(j => moves.push({ kind: 'pw2', i, j }));
+        if (t.v === 8) jumpLands(p, i).forEach(j => moves.push({ kind: 'pw8', i, j }));
         if (spendable(6)) slideEnds(p, i).forEach(j => moves.push({ kind: 'pw6', i, j }));
         for (const m of moves) {
           const sc = scoreAfter(p, m, bb);
@@ -453,7 +452,7 @@
         continue;
       }
       const pile = S.b[p][best.i];
-      if (best.kind === 'pw6') spendable(6).spent = true; else topOf(pile).t = S.turnNo;
+      if (best.kind === 'pw6') spendable(6).spent = true;
       logMsg(`${who(p)} usa el poder ${best.kind === 'pw6' ? 6 : topOf(pile).v}.`);
       S.b[p][best.j] = pile; S.b[p][best.i] = [];
     }
@@ -579,7 +578,7 @@
     }
     // Poderes 2, 6 y 8: se usan antes de derrotar. Son ilimitados (uno por carta) y no atan el turno.
     const pile = S.b[0][i], t = topOf(pile);
-    if (mode === 'pw2' || mode === 'pw8') { t.t = S.turnNo; logMsg(`Usa el poder ${t.v}.`); }
+    if (mode === 'pw2' || mode === 'pw8') { logMsg(`Usa el poder ${t.v}.`); }
     if (mode === 'push') {
       const c = S.der[0].find(c => c.v === 6 && !c.spent); if (c) c.spent = true;
       logMsg('Usa el poder 6: empuja una pila.');
@@ -642,8 +641,8 @@
     return {
       c1: S.der[0].filter(c => c.v === 1 && !c.spent).length,
       c6: S.der[0].filter(c => c.v === 6 && !c.spent).length,
-      c2: S.b[0].filter(x => x.length && topOf(x).v === 2 && topOf(x).t !== S.turnNo).length,
-      c8: S.b[0].filter(x => x.length && topOf(x).v === 8 && topOf(x).t !== S.turnNo).length,
+      c2: S.b[0].filter(x => x.length && topOf(x).v === 2).length,
+      c8: S.b[0].filter(x => x.length && topOf(x).v === 8).length,
     };
   }
 
@@ -665,8 +664,8 @@
     const b = (attr, label, on) => `<button ${attr} ${on ? '' : 'disabled'}>${label}</button>`;
     return b('data-pw="1"', `1 Reclutar +1 rango (${c.c1})`, human && S.defeats === 0 && !S.boost && c.c1 > 0) +
       b('data-pw="6"', `6 Empujar (${c.c6})`, human && S.defeats === 0 && S.locked === null && S.mode !== 'push' && c.c6 > 0) +
-      b('data-pw="2"', `2 Caminar recto (${c.c2})`, human && S.defeats === 0 && !!sel && sel.v === 2 && sel.t !== S.turnNo && S.mode !== 'pw2') +
-      b('data-pw="8"', `8 Saltar (${c.c8})`, human && S.defeats === 0 && !!sel && sel.v === 8 && sel.t !== S.turnNo && S.mode !== 'pw8') +
+      b('data-pw="2"', `2 Caminar recto (${c.c2})`, human && S.defeats === 0 && !!sel && sel.v === 2 && S.mode !== 'pw2') +
+      b('data-pw="8"', `8 Saltar (${c.c8})`, human && S.defeats === 0 && !!sel && sel.v === 8 && S.mode !== 'pw8') +
       b('data-act="cancel"', 'Cancelar', human && S.locked === null && (S.sel !== null || S.mode !== 'def'));
   }
 

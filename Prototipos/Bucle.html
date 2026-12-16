@@ -200,9 +200,10 @@ function makeContractDeck(){return shuffle(QUADS.map((p,i)=>({type:'pos',pos:p,i
 // cards: [bot, jugador A, jugador B]; devuelve {w: índice ganador o -1, why, S, T}
 function resolve(cards){
   const suits=[...new Set(cards.map(c=>c.s))];
+  const pickMin=idxs=>{const m=Math.min(...idxs.map(i=>cards[i].n));const t=idxs.filter(i=>cards[i].n===m);return t.length===1?t[0]:-1;};
   const pickMax=idxs=>{const m=Math.max(...idxs.map(i=>cards[i].n));const t=idxs.filter(i=>cards[i].n===m);return t.length===1?t[0]:-1;};
   if(suits.length===1)return{w:pickMax([0,1,2]),why:'same'};
-  if(suits.length===3)return{w:pickMax([0,1,2]),why:'cycle'};
+  if(suits.length===3)return{w:pickMin([0,1,2]),why:'cycle'};        // un palo de cada uno: gana el número más chico
   const cnt={};cards.forEach(c=>cnt[c.s]=(cnt[c.s]||0)+1);
   const S=suits.find(s=>cnt[s]===2),T=suits.find(s=>cnt[s]===1);
   if(beats(S,T)){const idxs=[0,1,2].filter(i=>cards[i].s===S);return{w:pickMax(idxs),why:'pairWins',S,T};}
@@ -211,10 +212,10 @@ function resolve(cards){
 function whyText(t){
   let b;
   if(t.why==='same')b='Mismo palo: manda el número.';
-  else if(t.why==='cycle')b='Tres palos distintos se anulan: manda el número.';
+  else if(t.why==='cycle')b='Un palo de cada uno se anulan entre sí: gana el número más chico.';
   else if(t.why==='pairWins')b=SUITS[t.S].n+' le gana a '+SUITS[t.T].n+': las dos de '+SUITS[t.S].n+' se miden por número.';
   else b=SUITS[t.T].n+' le gana a '+SUITS[t.S].n+': se la lleva sola.';
-  if(t.w===-1)b+=' Empate de número: nadie gana.';
+  if(t.w===-1)b+=' Se repite el número más chico: nadie gana y la ficha se queda donde estaba.';
   return b;
 }
 
@@ -626,10 +627,12 @@ function rulesView(){
   '<p><b>Mazos:</b> 30 cartas, 3 palos (✊ Piedra, ✋ Papel, ✌️ Tijera) del 1 al 10, divididas en un mazo bajo (1 a 5) y uno alto (6 a 10). Cada jugador toma 4 de cada uno (8 en total, juega 7). Se ponen 7 cartas en el centro: el River. Sobran 7.</p>'+
   '<p><b>Mesa:</b> vos abajo, el Rival enfrente (girado) y el River en el centro. Al costado de cada carta del River hay una <b>ficha</b>: a media altura es de nadie, arriba es del Rival, abajo es tuya.</p>'+
   '<p><b>Cada baza:</b> se marca la carta activa del River y se ve también la siguiente. Los dos juegan a la vez, sin ver la del otro.</p>'+
-  '<ul><li>Gana el palo que le gana a los otros: Papel &gt; Piedra &gt; Tijera &gt; Papel.</li>'+
-  '<li>Si dos cartas son del mismo palo y le ganan a la tercera, se miden por número entre ellas.</li>'+
-  '<li>Mismo palo los tres, o tres palos distintos: manda el número más alto.</li>'+
-  '<li>Si el número más alto se repite, nadie gana la baza. Si gana el River, tampoco suma nadie.</li></ul>'+
+  '<p>Papel &gt; Piedra &gt; Tijera &gt; Papel. Se miran las 3 cartas (River, Rival y la tuya):</p>'+
+  '<ul><li>Si una carta es de un palo que les gana a las otras dos, <b>gana esa</b>.</li>'+
+  '<li>Si dos cartas son de un palo que le gana a la otra, <b>gana el número mayor</b> entre esas dos.</li>'+
+  '<li>Si las tres son del mismo palo, <b>gana el número más alto</b>.</li>'+
+  '<li>Si hay una de cada palo, <b>gana el número más chico</b>.</li>'+
+  '<li>El único empate posible es con una carta de cada palo y el número más chico repetido: nadie gana y la ficha queda donde estaba. Si gana el River, tampoco suma nadie.</li></ul>'+
   '<p><b>Fichas:</b> quien gana una baza pone su ficha en esa posición (o la da vuelta si era del otro). Con un empate o si gana el River, la ficha queda donde estaba, y las fichas se mantienen de una ronda a la siguiente.</p>'+
   '<p><b>Contratos:</b> cada uno es una combinación de 4 posiciones. Empezás con uno y al cerrar cada ronda sacás otro; los contratos del Rival son secretos. Gana quien tiene sus fichas en las 4 posiciones de alguno de los suyos. Se juega sin límite de rondas hasta que alguien lo cumpla.</p>'+
   '<p><b>Apelación:</b> la carta que no jugaste (la octava) sirve para rehacer un duelo. Al terminar las 7 bazas, cada uno saca su contrato, y elige primero quien ganó <b>más bazas</b> (si empatan, sale por sorteo). Tapa, boca abajo, una de sus cartas ya jugadas con la sobrante, o pasa. El otro ve <i>qué posición</i> tapó, pero no la carta, y puede tapar otra, la misma, o pasar. Se dan vuelta y se resuelven de nuevo esas bazas. Recién ahí se mueven las fichas y se miran los contratos. Si los dos cumplen a la vez, gana quien tiene más fichas propias.</p>'+

@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>BUCLE · bazas con contrato oculto</title>
+<meta name="claude:search" content="Juego de cartas de bazas para jugar contra un rival bot: tres rondas de siete bazas con piedra, papel y tijera como palos, y un contrato oculto que se revela al cerrar cada ronda. Fondo oscuro, cartas de colores, pensado para el celular. También se puede describir como juego de bazas con bucle, tipo 12 Minutes.">
+<style>
+:root{--bg:#0f1720;--panel:#17222e;--panel2:#1e2c3b;--ink:#eaf0f6;--muted:#8da0b4;--accent:#f2b84b;--good:#5fd39a;--bad:#ef6f61;--line:#2a3b4e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.35}
+#app{max-width:520px;margin:0 auto;padding:10px 10px 90px;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+h1{margin:0;font-size:22px;letter-spacing:.18em}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.top .btns{display:flex;gap:6px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:42px;font-weight:600}
+.btn.small{padding:6px 10px;min-height:34px;font-size:13px;font-weight:600}
+.btn.primary{background:var(--accent);color:#1b1608;border-color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.status b{font-size:15px}
+.tally{display:flex;gap:6px}
+.tally span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px}
+.tally .h{border-color:#2d6a52;color:var(--good)}.tally .r{border-color:#7a3a33;color:var(--bad)}
+.cons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:4px}
+.con{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 8px;min-height:54px;font-size:12px}
+.con .t{color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.con .x{font-weight:700;font-size:13px}
+.con .rn{color:var(--accent);margin-top:2px}
+.con.active{border-color:var(--accent)}
+.con.hidden .x{color:var(--muted);font-weight:600}
+.conote{font-size:12px;color:var(--muted);margin:0 0 8px}
+.river{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:4px 0 6px;width:100%}
+.slot{text-align:center;font-size:11px;color:var(--muted)}
+.rc .card{margin:2px auto 0}
+.slot .dot{height:4px;border-radius:2px;margin:3px 4px 0;background:transparent}
+.slot .dot.w1{background:var(--good)}.slot .dot.w2{background:var(--bad)}.slot .dot.w0{background:#8da0b4}.slot .dot.wn{background:#5a6a7b}
+.slot.cur .rc .card{outline:2px solid var(--accent);outline-offset:1px}
+.slot.nxt .rc .card{outline:2px dashed var(--accent);outline-offset:1px}
+.slot .tag{font-size:10px;color:var(--accent);height:12px}
+.card{position:relative;width:100%;aspect-ratio:5/7;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:800;color:#1b1f27;border:2px solid rgba(0,0,0,.28);box-shadow:0 2px 0 rgba(0,0,0,.4);user-select:none;container-type:inline-size;overflow:hidden}
+.card .n{font-size:44cqw;line-height:1}
+.card .e{font-size:34cqw;line-height:1}
+.card.s0{background:linear-gradient(#e3e8ee,#b7c2cf)}
+.card.s1{background:linear-gradient(#fcf5d8,#efdc9c)}
+.card.s2{background:linear-gradient(#ffd8d0,#f2988a)}
+.card.back{background:repeating-linear-gradient(45deg,#2b3d52 0 6px,#233246 6px 12px);color:#6f86a0;border-color:#3b516b}
+.card.mem{opacity:.55}
+.card.ph{background:transparent;border:2px dashed var(--line);box-shadow:none}
+.chip{display:inline-block;border-radius:6px;padding:1px 6px;font-weight:800;color:#1b1f27;font-size:13px;white-space:nowrap}
+.chip.s0{background:#c9d2dc}.chip.s1{background:#f1e2a6}.chip.s2{background:#f5b0a5}
+.trick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0;text-align:center}
+.trick .col{padding:8px 6px 6px;border-radius:12px;background:var(--panel);border:2px solid transparent}
+.trick .col .who{font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.trick .col .card{max-width:74px;margin:0 auto}
+.trick .col.win{border-color:var(--good)}
+.trick .col.win.bad{border-color:var(--bad)}
+.trick .col.win.bot{border-color:#8da0b4}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.7) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+.msg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:6px 0;font-size:14px}
+.msg b{font-size:15px}
+.rival{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:6px 0 4px}
+.rival .mini{display:flex;gap:3px}
+.rival .mini i{width:14px;height:20px;border-radius:3px;background:repeating-linear-gradient(45deg,#2b3d52 0 3px,#233246 3px 6px);border:1px solid #3b516b}
+.rival .mini i.u{opacity:.2}
+.lab{font-size:12px;color:var(--muted);margin:10px 0 4px;letter-spacing:.04em}
+.hand{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.hbtn{background:none;border:0;padding:0;border-radius:8px;position:relative;width:100%;max-width:82px;justify-self:center}
+.hbtn .card{transition:transform .12s}
+.hbtn.sel .card{transform:translateY(-8px);outline:3px solid var(--accent);outline-offset:1px}
+.hbtn.used{opacity:.22;pointer-events:none}
+.hbtn.new::after{content:'nueva';position:absolute;top:-6px;right:-2px;background:var(--accent);color:#1b1608;font-size:10px;font-weight:800;padding:1px 5px;border-radius:6px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px;background:linear-gradient(transparent,var(--bg) 35%);display:flex;justify-content:center;pointer-events:none}
+.bar .inner{max-width:500px;width:100%;pointer-events:auto}
+.bar .btn{width:100%;min-height:48px;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--muted);font-weight:600;text-align:center;padding:3px 2px;font-size:11px}
+td{text-align:center;padding:4px 2px;border-top:1px solid var(--line)}
+td.w{font-weight:700;font-size:12px}
+td.w.h{color:var(--good)}td.w.r{color:var(--bad)}td.w.b,td.w.n{color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.panel h2{margin:0 0 6px;font-size:16px}
+.ok{color:var(--good);font-weight:700}.no{color:var(--muted)}.bad{color:var(--bad);font-weight:700}
+.big{font-size:20px;font-weight:800;margin:4px 0}
+.start{text-align:center;padding-top:6vh}
+.start h1{font-size:34px}
+.start .sub{color:var(--muted);margin:6px 0 16px}
+.start .legend{display:inline-block;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:16px;font-size:15px}
+.opts{text-align:left;max-width:360px;margin:0 auto 16px;display:grid;gap:10px}
+.opts label{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.opts input{margin-top:3px;width:18px;height:18px}
+.start .btn{margin:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.modal .sheet{background:var(--panel);border-radius:16px 16px 0 0;max-width:520px;width:100%;max-height:88vh;overflow:auto;padding:16px 16px 24px;border:1px solid var(--line)}
+.modal h2{margin:0 0 8px}
+.modal p,.modal li{font-size:14px;margin:6px 0}
+.modal ul{padding-left:18px;margin:6px 0}
+details{margin-top:6px}
+.histbtn{width:100%;text-align:left;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}.hbtn .card{transition:none}}
+
+.table{background:linear-gradient(#152634,#101b26);border:1px solid var(--line);border-radius:14px;padding:6px 8px 8px;margin:4px 0 6px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.rcap{font-size:12px;color:var(--muted)}
+.rzone{display:flex;flex-direction:column;align-items:center;gap:4px;transform:rotate(180deg)}
+.rbacks{display:flex;gap:3px}
+.rbacks i{width:16px;height:22px;border-radius:3px;background:repeating-linear-gradient(45deg,#2b3d52 0 3px,#233246 3px 6px);border:1px solid #3b516b}
+.rbacks i.u{opacity:.2}
+.pc{width:54px}
+.pc .card{width:100%}
+.pc.win .card,.rv.win .card{outline:3px solid var(--good);outline-offset:2px}
+.pc.win.bad .card{outline-color:var(--bad)}
+.rv.bot .card{outline:3px solid #8da0b4;outline-offset:2px}
+.rivbig{display:flex;gap:16px;justify-content:center;align-items:flex-start;margin:2px 0}
+.rv{text-align:center}
+.rv .cap{font-size:10px;color:var(--muted);margin-bottom:2px;white-space:nowrap}
+.rv .card{width:54px;margin:0 auto}
+.rv.nx .card{opacity:.85}
+.you{display:flex;justify-content:center}
+.hbtn{max-width:68px}
+
+.tile{height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#1b1f27;border:2px solid rgba(0,0,0,.28)}
+.tile.s0{background:#c9d2dc}.tile.s1{background:#f1e2a6}.tile.s2{background:#f5b0a5}
+.tile.back{background:repeating-linear-gradient(45deg,#2b3d52 0 5px,#233246 5px 10px);color:#6f86a0;border-color:#3b516b}
+.tile.mem{opacity:.55}
+.slot .pos{font-size:11px;color:var(--muted);line-height:1.1}
+.slot.cur .tile{outline:2px solid var(--accent);outline-offset:1px}
+.slot.nxt .tile{outline:2px dashed var(--accent);outline-offset:1px}
+.rzone{flex-direction:row;align-items:center;gap:12px}
+.rbacks{flex-wrap:wrap;width:78px;gap:3px}
+.table{gap:3px;padding:5px 8px 6px}
+.river{margin:2px 0 2px}
+.slot .tag{height:11px}
+
+.river{gap:3px}
+.rc .card{margin:1px auto 0}
+.slot .pos{font-size:11px;color:var(--muted);line-height:1.2}
+.slot.cur .pos{color:var(--accent);font-weight:800}
+.slot.cur .rc .card{outline:2px solid var(--accent);outline-offset:1px}
+.slot.nxt .rc .card{outline:2px dashed var(--accent);outline-offset:1px}
+.lab2{height:15px;font-size:10px;font-weight:800;line-height:15px;white-space:nowrap}
+.lab2 .g{color:var(--good)}.lab2 .r{color:var(--bad)}.lab2 .b,.lab2 .n{color:var(--muted)}.lab2 .nw{color:var(--accent);font-weight:700}
+.pc{width:60px}
+.hbtn{max-width:72px}
+
+.pc{width:44px}
+.pc .card{border-radius:6px}
+.pc.win .card{outline:3px solid var(--good);outline-offset:1px;box-shadow:0 0 12px rgba(95,211,154,.6)}
+.pc.lose .card{outline:3px solid var(--bad);outline-offset:1px;box-shadow:0 0 12px rgba(239,111,97,.55)}
+.rzone{gap:14px}
+
+.slot{display:flex;flex-direction:column;align-items:center}
+.rc{width:100%}
+.pl{height:56px;width:100%;display:flex;align-items:center;justify-content:center}
+.pl .card{width:38px;margin:0 auto}
+.pl.rv .card{transform:rotate(180deg)}
+.pl .card.win{outline:2px solid var(--good);outline-offset:1px;box-shadow:0 0 8px rgba(95,211,154,.65)}
+.pl .card.lose{outline:2px solid var(--bad);outline-offset:1px;box-shadow:0 0 8px rgba(239,111,97,.55)}
+.pl .card.pop{animation:pop .35s ease-out}
+.pl.rv .card.pop{animation:popr .35s ease-out}
+@keyframes popr{from{transform:rotate(180deg) scale(.7);opacity:0}to{transform:rotate(180deg);opacity:1}}
+.rbacks{flex-wrap:nowrap;width:auto}
+.rzone{gap:0}
+.table{gap:2px}
+@media (prefers-reduced-motion:reduce){.pl .card.pop,.pl.rv .card.pop{animation:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div id="app"></div>
+<script>
+// ====== LÓGICA DEL JUEGO ======
+const SUITS=[{n:'Piedra',e:'✊'},{n:'Papel',e:'✋'},{n:'Tijera',e:'✌️'}];
+const DECK=[];for(let s=0;s<3;s++)for(let n=1;n<=10;n++)DECK.push({id:s*10+n-1,s,n});
+// a le gana a b si (a-b) mod 3 == 1: Papel>Piedra, Tijera>Papel, Piedra>Tijera
+const beats=(a,b)=>(a-b+3)%3===1;
+let RNG=Math.random;
+function setRng(f){RNG=f;}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(RNG()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// 20 contratos de posiciones: 10 sueltas + 10 con un par pegado (equilibrados) ; más "5 bazas"
+const TRIPLES=[[1,3,5],[1,3,6],[1,3,7],[1,4,6],[1,4,7],[1,5,7],[2,4,6],[2,4,7],[2,5,7],[3,5,7],
+               [1,2,4],[1,2,5],[1,2,6],[2,3,5],[2,3,6],[2,3,7],[3,4,6],[3,5,6],[4,5,7],[4,6,7]];
+// mazo de 21 contratos
+function makeContractDeck(){
+  const base=TRIPLES.map(p=>({type:'pos',pos:p})).concat([{type:'five'}]);
+  return shuffle(base.map((c,i)=>Object.assign({},c,{id:i})));
+}
+// cards: [bot, jugador A, jugador B]; devuelve {w: índice ganador o -1, why, S, T}
+function resolve(cards){
+  const suits=[...new Set(cards.map(c=>c.s))];
+  const pickMax=idxs=>{const m=Math.max(...idxs.map(i=>cards[i].n));const t=idxs.filter(i=>cards[i].n===m);return t.length===1?t[0]:-1;};
+  if(suits.length===1)return{w:pickMax([0,1,2]),why:'same'};
+  if(suits.length===3)return{w:pickMax([0,1,2]),why:'cycle'};
+  const cnt={};cards.forEach(c=>cnt[c.s]=(cnt[c.s]||0)+1);
+  const S=suits.find(s=>cnt[s]===2),T=suits.find(s=>cnt[s]===1);
+  if(beats(S,T)){const idxs=[0,1,2].filter(i=>cards[i].s===S);return{w:pickMax(idxs),why:'pairWins',S,T};}
+  return{w:[0,1,2].find(i=>cards[i].s===T),why:'singleWins',S,T};
+}
+function whyText(t){
+  let b;
+  if(t.why==='same')b='Mismo palo: manda el número.';
+  else if(t.why==='cycle')b='Tres palos distintos se anulan: manda el número.';
+  else if(t.why==='pairWins')b=SUITS[t.S].n+' le gana a '+SUITS[t.T].n+': las dos de '+SUITS[t.S].n+' se miden por número.';
+  else b=SUITS[t.T].n+' le gana a '+SUITS[t.S].n+': se la lleva sola.';
+  if(t.w===-1)b+=' Empate de número: nadie gana.';
+  return b;
+}
+
+function contractText(c){return c.type==='five'?'Ganar 5 bazas (las que sean)':'Ganar las bazas '+c.pos.join(' · ');}
+function satisfies(c,won){return c.type==='five'?won.length>=5:c.pos.every(p=>won.includes(p));}
+function progress(c,won){return c.type==='five'?{got:Math.min(won.length,5),need:5}:{got:c.pos.filter(p=>won.includes(p)).length,need:3};}
+
+// reparto: mazo bajo (1-5) y mazo alto (6-10); cada jugador toma 4 de cada uno
+function deal(st,cards){
+  const lo=shuffle(cards.filter(c=>c.n<=5)),hi=shuffle(cards.filter(c=>c.n>=6));
+  st.hand={h:lo.splice(0,4).concat(hi.splice(0,4)),r:lo.splice(0,4).concat(hi.splice(0,4))};
+  return shuffle(lo.concat(hi));
+}
+function newGame(opts){
+  opts=opts||{};
+  const st={
+    opts:{cumulative:true},
+    round:1,k:0,phase:'play',
+    known:Array(7).fill(null),used:{h:new Set(),r:new Set()},
+    tricks:[],history:[],renewed:[],
+    cdeck:makeContractDeck(),contracts:{h:[],r:[]},flip:null,
+    pdeck:shuffle([0,1,2,3,4,5,6]),       // macito de 7 posiciones: cada ronda salen 2 y no se repiten
+    winner:null,lastEval:null
+  };
+  const rest=deal(st,DECK.slice());        // 14 cartas
+  st.bot=rest.slice(0,7);st.pool=rest.slice(7);
+  return st;
+}
+function beginTrick(st){st.known[st.k]=st.bot[st.k];if(st.k+1<7)st.known[st.k+1]=st.bot[st.k+1];}
+
+// contratos propios (todos se acumulan) que el jugador todavía puede cumplir en la ronda en curso
+function aliveContracts(st,seat){
+  const own=st.contracts[seat],w=seat==='h'?1:2;
+  const won=st.tricks.filter(t=>t.w===w).map(t=>t.k+1);
+  const lost=st.tricks.filter(t=>t.w!==w).map(t=>t.k+1);
+  const left=7-st.tricks.length;
+  return own.map((c,i)=>({c,i})).filter(({c})=>c.type==='five'?won.length+left>=5:!c.pos.some(p=>lost.includes(p)));
+}
+function trickValue(k,alive){
+  let v=alive.length?0.3:0.5;
+  for(const{c}of alive){if(c.type==='pos'){if(c.pos.includes(k+1))v=1;}else v=Math.max(v,0.6);}
+  return v;
+}
+function pWin(b,c,U){let w=0,t=0;for(const[u,wt]of U){t+=wt;if(resolve([b,c,u]).w===1)w+=wt;}return t?w/t:0;}
+function softPick(items,key,tau){
+  const m=Math.max(...items.map(key));const ws=items.map(x=>Math.exp((key(x)-m)/tau));
+  let r=RNG()*ws.reduce((a,b)=>a+b,0);for(let i=0;i<items.length;i++){r-=ws[i];if(r<=0)return items[i];}return items[items.length-1];
+}
+// Elige carta pensando también en las bazas que quedan: guardarse una carta alta para otra posición puede valer más.
+// utilidad(c) = valor de esta baza * P(ganarla con c) + valor esperado de repartir el resto de la mano en las bazas siguientes
+function chooseCard(st,seat,tau){
+  tau=tau||0.07;
+  const opp=seat==='h'?'r':'h';
+  const cands=st.hand[seat].filter(c=>!st.used[seat].has(c.id));
+  const knownIds=new Set(st.known.filter(Boolean).map(c=>c.id));
+  const myIds=new Set(st.hand[seat].map(c=>c.id));
+  const U=[];for(const c of DECK){if(myIds.has(c.id)||knownIds.has(c.id)||st.used[opp].has(c.id))continue;U.push([c,1]);}
+  // ríos desconocidos: muestra de cartas que podrían aparecer
+  const Ub=U.length>8?shuffle(U.slice()).slice(0,8):U;
+  const alive=aliveContracts(st,seat);
+  const ks=[];for(let j=st.k;j<7;j++)ks.push(j);
+  const val=ks.map(j=>trickValue(j,alive));
+  // pw[ci][ji]: prob. de ganar la baza j con la carta ci
+  const pw=cands.map(c=>ks.map(j=>{
+    const b=j===st.k?st.bot[j]:st.known[j];
+    if(b)return pWin(b,c,U);
+    let a=0;for(const[x]of Ub)a+=pWin(x,c,U);return a/Ub.length;
+  }));
+  const future=(skip)=>{       // reparto codicioso de las cartas restantes en las bazas siguientes
+    const order=[];for(let ji=1;ji<ks.length;ji++)order.push(ji);
+    order.sort((a,b)=>val[b]-val[a]);
+    const free=cands.map((_,i)=>i).filter(i=>i!==skip);let tot=0;
+    for(const ji of order){if(!free.length)break;
+      let bi=0;for(let q=1;q<free.length;q++)if(pw[free[q]][ji]>pw[free[bi]][ji])bi=q;
+      tot+=val[ji]*pw[free[bi]][ji];free.splice(bi,1);}
+    return tot;
+  };
+  const sc=cands.map((c,i)=>({c,u:val[0]*pw[i][0]+future(i)}));
+  return softPick(sc,x=>x.u,tau).c;
+}
+
+function playTrick(st,hCard){
+  const k=st.k,b=st.bot[k];
+  const rCard=chooseCard(st,'r');
+  const res=resolve([b,hCard,rCard]);
+  const t={k,bot:b,h:hCard,r:rCard,w:res.w,why:res.why,S:res.S,T:res.T};
+  st.tricks.push(t);st.used.h.add(hCard.id);st.used.r.add(rCard.id);
+  st.phase='resolved';
+  return t;
+}
+function nextTrick(st){
+  st.k++;
+  if(st.k<7){st.phase='play';beginTrick(st);return;}
+  endRound(st);
+}
+function endRound(st){
+  const wins={h:[],r:[]};
+  st.tricks.forEach(t=>{if(t.w===1)wins.h.push(t.k+1);if(t.w===2)wins.r.push(t.k+1);});
+  // cada jugador saca UNA carta de contrato (secreta)
+  st.contracts.h.push(st.cdeck.shift());
+  st.contracts.r.push(st.cdeck.shift());
+  const ev={wins,round:st.round,h:[],r:[],sat:{h:-1,r:-1}};
+  for(const seat of['h','r']){
+    const own=st.contracts[seat];
+    const idxs=st.opts.cumulative?own.map((c,i)=>i):[own.length-1];
+    for(const i of idxs){
+      const c=own[i],p=progress(c,wins[seat]);
+      const ok=satisfies(c,wins[seat]);
+      ev[seat].push({i,c,got:p.got,need:p.need,ok});
+      if(ok)ev.sat[seat]=Math.max(ev.sat[seat],i);
+    }
+  }
+  let winner=null;
+  if(ev.sat.h>=0&&ev.sat.r>=0){
+    if(ev.sat.h!==ev.sat.r)winner=ev.sat.h>ev.sat.r?'h':'r';
+    else if(wins.h.length!==wins.r.length)winner=wins.h.length>wins.r.length?'h':'r';   // empate de contrato: más bazas
+  }else if(ev.sat.h>=0)winner='h';
+  else if(ev.sat.r>=0)winner='r';
+  ev.winner=winner;
+  ev.counts={h:wins.h.length,r:wins.r.length,b:st.tricks.filter(t=>t.w===0).length,n:st.tricks.filter(t=>t.w===-1).length};
+  st.winner=winner;st.lastEval=ev;st.phase='roundEnd';
+  return ev;
+}
+// salen 2 cartas del macito de posiciones: esas posiciones del River se renuevan (y no se repiten en otras rondas)
+function prepareNext(st){st.flip={pos:st.pdeck.splice(0,2)};st.phase='renew';}
+function startNextRound(st){
+  const pos=st.flip.pos;
+  const take=shuffle(st.pool.slice());
+  const news=take.splice(0,2);
+  const old=pos.map(j=>st.bot[j]);
+  pos.forEach((j,i)=>{st.bot[j]=news[i];st.known[j]=null;});
+  // todos mezclan su mano con lo que sobró y se reparte de nuevo (4 bajas + 4 altas cada uno)
+  const rest=deal(st,take.concat(old,st.hand.h,st.hand.r));
+  st.pool=rest;
+  st.history.push({round:st.round,tricks:st.tricks});
+  st.renewed=pos.slice();st.flip=null;
+  st.used={h:new Set(),r:new Set()};st.tricks=[];st.round++;st.k=0;st.phase='play';
+  beginTrick(st);
+}
+
+// ====== INTERFAZ ======
+const app=document.getElementById('app');
+let st=null;
+const ui={sel:null,rules:false,hist:false,help:false,cum:true,reset:false};
+
+function card(c,o){o=o||{};
+  const x=o.cls?' '+o.cls:'';
+  if(!c)return '<div class="card back'+x+'"><span class="n">?</span></div>';
+  return '<div class="card s'+c.s+x+'"><span class="n">'+c.n+'</span><span class="e">'+SUITS[c.s].e+'</span></div>';
+}
+function chip(c){return '<span class="chip s'+c.s+'">'+c.n+SUITS[c.s].e+'</span>';}
+const WL={1:['Vos','h'],2:['Rival','r'],0:['River','b'],'-1':['—','n']};
+const INGAME=()=>st.phase==='play'||st.phase==='resolved';
+function revealedCount(){return INGAME()?st.round-1:st.round;}
+function counts(){const c={h:0,r:0,b:0};st.tricks.forEach(t=>{if(t.w===1)c.h++;else if(t.w===2)c.r++;else if(t.w===0)c.b++;});return c;}
+function bar(inner){return '<div class="bar"><div class="inner">'+inner+'</div></div>';}
+
+function topbar(){
+  return '<div class="top"><h1>BUCLE</h1><div class="btns"><button class="btn small" data-a="rules">Reglas</button>'+
+  (st?'<button class="btn small" data-a="reset">'+(ui.reset?'¿Seguro?':'Nueva')+'</button>':'')+'</div></div>';
+}
+function statusBar(){
+  const c=counts();
+  const fin=!INGAME();
+  return '<div class="status"><b>Ronda '+st.round+'/3 · '+(fin?'cierre':'Baza '+(st.k+1)+'/7')+'</b><div class="tally"><span class="h">Vos '+c.h+'</span><span class="r">Rival '+c.r+'</span><span>River '+c.b+'</span></div></div>';
+}
+function consView(){
+  const mine=st.contracts.h,n=mine.length;let h='<div class="cons">';
+  for(let i=0;i<3;i++){
+    const c=mine[i];
+    const cur=INGAME()&&i===n&&st.round===i+1;
+    h+='<div class="con'+(c?'':' hidden')+'"><div class="t">Tu contrato '+(i+1)+'</div>';
+    if(c)h+='<div class="x">'+contractText(c)+'</div>';
+    else h+='<div class="x">'+(cur?'Lo sacás al terminar la ronda':'Todavía no')+'</div>';
+    h+='</div>';
+  }
+  h+='</div>';
+  if(INGAME()){
+    h+='<p class="conote">'+(n?'Sirve cumplir cualquiera de tus contratos con las bazas de esta ronda (se acumulan). Los del Rival son secretos.':'En la ronda 1 todavía no tenés contrato: se saca al cerrar la ronda. Jugá a ganar bazas.')+'</p>';
+  }
+  return h;
+}
+function resLabel(t){return t.w===1?['Gané','g']:t.w===2?['Perdí','r']:t.w===0?['River','b']:['Empate','n'];}
+// carta jugada por 'who' (1 vos, 2 rival) en la columna j: queda alineada con la carta del river
+function playedCell(who,j){
+  if(st.phase==='renew')return '';
+  const t=st.tricks.find(x=>x.k===j);
+  const cur=INGAME()&&j===st.k;
+  let inner='';
+  if(t){
+    const c=who===1?t.h:t.r;
+    const cls=(t.w===-1)?'':(t.w===who?'win':'lose');   // gana: verde · pierde: rojo · empate: nada
+    inner=card(c,{cls:cls+(cur&&st.phase==='resolved'?' pop':'')});
+  }else if(cur){
+    inner=who===2?card(null):(ui.sel!=null?card(DECK[ui.sel]):'<div class="card ph"></div>');
+  }
+  return '<div class="pl '+(who===2?'rv':'me')+'">'+inner+'</div>';
+}
+function riverStrip(){
+  const ph=st.phase,show=INGAME();
+  let h='<div class="river">';
+  for(let j=0;j<7;j++){
+    const t=st.tricks.find(x=>x.k===j);
+    const cur=show&&j===st.k,nxt=show&&j===st.k+1;
+    let inner;
+    if(show){
+      if(j<=st.k||nxt)inner=card(st.bot[j]);
+      else if(ui.help&&st.known[j])inner=card(st.known[j],{cls:'mem'});
+      else inner=card(null);
+    }else if(ph==='renew')inner=card(null);          // tras el contrato: se cambia una y quedan todas boca abajo
+    else inner=card(st.bot[j]);
+    let lab='';
+    if(ph==='renew'){if(st.flip.pos.includes(j))lab='<span class="nw">cambia</span>';}   // todo boca abajo y sin resultados: a recordar
+    else if(t){const r=resLabel(t);lab='<span class="'+r[1]+'">'+r[0]+'</span>';}
+    else if(show&&st.renewed.includes(j))lab='<span class="nw">✦ nueva</span>';
+    h+='<div class="slot'+(cur?' cur':'')+(nxt?' nxt':'')+'">'+playedCell(2,j)+'<div class="pos">'+(j+1)+'</div><div class="rc">'+inner+'</div><div class="lab2">'+lab+'</div>'+playedCell(1,j)+'</div>';
+  }
+  return h+'</div>';
+}
+function keyHint(){
+  const alive=aliveContracts(st,'h');
+  const L=alive.filter(({c})=>c.type==='pos'&&c.pos.includes(st.k+1)).map(({i})=>'C'+(i+1));
+  const five=alive.some(({c})=>c.type==='five');
+  if(L.length)return '<p class="conote" style="color:var(--accent)">🎯 Baza clave de tu '+L.join(' y ')+'</p>';
+  if(five)return '<p class="conote">Tenés un contrato de 5 bazas: todas suman.</p>';
+  return '';
+}
+function tableView(){
+  const k=st.k,t=st.tricks.find(x=>x.k===k),res=st.phase==='resolved';
+  let backs='';for(let i=0;i<8;i++)backs+='<i class="'+(i<st.used.r.size?'u':'')+'"></i>';
+  let h='<div class="table"><div class="rcap">Rival · '+(8-st.used.r.size)+' en mano</div>';
+  h+='<div class="rzone"><div class="rbacks">'+backs+'</div></div>';
+  h+=riverStrip()+'</div>';
+  if(res){
+    const nm=t.w===1?'Ganás la baza':t.w===2?'Gana el Rival':t.w===0?'Gana el River (no suma para nadie)':'Nadie gana la baza';
+    h+='<div class="msg"><b>'+nm+'</b> &nbsp;<span class="no">River '+chip(t.bot)+' · Vos '+chip(t.h)+' · Rival '+chip(t.r)+'</span><br>'+whyText(t)+'</div>';
+  }else h+=keyHint()+((st.round===1&&st.k===0)?'<p class="conote">Elegí una carta y jugala. El Rival elige a la vez, sin ver la tuya. Ves la carta activa del River y la siguiente.</p>':'');
+  return h;
+}
+function sortedHand(){return st.hand.h.slice().sort((a,b)=>a.s-b.s||a.n-b.n);}
+function handView(){
+  const can=st.phase==='play';
+  let h='<div class="lab">Tu mano · '+(8-st.used.h.size)+' cartas</div><div class="hand">';
+  for(const c of sortedHand()){
+    const used=st.used.h.has(c.id);
+    h+='<button class="hbtn'+(ui.sel===c.id?' sel':'')+(used?' used':'')+'" data-a="sel" data-v="'+c.id+'"'+(can&&!used?'':' disabled')+'>'+card(c)+'</button>';
+  }
+  return h+'</div>';
+}
+function roundTable(tr){
+  let h='<table><tr><th>#</th><th>River</th><th>Vos</th><th>Rival</th><th>Gana</th></tr>';
+  for(const t of tr){const wl=WL[t.w];h+='<tr><td>'+(t.k+1)+'</td><td>'+chip(t.bot)+'</td><td>'+chip(t.h)+'</td><td>'+chip(t.r)+'</td><td class="w '+wl[1]+'">'+wl[0]+'</td></tr>';}
+  return h+'</table>';
+}
+function histView(){
+  if(!ui.help||!st.history.length)return '';
+  let h='<button class="btn small histbtn" data-a="hist">'+(ui.hist?'▾':'▸')+' Rondas anteriores (tus cartas y las del Rival)</button>';
+  if(ui.hist)for(const r of st.history.slice().reverse())h+='<div class="panel"><b>Ronda '+r.round+'</b>'+roundTable(r.tricks)+'</div>';
+  return h;
+}
+function mineLine(x,sec){
+  return '<div style="margin-top:4px">C'+(x.i+1)+' · '+contractText(x.c)+': '+(x.ok?'<span class="ok">cumplido</span>':'<span class="no">'+x.got+' de '+x.need+'</span>')+'</div>';
+}
+function roundEndView(){
+  const ev=st.lastEval,last=st.contracts.h[st.contracts.h.length-1];
+  let h='<div class="panel"><h2>Fin de la ronda '+st.round+'</h2>'+roundTable(st.tricks)+'</div>';
+  h+='<div class="panel"><h2>Sacás un contrato (secreto)</h2><div class="big" style="font-size:17px">'+contractText(last)+'</div>';
+  h+='<div class="no" style="font-size:13px">Tus bazas: '+(ev.wins.h.join(' · ')||'ninguna')+'</div>';
+  h+='<div class="lab" style="margin-top:8px">Tu cuenta</div>'+ev.h.map(mineLine).join('');
+  if(st.winner==='h')h+='<p><b>¡Cumpliste un contrato completo: ganás la partida!</b></p>';
+  else if(st.winner==='r'){
+    h+='<p><b>El Rival cumplió un contrato completo: gana la partida.</b></p><div class="lab">Contratos del Rival</div>'+ev.r.map(x=>'<div>C'+(x.i+1)+' · '+contractText(x.c)+'</div>').join('');
+  }else h+='<p class="no">Nadie cumplió un contrato completo, así que la partida sigue'+(st.round<3?'. Los contratos se acumulan.':'.')+'</p>';
+  return h+'</div>';
+}
+function renewView(){
+  const f=st.flip;
+  let h='<div class="panel"><h2>Macito de posiciones</h2>';
+  h+='<div class="big" style="font-size:17px">Salieron la '+(f.pos[0]+1)+' y la '+(f.pos[1]+1)+'</div>';
+  h+='<div style="margin-top:6px">Esas dos cartas del River se reemplazan por otras del sobrante. Esas posiciones no vuelven a salir. Después todos mezclan su mano con lo que sobró y se reparte de nuevo: 4 cartas bajas (1 a 5) y 4 altas (6 a 10) cada uno. El River queda boca abajo: hay que acordarse de las que no cambian.</div></div>';
+  return h;
+}
+function endView(){
+  const ev=st.lastEval;let h;
+  if(st.winner==='h')h='<div class="big ok">¡Ganaste!</div><div>Cumpliste un contrato completo en la ronda '+ev.round+'.</div>';
+  else if(st.winner==='r')h='<div class="big bad">Ganó el Rival</div><div>Cumplió un contrato completo en la ronda '+ev.round+'.</div>';
+  else h='<div class="big">Nadie cumplió</div><div>El bucle se cierra sin ganador.</div>';
+  h='<div class="panel">'+h;
+  const list=(t,seat)=>{h+='<div class="lab">'+t+'</div>';
+    st.contracts[seat].forEach((c,i)=>{const x=ev[seat].find(y=>y.i===i);
+      h+='<div>C'+(i+1)+' · '+contractText(c)+(x?(x.ok?' <span class="ok">✔</span>':' <span class="no">('+x.got+'/'+x.need+')</span>'):' <span class="no">(no cuenta)</span>')+'</div>';});};
+  list('Tus contratos','h');list('Contratos del Rival','r');
+  h+='</div><div class="panel"><h2>Última ronda</h2>'+roundTable(st.tricks)+'</div>';
+  return h;
+}
+function barView(){
+  const p=st.phase;
+  if(p==='play')return bar('<button class="btn primary" data-a="play"'+(ui.sel==null?' disabled':'')+'>Jugar carta</button>');
+  if(p==='resolved')return bar('<button class="btn primary" data-a="next">'+(st.k<6?'Siguiente baza':'Cerrar ronda')+'</button>');
+  if(p==='roundEnd')return bar('<button class="btn primary" data-a="cont">'+(st.winner||st.round>=3?'Ver resultado':'Sacar posiciones')+'</button>');
+  if(p==='renew')return bar('<button class="btn primary" data-a="renew">Empezar ronda '+(st.round+1)+'</button>');
+  return bar('<button class="btn primary" data-a="menu">Jugar otra partida</button>');
+}
+function gameView(){
+  const p=st.phase;let h=topbar()+statusBar()+consView()+(INGAME()?'':riverStrip());
+  if(INGAME())h+=tableView()+handView()+histView();
+  else if(p==='roundEnd')h+=roundEndView()+histView();
+  else if(p==='renew')h+=renewView();
+  else h+=endView()+histView();
+  return h+barView();
+}
+function startView(){
+  return topbar()+'<div class="start"><p class="sub">Bazas con contrato oculto.<br>Vos contra el Rival; el River marca el día.</p>'+
+  '<div class="legend">✋ gana a ✊ &nbsp;·&nbsp; ✊ gana a ✌️ &nbsp;·&nbsp; ✌️ gana a ✋</div>'+
+  '<div class="opts">'+
+  '<label><input type="checkbox" data-a="optMem"'+(ui.help?' checked':'')+'><span>Ayuda de memoria: ver el River de la ronda anterior y el historial (sin ayuda, hay que recordar)</span></label></div>'+
+  '<button class="btn primary" data-a="start" style="min-width:160px">Empezar</button></div>';
+}
+function rulesView(){
+  return '<div class="modal" data-a="rules"><div class="sheet" data-a="noop"><h2>Reglas</h2>'+
+  '<p><b>Mazos:</b> 30 cartas, 3 palos (✊ Piedra, ✋ Papel, ✌️ Tijera) del 1 al 10, divididas en un mazo bajo (1 a 5) y uno alto (6 a 10).</p>'+
+  '<p><b>Reparto:</b> vos y el Rival toman 4 cartas de cada mazo (8 en total, juegan 7). Se ponen 7 cartas en el centro: el River. Sobran 7.</p>'+
+  '<p><b>Mesa:</b> vos abajo, el Rival enfrente (girado) y el River en el centro.</p>'+
+  '<p><b>Cada baza:</b> se marca la carta activa del River y se ve también la siguiente; las anteriores quedan con su resultado. Las cartas que juegan quedan alineadas con cada carta del River: la del Rival arriba, la tuya abajo (verde la que gana, roja la que pierde, sin color si empatan). Los dos juegan a la vez, sin ver la del otro.</p>'+
+  '<ul><li>Gana el palo que le gana a los otros: Papel &gt; Piedra &gt; Tijera &gt; Papel.</li>'+
+  '<li>Si dos cartas son del mismo palo y le ganan a la tercera, se miden por número entre ellas.</li>'+
+  '<li>Mismo palo los tres, o tres palos distintos: manda el número más alto.</li>'+
+  '<li>Si el número más alto se repite, nadie gana la baza. Si gana el River, tampoco suma nadie.</li></ul>'+
+  '<p><b>Contratos:</b> son 21 cartas: 20 de <i>ganar tres bazas puntuales</i> y una de <i>ganar 5 bazas cualesquiera</i>. Al terminar cada ronda, cada jugador saca <b>una</b> en secreto y se acumulan: sirve cumplir cualquiera de los que ya sacó. Quien cumple uno completo (las 3 bazas, o las 5) gana la partida en ese momento y lo muestra. Si cumplen los dos, gana el contrato más nuevo; si es el mismo, quien ganó más bazas. Si tras 3 rondas nadie cumplió, nadie gana.</p>'+
+  '<p><b>Entre rondas:</b> de un macito de 7 cartas de posición salen 2: esas posiciones del River se reemplazan por cartas del sobrante (y no se vuelven a renovar). Después todos mezclan su mano con lo que sobró y se reparte de nuevo, otra vez 4 bajas y 4 altas. El River se da vuelta: hay que recordarlo.</p>'+
+  '<p class="no">Prototipo: reglas y nombres provisorios.</p>'+
+  '<button class="btn primary" data-a="rules" style="width:100%">Cerrar</button></div></div>';
+}
+function render(){app.innerHTML=(st?gameView():startView())+(ui.rules?rulesView():'');}
+
+function act(a,v){
+  if(a==='noop')return;
+  if(a!=='reset')ui.reset=false;
+  switch(a){
+    case 'optMem':ui.help=!!v;break;
+    case 'start':st=newGame();beginTrick(st);ui.sel=null;ui.hist=false;break;
+    case 'sel':if(st&&st.phase==='play'){const id=+v;if(!st.used.h.has(id))ui.sel=id;}break;
+    case 'play':if(st&&st.phase==='play'&&ui.sel!=null){playTrick(st,DECK[ui.sel]);ui.sel=null;}break;
+    case 'next':if(st&&st.phase==='resolved')nextTrick(st);break;
+    case 'cont':if(st&&st.phase==='roundEnd'){if(st.winner||st.round>=3)st.phase='gameEnd';else prepareNext(st);}break;
+    case 'renew':if(st&&st.phase==='renew'){startNextRound(st);ui.sel=null;}break;
+    case 'rules':ui.rules=!ui.rules;break;
+    case 'hist':ui.hist=!ui.hist;break;
+    case 'reset':if(ui.reset){st=null;ui.reset=false;}else ui.reset=true;break;
+    case 'menu':st=null;break;
+  }
+  render();
+}
+app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.type==='checkbox')return;act(el.dataset.a,el.dataset.v);});
+app.addEventListener('change',e=>{const el=e.target;if(el.type==='checkbox'&&el.dataset.a)act(el.dataset.a,el.checked);});
+render();
+</script></body></html>

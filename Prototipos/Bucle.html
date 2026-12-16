@@ -160,6 +160,16 @@ details{margin-top:6px}
 .rzone{gap:0}
 .table{gap:2px}
 @media (prefers-reduced-motion:reduce){.pl .card.pop,.pl.rv .card.pop{animation:none}}
+
+.row2{display:flex;gap:8px}.row2 .btn{flex:1}.row2 .btn:first-child{flex:0 0 30%}
+.pl.clk{border:0;background:transparent;padding:0;cursor:pointer;border-radius:8px}
+.pl.clk.on{background:rgba(240,181,70,.18);outline:2px solid var(--accent)}
+.stack{position:relative;width:38px;margin:0 auto}
+.stack .card{width:38px}
+.stack .card.cover{position:absolute;left:5px;top:-6px}
+.pl.rv .stack{transform:none}
+.pl .card.rep{box-shadow:0 0 0 2px var(--accent)}
+.card.cover{box-shadow:0 2px 6px rgba(0,0,0,.6)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="app"></div>
 <script>
@@ -175,9 +185,9 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(RNG()*(i+1)
 // 20 contratos de posiciones: 10 sueltas + 10 con un par pegado (equilibrados) ; más "5 bazas"
 const TRIPLES=[[1,3,5],[1,3,6],[1,3,7],[1,4,6],[1,4,7],[1,5,7],[2,4,6],[2,4,7],[2,5,7],[3,5,7],
                [1,2,4],[1,2,5],[1,2,6],[2,3,5],[2,3,6],[2,3,7],[3,4,6],[3,5,6],[4,5,7],[4,6,7]];
-// mazo de 21 contratos
+// mazo de 20 contratos: solo "ganar 3 posiciones puntuales"
 function makeContractDeck(){
-  const base=TRIPLES.map(p=>({type:'pos',pos:p})).concat([{type:'five'}]);
+  const base=TRIPLES.map(p=>({type:'pos',pos:p}));
   return shuffle(base.map((c,i)=>Object.assign({},c,{id:i})));
 }
 // cards: [bot, jugador A, jugador B]; devuelve {w: índice ganador o -1, why, S, T}
@@ -291,14 +301,11 @@ function playTrick(st,hCard){
 function nextTrick(st){
   st.k++;
   if(st.k<7){st.phase='play';beginTrick(st);return;}
-  endRound(st);
+  closeRound(st);
 }
-function endRound(st){
+function evaluateRound(st){
   const wins={h:[],r:[]};
   st.tricks.forEach(t=>{if(t.w===1)wins.h.push(t.k+1);if(t.w===2)wins.r.push(t.k+1);});
-  // cada jugador saca UNA carta de contrato (secreta)
-  st.contracts.h.push(st.cdeck.shift());
-  st.contracts.r.push(st.cdeck.shift());
   const ev={wins,round:st.round,h:[],r:[],sat:{h:-1,r:-1}};
   for(const seat of['h','r']){
     const own=st.contracts[seat];
@@ -321,6 +328,69 @@ function endRound(st){
   st.winner=winner;st.lastEval=ev;st.phase='roundEnd';
   return ev;
 }
+
+// ---- cierre de ronda: contrato -> apelación -> evaluación ----
+const sparePick=(st,seat)=>st.hand[seat].find(c=>!st.used[seat].has(c.id));
+function closeRound(st){
+  // cada jugador saca UNA carta de contrato (secreta)
+  st.contracts.h.push(st.cdeck.shift());
+  st.contracts.r.push(st.cdeck.shift());
+  const wh=st.tricks.filter(t=>t.w===1).length,wr=st.tricks.filter(t=>t.w===2).length;
+  let first,rps=false;
+  if(wh!==wr)first=wh>wr?'h':'r';
+  else{first=RNG()<0.5?'h':'r';rps=true;}          // empate de bazas: piedra, papel o tijera (azar)
+  st.spare={h:sparePick(st,'h'),r:sparePick(st,'r')};
+  st.appeal={first,rps,wh,wr,pick:{h:undefined,r:undefined}};
+  st.phase='appeal';
+  if(first==='r')st.appeal.pick.r=aiAppeal(st,'r',undefined);   // la IA elige primero: se ve la posición, no la carta
+}
+// el humano elige (k = posición 0..6, o null para pasar). Si iba primero, ahora responde la IA viendo la posición.
+function submitAppeal(st,k){
+  const a=st.appeal;a.pick.h=k;
+  if(a.first==='h')a.pick.r=aiAppeal(st,'r',k);
+  finishAppeal(st);
+}
+function finishAppeal(st){
+  const a=st.appeal,swap=[];
+  for(const seat of['h','r']){
+    const k=a.pick[seat];if(k==null)continue;
+    const t=st.tricks[k];
+    if(!t.prev)t.prev={h:t.h,r:t.r,w:t.w};
+    t[seat]=st.spare[seat];t.appealed=Object.assign(t.appealed||{},{[seat]:true});swap.push(k);
+  }
+  for(const k of new Set(swap)){
+    const t=st.tricks[k],res=resolve([t.bot,t.h,t.r]);
+    t.w=res.w;t.why=res.why;t.S=res.S;t.T=res.T;
+  }
+  return evaluateRound(st);
+}
+// Decide dónde tapar (o pasar). oppPos: posición que ya tapó el otro (número), null si pasó, undefined si todavía no eligió.
+function aiAppeal(st,seat,oppPos){
+  const opp=seat==='h'?'r':'h',idx=seat==='h'?1:2,spare=st.spare[seat];
+  const own=st.contracts[seat];
+  const seen=new Set();st.hand[seat].forEach(c=>seen.add(c.id));
+  st.tricks.forEach(t=>{seen.add(t.bot.id);seen.add(t[opp].id);});
+  const Us=DECK.filter(c=>!seen.has(c.id));                 // la carta sobrante del otro está entre estas
+  const samples=(typeof oppPos==='number')?Us:[null];
+  const u=(won)=>{let m=0;for(const c of own){if(satisfies(c,won))return 1;const p=progress(c,won);m=Math.max(m,p.got/p.need);}return 0.6*m;};
+  const evalPick=(m)=>{
+    let tot=0;
+    for(const sm of samples){
+      const won=[];
+      st.tricks.forEach((t,k)=>{
+        const mine=(m===k)?spare:t[seat];
+        const his=(oppPos===k&&sm)?sm:t[opp];
+        const cards=seat==='h'?[t.bot,mine,his]:[t.bot,his,mine];
+        if(resolve(cards).w===idx)won.push(k+1);
+      });
+      tot+=u(won);
+    }
+    return tot/samples.length;
+  };
+  const opts=[{m:null,u:evalPick(null)+0.001}];
+  for(let k=0;k<7;k++)opts.push({m:k,u:evalPick(k)});
+  return softPick(opts,x=>x.u,0.02).m;
+}
 // salen 2 cartas del macito de posiciones: esas posiciones del River se renuevan (y no se repiten en otras rondas)
 function prepareNext(st){st.flip={pos:st.pdeck.splice(0,2)};st.phase='renew';}
 function startNextRound(st){
@@ -341,7 +411,7 @@ function startNextRound(st){
 // ====== INTERFAZ ======
 const app=document.getElementById('app');
 let st=null;
-const ui={sel:null,rules:false,hist:false,help:false,cum:true,reset:false};
+const ui={appSel:null,sel:null,rules:false,hist:false,help:false,cum:true,reset:false};
 
 function card(c,o){o=o||{};
   const x=o.cls?' '+o.cls:'';
@@ -376,7 +446,7 @@ function consView(){
   }
   h+='</div>';
   if(INGAME()){
-    h+='<p class="conote">'+(n?'Sirve cumplir cualquiera de tus contratos con las bazas de esta ronda (se acumulan). Los del Rival son secretos.':'En la ronda 1 todavía no tenés contrato: se saca al cerrar la ronda. Jugá a ganar bazas.')+'</p>';
+    h+='<p class="conote">'+(n?'Sirve cumplir cualquiera de tus contratos con las bazas de esta ronda (se acumulan). Los del Rival son secretos. Al final podés apelar con tu carta sobrante.':'En la ronda 1 todavía no tenés contrato: se saca al cerrar la ronda. Jugá a ganar bazas.')+'</p>';
   }
   return h;
 }
@@ -386,15 +456,23 @@ function playedCell(who,j){
   if(st.phase==='renew')return '';
   const t=st.tricks.find(x=>x.k===j);
   const cur=INGAME()&&j===st.k;
+  const ap=st.phase==='appeal';
   let inner='';
   if(t){
     const c=who===1?t.h:t.r;
     const cls=(t.w===-1)?'':(t.w===who?'win':'lose');   // gana: verde · pierde: rojo · empate: nada
-    inner=card(c,{cls:cls+(cur&&st.phase==='resolved'?' pop':'')});
+    const rep=t.appealed&&t.appealed[who===1?'h':'r']?' rep':'';
+    inner=card(c,{cls:cls+rep+(cur&&st.phase==='resolved'?' pop':'')});
+    if(ap){
+      const covered=who===1?ui.appSel===j:(st.appeal.first==='r'&&st.appeal.pick.r===j);
+      if(covered)inner='<div class="stack">'+inner+card(null,{cls:'cover'})+'</div>';
+    }
   }else if(cur){
     inner=who===2?card(null):(ui.sel!=null?card(DECK[ui.sel]):'<div class="card ph"></div>');
   }
-  return '<div class="pl '+(who===2?'rv':'me')+'">'+inner+'</div>';
+  const tag=(ap&&who===1)?'button data-a="appSel" data-v="'+j+'"':'div';
+  const end=(ap&&who===1)?'button':'div';
+  return '<'+tag+' class="pl '+(who===2?'rv':'me')+(ap&&who===1?' clk'+(ui.appSel===j?' on':''):'')+'">'+inner+'</'+end+'>';
 }
 function riverStrip(){
   const ph=st.phase,show=INGAME();
@@ -420,9 +498,6 @@ function riverStrip(){
 function keyHint(){
   const alive=aliveContracts(st,'h');
   const L=alive.filter(({c})=>c.type==='pos'&&c.pos.includes(st.k+1)).map(({i})=>'C'+(i+1));
-  const five=alive.some(({c})=>c.type==='five');
-  if(L.length)return '<p class="conote" style="color:var(--accent)">🎯 Baza clave de tu '+L.join(' y ')+'</p>';
-  if(five)return '<p class="conote">Tenés un contrato de 5 bazas: todas suman.</p>';
   return '';
 }
 function tableView(){
@@ -449,7 +524,7 @@ function handView(){
 }
 function roundTable(tr){
   let h='<table><tr><th>#</th><th>River</th><th>Vos</th><th>Rival</th><th>Gana</th></tr>';
-  for(const t of tr){const wl=WL[t.w];h+='<tr><td>'+(t.k+1)+'</td><td>'+chip(t.bot)+'</td><td>'+chip(t.h)+'</td><td>'+chip(t.r)+'</td><td class="w '+wl[1]+'">'+wl[0]+'</td></tr>';}
+  for(const t of tr){const wl=WL[t.w];h+='<tr><td>'+(t.k+1)+'</td><td>'+chip(t.bot)+'</td><td>'+chip(t.h)+(t.appealed&&t.appealed.h?'↻':'')+'</td><td>'+chip(t.r)+(t.appealed&&t.appealed.r?'↻':'')+'</td><td class="w '+wl[1]+'">'+wl[0]+'</td></tr>';}
   return h+'</table>';
 }
 function histView(){
@@ -458,13 +533,36 @@ function histView(){
   if(ui.hist)for(const r of st.history.slice().reverse())h+='<div class="panel"><b>Ronda '+r.round+'</b>'+roundTable(r.tricks)+'</div>';
   return h;
 }
-function mineLine(x,sec){
+function mineLine(x){
   return '<div style="margin-top:4px">C'+(x.i+1)+' · '+contractText(x.c)+': '+(x.ok?'<span class="ok">cumplido</span>':'<span class="no">'+x.got+' de '+x.need+'</span>')+'</div>';
+}
+function appealView(){
+  const a=st.appeal,sp=st.spare.h;
+  const wonNow=st.tricks.filter(t=>t.w===1).map(t=>t.k+1);
+  let h='<div class="panel"><h2>Apelación</h2>';
+  h+='<div>Elige primero <b>'+(a.first==='h'?'vos':'el Rival')+'</b>: '+(a.rps?'empataron en bazas ('+a.wh+' a '+a.wr+') y salió por sorteo.':'ganó más bazas ('+(a.first==='h'?a.wh:a.wr)+' contra '+(a.first==='h'?a.wr:a.wh)+').')+'</div>';
+  if(a.first==='r')h+='<div style="margin-top:6px">'+(a.pick.r==null?'El Rival <b>pasó</b>.':'El Rival tapó su carta de la <b>baza '+(a.pick.r+1)+'</b>, boca abajo.')+'</div>';
+  h+='<div class="lab" style="margin-top:8px">Tu carta sobrante</div><div style="width:64px">'+card(sp)+'</div>';
+  h+='<div style="margin-top:6px">Tocá una de <b>tus cartas jugadas</b> (las de abajo) para taparla con la sobrante, o pasá. Se resuelve de nuevo con la carta nueva. '+(a.first==='h'?'Después el Rival elige viendo tu posición.':'Podés tapar la misma posición que el Rival o la que quieras.')+'</div>';
+  h+='<div class="lab" style="margin-top:8px">Tu cuenta ahora</div>'+st.contracts.h.map((c,i)=>{const p=progress(c,wonNow);return '<div>C'+(i+1)+' · '+contractText(c)+': '+(satisfies(c,wonNow)?'<span class="ok">cumplido</span>':'<span class="no">'+p.got+' de '+p.need+'</span>')+'</div>';}).join('');
+  return h+'</div>';
+}
+function appealSummary(){
+  const a=st.appeal;
+  const line=(seat,nm)=>{
+    const k=a.pick[seat];
+    if(k==null)return '<div>'+nm+' <b>pasó</b>.</div>';
+    const t=st.tricks[k],pv=t.prev,mine=seat==='h'?1:2;
+    const lab=w=>w===mine?'ganaba':w===-1?'empataba':w===0?'perdía contra el River':'perdía';
+    const lab2=w=>w===mine?'gana':w===-1?'empata':w===0?'pierde contra el River':'pierde';
+    return '<div>'+nm+' tapó la <b>baza '+(k+1)+'</b>: '+chip(seat==='h'?pv.h:pv.r)+' → '+chip(t[seat])+'. Antes '+lab(pv.w)+', ahora '+lab2(t.w)+'.</div>';
+  };
+  return '<div class="panel"><h2>Apelaciones</h2>'+line('h','Vos')+line('r','El Rival')+'</div>';
 }
 function roundEndView(){
   const ev=st.lastEval,last=st.contracts.h[st.contracts.h.length-1];
-  let h='<div class="panel"><h2>Fin de la ronda '+st.round+'</h2>'+roundTable(st.tricks)+'</div>';
-  h+='<div class="panel"><h2>Sacás un contrato (secreto)</h2><div class="big" style="font-size:17px">'+contractText(last)+'</div>';
+  let h='<div class="panel"><h2>Fin de la ronda '+st.round+'</h2>'+roundTable(st.tricks)+'</div>'+appealSummary();
+  h+='<div class="panel"><h2>Tu contrato de esta ronda</h2><div class="big" style="font-size:17px">'+contractText(last)+'</div>';
   h+='<div class="no" style="font-size:13px">Tus bazas: '+(ev.wins.h.join(' · ')||'ninguna')+'</div>';
   h+='<div class="lab" style="margin-top:8px">Tu cuenta</div>'+ev.h.map(mineLine).join('');
   if(st.winner==='h')h+='<p><b>¡Cumpliste un contrato completo: ganás la partida!</b></p>';
@@ -497,6 +595,7 @@ function barView(){
   const p=st.phase;
   if(p==='play')return bar('<button class="btn primary" data-a="play"'+(ui.sel==null?' disabled':'')+'>Jugar carta</button>');
   if(p==='resolved')return bar('<button class="btn primary" data-a="next">'+(st.k<6?'Siguiente baza':'Cerrar ronda')+'</button>');
+  if(p==='appeal')return bar('<div class="row2"><button class="btn" data-a="appPass">Pasar</button><button class="btn primary" data-a="appGo"'+(ui.appSel==null?' disabled':'')+'>'+(ui.appSel==null?'Elegí una baza':'Tapar la baza '+(ui.appSel+1))+'</button></div>');
   if(p==='roundEnd')return bar('<button class="btn primary" data-a="cont">'+(st.winner||st.round>=3?'Ver resultado':'Sacar posiciones')+'</button>');
   if(p==='renew')return bar('<button class="btn primary" data-a="renew">Empezar ronda '+(st.round+1)+'</button>');
   return bar('<button class="btn primary" data-a="menu">Jugar otra partida</button>');
@@ -504,6 +603,7 @@ function barView(){
 function gameView(){
   const p=st.phase;let h=topbar()+statusBar()+consView()+(INGAME()?'':riverStrip());
   if(INGAME())h+=tableView()+handView()+histView();
+  else if(p==='appeal')h+=appealView();
   else if(p==='roundEnd')h+=roundEndView()+histView();
   else if(p==='renew')h+=renewView();
   else h+=endView()+histView();
@@ -526,7 +626,8 @@ function rulesView(){
   '<li>Si dos cartas son del mismo palo y le ganan a la tercera, se miden por número entre ellas.</li>'+
   '<li>Mismo palo los tres, o tres palos distintos: manda el número más alto.</li>'+
   '<li>Si el número más alto se repite, nadie gana la baza. Si gana el River, tampoco suma nadie.</li></ul>'+
-  '<p><b>Contratos:</b> son 21 cartas: 20 de <i>ganar tres bazas puntuales</i> y una de <i>ganar 5 bazas cualesquiera</i>. Al terminar cada ronda, cada jugador saca <b>una</b> en secreto y se acumulan: sirve cumplir cualquiera de los que ya sacó. Quien cumple uno completo (las 3 bazas, o las 5) gana la partida en ese momento y lo muestra. Si cumplen los dos, gana el contrato más nuevo; si es el mismo, quien ganó más bazas. Si tras 3 rondas nadie cumplió, nadie gana.</p>'+
+  '<p><b>Contratos:</b> son 20 cartas, cada una de <i>ganar tres bazas puntuales</i> (por ejemplo la 2, la 5 y la 6). Al terminar cada ronda, cada jugador saca <b>una</b> en secreto y se acumulan: sirve cumplir cualquiera de los que ya sacó. Quien cumple uno completo (las 3 bazas) gana la partida en ese momento y lo muestra. Si cumplen los dos, gana el contrato más nuevo; si es el mismo, quien ganó más bazas. Si tras 3 rondas nadie cumplió, nadie gana.</p>'+
+  '<p><b>Apelación:</b> la carta que no jugaste (la octava) sirve para rehacer un duelo. Al terminar las 7 bazas se saca el contrato y elige primero quien ganó <b>más bazas</b> (si empatan, sale por sorteo). Tapa, boca abajo, una de sus cartas ya jugadas con la sobrante, o pasa. El otro ve <i>qué posición</i> tapó, pero no la carta, y puede tapar otra, la misma, o pasar. Se dan vuelta y se resuelven de nuevo esas bazas con las cartas nuevas. Recién ahí se evalúan los contratos.</p>'+
   '<p><b>Entre rondas:</b> de un macito de 7 cartas de posición salen 2: esas posiciones del River se reemplazan por cartas del sobrante (y no se vuelven a renovar). Después todos mezclan su mano con lo que sobró y se reparte de nuevo, otra vez 4 bajas y 4 altas. El River se da vuelta: hay que recordarlo.</p>'+
   '<p class="no">Prototipo: reglas y nombres provisorios.</p>'+
   '<button class="btn primary" data-a="rules" style="width:100%">Cerrar</button></div></div>';
@@ -541,7 +642,10 @@ function act(a,v){
     case 'start':st=newGame();beginTrick(st);ui.sel=null;ui.hist=false;break;
     case 'sel':if(st&&st.phase==='play'){const id=+v;if(!st.used.h.has(id))ui.sel=id;}break;
     case 'play':if(st&&st.phase==='play'&&ui.sel!=null){playTrick(st,DECK[ui.sel]);ui.sel=null;}break;
-    case 'next':if(st&&st.phase==='resolved')nextTrick(st);break;
+    case 'next':if(st&&st.phase==='resolved'){nextTrick(st);ui.appSel=null;}break;
+    case 'appSel':if(st&&st.phase==='appeal'){const k=+v;ui.appSel=(ui.appSel===k?null:k);}break;
+    case 'appGo':if(st&&st.phase==='appeal'&&ui.appSel!=null){submitAppeal(st,ui.appSel);ui.appSel=null;}break;
+    case 'appPass':if(st&&st.phase==='appeal'){submitAppeal(st,null);ui.appSel=null;}break;
     case 'cont':if(st&&st.phase==='roundEnd'){if(st.winner||st.round>=3)st.phase='gameEnd';else prepareNext(st);}break;
     case 'renew':if(st&&st.phase==='renew'){startNextRound(st);ui.sel=null;}break;
     case 'rules':ui.rules=!ui.rules;break;

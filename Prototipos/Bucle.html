@@ -394,20 +394,20 @@ function aiAppeal(st,seat,oppPos){
   const evalPick=(m)=>{
     let tot=0;
     for(const sm of samples){
-      const tk=st.tokenBase.slice();
+      const tk=st.tokenBase.slice();let nw=0;
       st.tricks.forEach((t,k)=>{
         const mine=(m===k)?spare:t[seat];
         const his=(oppPos===k&&sm)?sm:t[opp];
         const cards=seat==='h'?[t.bot,mine,his]:[t.bot,his,mine];
-        const w=resolve(cards).w;if(w===1||w===2)tk[k]=w;
+        const w=resolve(cards).w;if(w===1||w===2)tk[k]=w;if(w===idx)nw++;
       });
-      tot+=u(tk);
+      tot+=u(tk)+0.004*nw;          // desempate: cuantas más bazas gane, mejor
     }
     return tot/samples.length;
   };
-  const opts=[{m:null,u:evalPick(null)-0.002}];      // si apelar no empeora nada, intenta
+  const opts=[{m:null,u:evalPick(null)+0.0005}];    // tapar solo si mejora algo: un cambio que no sirve de nada, no se hace
   for(let k=0;k<7;k++)opts.push({m:k,u:evalPick(k)});
-  return softPick(opts,x=>x.u,0.01).m;
+  const best=Math.max(...opts.map(o=>o.u));const top=opts.filter(o=>o.u>=best-0.0001);return top[Math.floor(RNG()*top.length)].m;     // la mejor; se sortea solo entre las igual de buenas
 }
 // salen 2 cartas del macito de posiciones: esas posiciones del River se renuevan (y no se repiten en otras rondas)
 function prepareNext(st){if(st.pdeck.length<2)st.pdeck=shuffle([0,1,2,3,4,5,6]);st.flip={pos:st.pdeck.splice(0,2)};st.phase='renew';}
@@ -459,7 +459,11 @@ function consView(){
   st.contracts.h.forEach((c,i)=>{
     h+='<div class="con'+(satisfies(c,tok,'h')?' active':'')+'"><div class="t">Contrato '+(i+1)+'</div><div class="x">'+posChips(c,tok)+'</div></div>';
   });
-  h+='<div class="con hidden"><div class="t">Rival</div><div class="x" style="font-size:13px">'+st.contracts.r.length+' secreto'+(st.contracts.r.length>1?'s':'')+'</div></div></div>';
+  if(st.winner){          // con un ganador, los contratos del Rival dejan de ser secretos
+    h+='</div><div class="cons2">';
+    st.contracts.r.forEach((c,i)=>{h+='<div class="con'+(satisfies(c,tok,'r')?' active':'')+'"><div class="t">Rival · Contrato '+(i+1)+'</div><div class="x">'+posChips(c,tok)+'</div></div>';});
+    h+='</div>';
+  }else h+='<div class="con hidden"><div class="t">Rival</div><div class="x" style="font-size:13px">'+st.contracts.r.length+' secreto'+(st.contracts.r.length>1?'s':'')+'</div></div></div>';
   if(INGAME())h+='<p class="conote">Ganar una baza pone tu ficha en esa posición. Un empate o el River la dejan como estaba. Ganás si tenés tus fichas en las 4 posiciones de un contrato.</p>';
   return h;
 }
@@ -554,7 +558,7 @@ function histView(){
   return h;
 }
 function mineLine(x){
-  return '<div style="margin-top:4px">C'+(x.i+1)+' · '+contractText(x.c)+': '+(x.ok?'<span class="ok">cumplido</span>':'<span class="no">'+x.got+' de '+x.need+'</span>')+'</div>';
+  return '<div style="margin-top:4px">C'+(x.i+1)+' · '+contractText(x.c)+': '+(x.ok?'<span class="ok">'+x.got+' de '+x.need+' ✔</span>':'<span class="no">'+x.got+' de '+x.need+'</span>')+'</div>';
 }
 function appealView(){
   const a=st.appeal,sp=st.spare.h;
@@ -564,7 +568,7 @@ function appealView(){
   if(a.first==='r')h+='<div style="margin-top:6px">'+(a.pick.r==null?'El Rival <b>pasó</b>.':'El Rival tapó su carta de la <b>baza '+(a.pick.r+1)+'</b>, boca abajo.')+'</div>';
   h+='<div class="lab" style="margin-top:8px">Tu carta sobrante</div><div style="width:64px">'+card(sp)+'</div>';
   h+='<div style="margin-top:6px">Tocá una de <b>tus cartas jugadas</b> (las de abajo) para taparla con la sobrante, o pasá. Se resuelve de nuevo con la carta nueva. '+(a.first==='h'?'Después el Rival elige viendo tu posición.':'Podés tapar la misma posición que el Rival o la que quieras.')+'</div>';
-  h+='<div class="lab" style="margin-top:8px">Tu cuenta con las fichas de ahora</div>'+st.contracts.h.map((c,i)=>{const p=progress(c,tokNow,'h');return '<div>C'+(i+1)+' · '+contractText(c)+': '+(satisfies(c,tokNow,'h')?'<span class="ok">cumplido</span>':'<span class="no">'+p.got+' de '+p.need+'</span>')+'</div>';}).join('');
+  h+='<div class="lab" style="margin-top:8px">Tu cuenta con las fichas de ahora</div>'+st.contracts.h.map((c,i)=>{const p=progress(c,tokNow,'h');return '<div>C'+(i+1)+' · '+contractText(c)+': '+(satisfies(c,tokNow,'h')?'<span class="ok">'+p.got+' de '+p.need+' ✔</span>':'<span class="no">'+p.got+' de '+p.need+'</span>')+'</div>';}).join('');
   return h+'</div>';
 }
 function appealSummary(){
@@ -585,9 +589,9 @@ function roundEndView(){
   h+='<div class="panel"><h2>Fichas al cierre</h2><div class="big" style="font-size:15px">Sacaste el contrato nuevo: '+contractText(last)+'</div>';
   h+='<div class="no" style="font-size:13px">Bazas ganadas esta ronda: vos '+(ev.wins.h.join(' · ')||'ninguna')+' · Rival '+(ev.wins.r.join(' · ')||'ninguna')+'<br>Fichas en la mesa: vos '+ev.tokens.h+' · Rival '+ev.tokens.r+'</div>';
   h+='<div class="lab" style="margin-top:8px">Tu cuenta</div>'+ev.h.map(mineLine).join('');
-  if(st.winner==='h')h+='<p><b>¡Cumpliste un contrato completo: ganás la partida!</b></p>';
+  if(st.winner==='h')h+='<p><b>¡Cumpliste un contrato completo: ganás la partida!</b></p><div class="lab">Contratos del Rival</div>'+ev.r.map(mineLine).join('');
   else if(st.winner==='r'){
-    h+='<p><b>El Rival cumplió un contrato completo: gana la partida.</b></p><div class="lab">Contratos del Rival</div>'+ev.r.map(x=>'<div>C'+(x.i+1)+' · '+contractText(x.c)+'</div>').join('');
+    h+='<p><b>El Rival cumplió un contrato completo: gana la partida.</b></p><div class="lab">Contratos del Rival</div>'+ev.r.map(mineLine).join('');
   }else h+='<p class="no">Nadie cumplió un contrato completo, así que la partida sigue. Las fichas se quedan donde están.</p>';
   return h+'</div>';
 }

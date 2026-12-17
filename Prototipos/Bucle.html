@@ -448,7 +448,7 @@ function startNextRound(st){
 // ====== INTERFAZ ======
 const app=document.getElementById('app');
 let st=null;
-const ui={appSel:null,sel:null,rules:false,hist:false,mode:'full',help:false,cum:true,reset:false};
+const ui={appSel:null,sel:null,rules:false,hist:false,mode:'full',showAll:false,cum:true,reset:false};
 
 function card(c,o){o=o||{};
   const x=o.cls?' '+o.cls:'';
@@ -523,9 +523,9 @@ function riverStrip(){
     let inner;
     if(show){
       if(j<=st.k||nxt)inner=card(st.bot[j]);
-      else if(ui.help&&st.known[j])inner=card(st.known[j],{cls:'mem'});
+      else if(ui.showAll&&st.known[j])inner=card(st.known[j]);     // río siempre visible: se ve todo menos las 2 cartas nuevas
       else inner=card(null);
-    }else if(ph==='renew')inner=card(null);          // tras el contrato: se cambia una y quedan todas boca abajo
+    }else if(ph==='renew')inner=(ui.showAll&&!st.flip.pos.includes(j))?card(st.bot[j]):card(null);          // tras el contrato: se cambia una y quedan todas boca abajo
     else inner=card(st.bot[j]);
     let lab='';
     if(ph==='renew'){if(st.flip.pos.includes(j))lab='<span class="nw">cambia</span>';}   // todo boca abajo y sin resultados: a recordar
@@ -570,7 +570,7 @@ function roundTable(tr){
   return h+'</table>';
 }
 function histView(){
-  if(!ui.help||!st.history.length)return '';
+  if(!ui.showAll||!st.history.length)return '';
   let h='<button class="btn small histbtn" data-a="hist">'+(ui.hist?'▾':'▸')+' Rondas anteriores (tus cartas y las del Rival)</button>';
   if(ui.hist)for(const r of st.history.slice().reverse())h+='<div class="panel"><b>Ronda '+r.round+'</b>'+roundTable(r.tricks)+'</div>';
   return h;
@@ -656,14 +656,14 @@ function startView(){
   '<div class="legend">✋ gana a ✊ &nbsp;·&nbsp; ✊ gana a ✌️ &nbsp;·&nbsp; ✌️ gana a ✋</div>'+
   '<div class="opts"><div class="lab">Versión</div><div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn'+(ui.mode==='full'?' primary':'')+'" data-a="mode" data-v="full">Completa<br><small>River 7 · mano 8 · 1-10 · contratos de 4</small></button><button class="btn'+(ui.mode==='mini'?' primary':'')+'" data-a="mode" data-v="mini">Reducida<br><small>River 5 · mano 6 · 1-7 · contratos de 3</small></button></div></div>'+
   '<div class="opts">'+
-  '<label><input type="checkbox" data-a="optMem"'+(ui.help?' checked':'')+'><span>Ayuda de memoria: ver el River de la ronda anterior y el historial (sin ayuda, hay que recordar)</span></label></div>'+
+  '<div class="lab">Río</div><div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn'+(ui.showAll?' primary':'')+'" data-a="riv" data-v="all">Siempre visible<br><small>Se ve entero desde el principio. Desde la ronda 2, las 2 cartas nuevas van boca abajo</small></button><button class="btn'+(!ui.showAll?' primary':'')+'" data-a="riv" data-v="pairs">De a pares<br><small>Se revela la actual y la próxima. Hay que recordar el resto</small></button></div></div>'+
   '<button class="btn primary" data-a="start" style="min-width:160px">Empezar</button></div>';
 }
 function rulesView(){
   return '<div class="modal" data-a="rules"><div class="sheet" data-a="noop"><h2>Reglas</h2>'+
   '<p><b>Mazos:</b> '+DECK.length+' cartas, 3 palos (✊ Piedra, ✋ Papel, ✌️ Tijera) del 1 al '+NMAX+', todas mezcladas. Cada jugador recibe '+HS+' cartas y juega '+NP+'. Se ponen '+NP+' cartas en el centro: el River. Sobran '+(DECK.length-2*HS-NP)+'.</p>'+
   '<p><b>Mesa:</b> vos abajo, el Rival enfrente (girado) y el River en el centro. Al costado de cada carta del River hay una <b>ficha</b>: a media altura es de nadie, arriba es del Rival, abajo es tuya.</p>'+
-  '<p><b>Cada baza:</b> se marca la carta activa del River y se ve también la siguiente. Los dos juegan a la vez, sin ver la del otro.</p>'+
+  '<p><b>Cada baza:</b> se marca la carta activa del River y se ve también la siguiente. Los dos juegan a la vez, sin ver la del otro.'+(ui.showAll?' Con el río siempre visible, se ven todas las cartas del River desde el principio; solo las 2 nuevas de cada ronda están boca abajo hasta que les toca.':'')+'</p>'+
   '<p>Papel &gt; Piedra &gt; Tijera &gt; Papel. Se miran las 3 cartas (River, Rival y la tuya):</p>'+
   '<ul><li>Si una carta es de un palo que les gana a las otras dos, <b>gana esa</b>.</li>'+
   '<li>Si dos cartas son de un palo que le gana a la otra, <b>gana el número mayor</b> entre esas dos.</li>'+
@@ -673,7 +673,7 @@ function rulesView(){
   '<p><b>Fichas:</b> quien gana una baza pone su ficha en esa posición (o la da vuelta si era del otro). Con un empate o si gana el River, la ficha queda donde estaba, y las fichas se mantienen de una ronda a la siguiente.</p>'+
   '<p><b>Contratos:</b> cada uno es una combinación de '+QSZ+' posiciones. Empezás con uno y al cerrar cada ronda sacás otro; los contratos del Rival son secretos. Gana quien tiene sus fichas en las '+QSZ+' posiciones de alguno de los suyos. La partida dura 3 rondas: al cerrar la 3.ª cada uno tiene 4 contratos. Si alguien completa uno ('+QSZ+' de '+QSZ+') gana en el momento, en cualquier ronda. Si nadie lo logró, cada contrato vale los puntos que juntó (0 a '+(QSZ-1)+', uno por posición con tu ficha), se suman los 4 y gana quien tenga más. Si empatan, gana quien tenga la ficha en la posición más alta (la '+NP+' le gana a la '+(NP-1)+').</p>'+
   '<p><b>Apelación:</b> la carta que no jugaste (la carta que sobra de tu mano) sirve para rehacer un duelo. Al terminar las '+NP+' bazas, cada uno saca su contrato, y elige primero quien ganó <b>más bazas</b> (si empatan, sale por sorteo). Tapa, boca abajo, una de sus cartas ya jugadas con la sobrante, o pasa. El otro ve <i>qué posición</i> tapó, pero no la carta, y puede tapar otra, la misma, o pasar. Se dan vuelta y se resuelven de nuevo esas bazas. Recién ahí se mueven las fichas y se miran los contratos.</p>'+
-  '<p><b>Entre rondas:</b> de un macito de '+NP+' cartas de posición salen 2: esas posiciones del River se reemplazan por cartas del sobrante (las fichas se quedan). Después todos mezclan su mano con lo que sobró y se reparte de nuevo, '+HS+' cartas cada uno. El River se da vuelta: hay que recordarlo.</p>'+
+  '<p><b>Entre rondas:</b> de un macito de '+NP+' cartas de posición salen 2: esas posiciones del River se reemplazan por cartas del sobrante (las fichas se quedan). Después todos mezclan su mano con lo que sobró y se reparte de nuevo, '+HS+' cartas cada uno. '+(ui.showAll?'Las otras cartas del River se siguen viendo; las 2 nuevas quedan boca abajo.':'El River se da vuelta: hay que recordarlo.')+'</p>'+
   '<p class="no">Prototipo: reglas y nombres provisorios.</p>'+
   '<button class="btn primary" data-a="rules" style="width:100%">Cerrar</button></div></div>';
 }
@@ -683,9 +683,9 @@ function act(a,v){
   if(a==='noop')return;
   if(a!=='reset')ui.reset=false;
   switch(a){
-    case 'optMem':ui.help=!!v;break;
+    case 'riv':ui.showAll=(v==='all');break;
     case 'mode':ui.mode=v;configure(v);break;
-    case 'start':configure(ui.mode);st=newGame();beginTrick(st);ui.sel=null;ui.hist=false;break;
+    case 'start':configure(ui.mode);st=newGame();if(ui.showAll)st.known=st.bot.slice();beginTrick(st);ui.sel=null;ui.hist=false;break;
     case 'sel':if(st&&st.phase==='play'){const id=+v;if(!st.used.h.has(id))ui.sel=id;}break;
     case 'play':if(st&&st.phase==='play'&&ui.sel!=null){playTrick(st,DECK[ui.sel]);ui.sel=null;}break;
     case 'next':if(st&&st.phase==='resolved'){nextTrick(st);ui.appSel=null;}break;

@@ -234,11 +234,11 @@ function tokensOf(st){const t=st.tokenBase.slice();for(const x of st.tricks)if(x
 function satisfies(c,tok,seat){const n=seatN(seat);return c.pos.every(p=>tok[p-1]===n);}
 function progress(c,tok,seat){const n=seatN(seat);return{got:c.pos.filter(p=>tok[p-1]===n).length,need:c.pos.length};}
 
-// reparto: mazo bajo (1-5) y mazo alto (6-10); cada jugador toma 4 de cada uno
+// reparto: todo mezclado; cada jugador toma 8 cartas
 function deal(st,cards){
-  const lo=shuffle(cards.filter(c=>c.n<=5)),hi=shuffle(cards.filter(c=>c.n>=6));
-  st.hand={h:lo.splice(0,4).concat(hi.splice(0,4)),r:lo.splice(0,4).concat(hi.splice(0,4))};
-  return shuffle(lo.concat(hi));
+  const all=shuffle(cards.slice());
+  st.hand={h:all.splice(0,8),r:all.splice(0,8)};
+  return all;
 }
 function newGame(opts){
   const st={
@@ -417,7 +417,7 @@ function startNextRound(st){
   const news=take.splice(0,2);
   const old=pos.map(j=>st.bot[j]);
   pos.forEach((j,i)=>{st.bot[j]=news[i];st.known[j]=null;});
-  // todos mezclan su mano con lo que sobró y se reparte de nuevo (4 bajas + 4 altas cada uno)
+  // todos mezclan su mano con lo que sobró y se reparte de nuevo (8 cartas cada uno)
   const rest=deal(st,take.concat(old,st.hand.h,st.hand.r));
   st.pool=rest;
   st.tokenBase=tokensOf(st);
@@ -599,7 +599,7 @@ function renewView(){
   const f=st.flip;
   let h='<div class="panel"><h2>Macito de posiciones</h2>';
   h+='<div class="big" style="font-size:17px">Salieron la '+(f.pos[0]+1)+' y la '+(f.pos[1]+1)+'</div>';
-  h+='<div style="margin-top:6px">Esas dos cartas del River se reemplazan por otras del sobrante. Esas posiciones no vuelven a salir hasta que se acabe el macito. Las fichas de la mesa se quedan donde están. Después todos mezclan su mano con lo que sobró y se reparte de nuevo: 4 cartas bajas (1 a 5) y 4 altas (6 a 10) cada uno. El River queda boca abajo: hay que acordarse de las que no cambian.</div></div>';
+  h+='<div style="margin-top:6px">Esas dos cartas del River se reemplazan por otras del sobrante. Esas posiciones no vuelven a salir hasta que se acabe el macito. Las fichas de la mesa se quedan donde están. Después todos mezclan su mano con lo que sobró y se reparte de nuevo: 8 cartas cada uno. El River queda boca abajo: hay que acordarse de las que no cambian.</div></div>';
   return h;
 }
 function endView(){
@@ -642,7 +642,7 @@ function startView(){
 }
 function rulesView(){
   return '<div class="modal" data-a="rules"><div class="sheet" data-a="noop"><h2>Reglas</h2>'+
-  '<p><b>Mazos:</b> 30 cartas, 3 palos (✊ Piedra, ✋ Papel, ✌️ Tijera) del 1 al 10, divididas en un mazo bajo (1 a 5) y uno alto (6 a 10). Cada jugador toma 4 de cada uno (8 en total, juega 7). Se ponen 7 cartas en el centro: el River. Sobran 7.</p>'+
+  '<p><b>Mazos:</b> 30 cartas, 3 palos (✊ Piedra, ✋ Papel, ✌️ Tijera) del 1 al 10, todas mezcladas. Cada jugador recibe 8 cartas y juega 7. Se ponen 7 cartas en el centro: el River. Sobran 7.</p>'+
   '<p><b>Mesa:</b> vos abajo, el Rival enfrente (girado) y el River en el centro. Al costado de cada carta del River hay una <b>ficha</b>: a media altura es de nadie, arriba es del Rival, abajo es tuya.</p>'+
   '<p><b>Cada baza:</b> se marca la carta activa del River y se ve también la siguiente. Los dos juegan a la vez, sin ver la del otro.</p>'+
   '<p>Papel &gt; Piedra &gt; Tijera &gt; Papel. Se miran las 3 cartas (River, Rival y la tuya):</p>'+
@@ -654,7 +654,7 @@ function rulesView(){
   '<p><b>Fichas:</b> quien gana una baza pone su ficha en esa posición (o la da vuelta si era del otro). Con un empate o si gana el River, la ficha queda donde estaba, y las fichas se mantienen de una ronda a la siguiente.</p>'+
   '<p><b>Contratos:</b> cada uno es una combinación de 4 posiciones. Empezás con uno y al cerrar cada ronda sacás otro; los contratos del Rival son secretos. Gana quien tiene sus fichas en las 4 posiciones de alguno de los suyos. Se juega sin límite de rondas hasta que alguien lo cumpla.</p>'+
   '<p><b>Apelación:</b> la carta que no jugaste (la octava) sirve para rehacer un duelo. Al terminar las 7 bazas, cada uno saca su contrato, y elige primero quien ganó <b>más bazas</b> (si empatan, sale por sorteo). Tapa, boca abajo, una de sus cartas ya jugadas con la sobrante, o pasa. El otro ve <i>qué posición</i> tapó, pero no la carta, y puede tapar otra, la misma, o pasar. Se dan vuelta y se resuelven de nuevo esas bazas. Recién ahí se mueven las fichas y se miran los contratos. Si los dos cumplen a la vez, gana quien tiene más fichas propias.</p>'+
-  '<p><b>Entre rondas:</b> de un macito de 7 cartas de posición salen 2: esas posiciones del River se reemplazan por cartas del sobrante (las fichas se quedan). Después todos mezclan su mano con lo que sobró y se reparte de nuevo, otra vez 4 bajas y 4 altas. El River se da vuelta: hay que recordarlo.</p>'+
+  '<p><b>Entre rondas:</b> de un macito de 7 cartas de posición salen 2: esas posiciones del River se reemplazan por cartas del sobrante (las fichas se quedan). Después todos mezclan su mano con lo que sobró y se reparte de nuevo, 8 cartas cada uno. El River se da vuelta: hay que recordarlo.</p>'+
   '<p class="no">Prototipo: reglas y nombres provisorios.</p>'+
   '<button class="btn primary" data-a="rules" style="width:100%">Cerrar</button></div></div>';
 }

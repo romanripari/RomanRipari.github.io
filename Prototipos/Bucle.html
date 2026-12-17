@@ -203,7 +203,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(RNG()*(i+1)
 // 30 contratos: 4 posiciones de las 7 (sin los de 4 seguidos ni el 1-3-5-7)
 const QUADS=`1235 1236 1237 1245 1246 1247 1256 1257 1267 1345 1346 1347 1356 1367 1456 1457 1467 1567 2346 2347 2356 2357 2367 2456 2457 2467 2567 3457 3467 3567`.split(' ').map(x=>x.split('').map(Number));
 const PW=[0,1,2,3,4,5,6,7].map(p=>p?QUADS.filter(q=>q.includes(p)).length/(QUADS.length*4/7):0);   // peso de cada posición en los contratos
-const MAXR=14;     // 30 contratos: 1 inicial por jugador + 2 por ronda = 14 rondas
+const MAXR=3;      // la partida termina al cerrar la ronda 3 (cada uno con 4 contratos)
 function makeContractDeck(){return shuffle(QUADS.map((p,i)=>({type:'pos',pos:p,id:i})));}
 // cards: [bot, jugador A, jugador B]; devuelve {w: índice ganador o -1, why, S, T}
 function resolve(cards){
@@ -334,11 +334,16 @@ function evaluateRound(st){
   const nh=tok.filter(x=>x===1).length,nr=tok.filter(x=>x===2).length;
   ev.tokens={h:nh,r:nr};
   let winner=null;
-  if(ev.sat.h>=0&&ev.sat.r>=0){
-    if(nh!==nr)winner=nh>nr?'h':'r';                                // los dos cumplen: más fichas propias
-    else if(ev.sat.h!==ev.sat.r)winner=ev.sat.h>ev.sat.r?'h':'r';     // luego el contrato más nuevo
-  }else if(ev.sat.h>=0)winner='h';
-  else if(ev.sat.r>=0)winner='r';
+  if(ev.sat.h>=0)winner='h';else if(ev.sat.r>=0)winner='r';   // 4 de 4: gana al instante (los dos a la vez es imposible: 8 > 7 posiciones)
+  ev.how=winner?'contrato':null;
+  ev.final=false;
+  if(!winner&&st.round>=MAXR){          // fin: suma de puntos de los 4 contratos; empate -> ficha en la posición más alta
+    ev.final=true;
+    const ph=ev.h.reduce((a,x)=>a+x.got,0),pr=ev.r.reduce((a,x)=>a+x.got,0);
+    ev.pts={h:ph,r:pr};
+    if(ph!==pr){winner=ph>pr?'h':'r';ev.how='puntos';}
+    else{for(let p=6;p>=0;p--){if(tok[p]===1){winner='h';break;}if(tok[p]===2){winner='r';break;}}ev.how='posicion';}
+  }
   ev.winner=winner;
   ev.counts={h:wins.h.length,r:wins.r.length,b:st.tricks.filter(t=>t.w===0).length,n:st.tricks.filter(t=>t.w===-1).length};
   st.winner=winner;st.lastEval=ev;st.phase='roundEnd';
@@ -589,9 +594,9 @@ function roundEndView(){
   h+='<div class="panel"><h2>Fichas al cierre</h2><div class="big" style="font-size:15px">Sacaste el contrato nuevo: '+contractText(last)+'</div>';
   h+='<div class="no" style="font-size:13px">Bazas ganadas esta ronda: vos '+(ev.wins.h.join(' · ')||'ninguna')+' · Rival '+(ev.wins.r.join(' · ')||'ninguna')+'<br>Fichas en la mesa: vos '+ev.tokens.h+' · Rival '+ev.tokens.r+'</div>';
   h+='<div class="lab" style="margin-top:8px">Tu cuenta</div>'+ev.h.map(mineLine).join('');
-  if(st.winner==='h')h+='<p><b>¡Cumpliste un contrato completo: ganás la partida!</b></p><div class="lab">Contratos del Rival</div>'+ev.r.map(mineLine).join('');
+  if(st.winner==='h')h+='<p><b>'+(ev.how!=='contrato'?'Fin de la partida: ganás por '+(ev.how==='puntos'?'puntos ('+ev.pts.h+' a '+ev.pts.r+')':'la ficha en la posición más alta')+'.':'¡Cumpliste un contrato completo: ganás la partida!')+'</b></p><div class="lab">Contratos del Rival</div>'+ev.r.map(mineLine).join('');
   else if(st.winner==='r'){
-    h+='<p><b>El Rival cumplió un contrato completo: gana la partida.</b></p><div class="lab">Contratos del Rival</div>'+ev.r.map(mineLine).join('');
+    h+='<p><b>'+(ev.how!=='contrato'?'Fin de la partida: gana el Rival por '+(ev.how==='puntos'?'puntos ('+ev.pts.r+' a '+ev.pts.h+')':'la ficha en la posición más alta')+'.':'El Rival cumplió un contrato completo: gana la partida.')+'</b></p><div class="lab">Contratos del Rival</div>'+ev.r.map(mineLine).join('');
   }else h+='<p class="no">Nadie cumplió un contrato completo, así que la partida sigue. Las fichas se quedan donde están.</p>';
   return h+'</div>';
 }
@@ -604,8 +609,8 @@ function renewView(){
 }
 function endView(){
   const ev=st.lastEval;let h;
-  if(st.winner==='h')h='<div class="big ok">¡Ganaste!</div><div>Cumpliste un contrato completo en la ronda '+ev.round+'.</div>';
-  else if(st.winner==='r')h='<div class="big bad">Ganó el Rival</div><div>Cumplió un contrato completo en la ronda '+ev.round+'.</div>';
+  if(st.winner==='h')h='<div class="big ok">¡Ganaste!</div>'+(ev.how!=='contrato'?'<div>Fin de la ronda 3: '+(ev.how==='puntos'?'más puntos de contratos ('+ev.pts.h+' a '+ev.pts.r+').':'empate en puntos ('+ev.pts.h+' a '+ev.pts.r+'): desempató tu ficha en la posición más alta.')+'</div>':'<div>Cumpliste un contrato completo en la ronda '+ev.round+'.</div>');
+  else if(st.winner==='r')h='<div class="big bad">Ganó el Rival</div>'+(ev.how!=='contrato'?'<div>Fin de la ronda 3: '+(ev.how==='puntos'?'más puntos de contratos ('+ev.pts.r+' a '+ev.pts.h+').':'empate en puntos ('+ev.pts.r+' a '+ev.pts.h+'): desempató su ficha en la posición más alta.')+'</div>':'<div>Cumplió un contrato completo en la ronda '+ev.round+'.</div>');
   else h='<div class="big">Nadie cumplió</div><div>Se acabaron los contratos: el bucle se cierra sin ganador.</div>';
   h='<div class="panel">'+h;
   const list=(t,seat)=>{h+='<div class="lab">'+t+'</div>';
@@ -652,7 +657,7 @@ function rulesView(){
   '<li>Si hay una de cada palo, <b>gana el número más chico</b>.</li>'+
   '<li>El único empate posible es con una carta de cada palo y el número más chico repetido: nadie gana y la ficha queda donde estaba. Si gana el River, tampoco suma nadie.</li></ul>'+
   '<p><b>Fichas:</b> quien gana una baza pone su ficha en esa posición (o la da vuelta si era del otro). Con un empate o si gana el River, la ficha queda donde estaba, y las fichas se mantienen de una ronda a la siguiente.</p>'+
-  '<p><b>Contratos:</b> cada uno es una combinación de 4 posiciones. Empezás con uno y al cerrar cada ronda sacás otro; los contratos del Rival son secretos. Gana quien tiene sus fichas en las 4 posiciones de alguno de los suyos. Se juega sin límite de rondas hasta que alguien lo cumpla.</p>'+
+  '<p><b>Contratos:</b> cada uno es una combinación de 4 posiciones. Empezás con uno y al cerrar cada ronda sacás otro; los contratos del Rival son secretos. Gana quien tiene sus fichas en las 4 posiciones de alguno de los suyos. La partida dura 3 rondas: al cerrar la 3.ª cada uno tiene 4 contratos. Si alguien completa uno (4 de 4) gana en el momento, en cualquier ronda. Si nadie lo logró, cada contrato vale los puntos que juntó (0 a 3, uno por posición con tu ficha), se suman los 4 y gana quien tenga más. Si empatan, gana quien tenga la ficha en la posición más alta (la 7 le gana a la 6).</p>'+
   '<p><b>Apelación:</b> la carta que no jugaste (la octava) sirve para rehacer un duelo. Al terminar las 7 bazas, cada uno saca su contrato, y elige primero quien ganó <b>más bazas</b> (si empatan, sale por sorteo). Tapa, boca abajo, una de sus cartas ya jugadas con la sobrante, o pasa. El otro ve <i>qué posición</i> tapó, pero no la carta, y puede tapar otra, la misma, o pasar. Se dan vuelta y se resuelven de nuevo esas bazas. Recién ahí se mueven las fichas y se miran los contratos. Si los dos cumplen a la vez, gana quien tiene más fichas propias.</p>'+
   '<p><b>Entre rondas:</b> de un macito de 7 cartas de posición salen 2: esas posiciones del River se reemplazan por cartas del sobrante (las fichas se quedan). Después todos mezclan su mano con lo que sobró y se reparte de nuevo, 8 cartas cada uno. El River se da vuelta: hay que recordarlo.</p>'+
   '<p class="no">Prototipo: reglas y nombres provisorios.</p>'+

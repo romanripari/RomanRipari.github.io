@@ -196,11 +196,30 @@ details{margin-top:6px}
 .con .sep{font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 3px 0 5px}
 .con .cnt{font-size:11px;font-weight:700;color:var(--muted);margin-left:4px}.con .cnt.ok{color:#4ad08a}
 .con.active{box-shadow:0 0 0 2px #2fb26a}
+
+/* íconos de palo (SVG): colores sobre las cartas y versión clara sobre fondo oscuro */
+.ic{display:inline-block;width:1em;height:1em;vertical-align:-.15em}
+.chip .ic,.oldc .ic{width:1.2em;height:1.2em;vertical-align:-.25em;margin-left:2px}
+.card .e{display:flex;align-items:center;justify-content:center}
+.card .e .ic{width:58cqw;height:58cqw;vertical-align:baseline}
+.ic.i0{color:#3b4656}.ic.i1{color:#8a6a10}.ic.i2{color:#b02a1a}
+.legend .ic{width:1.5em;height:1.5em;vertical-align:-.35em}
+.legend .i0,.sheet .i0,.oldc .i0{color:#c3cedc}.legend .i1,.sheet .i1,.oldc .i1{color:#f1e2a6}.legend .i2,.sheet .i2,.oldc .i2{color:#f5a79a}
+.sheet .ic{width:1.2em;height:1.2em;vertical-align:-.25em}
+.start .legend{display:flex;justify-content:center;align-items:center;gap:6px;white-space:nowrap;font-size:12.5px;padding:8px 8px}
+.legend .ic{width:1.35em;height:1.35em}
+.legend .ic{width:1.7em;height:1.7em;vertical-align:-.45em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="app"></div>
 <script>
 // ====== LÓGICA DEL JUEGO ======
-const SUITS=[{n:'Piedra',e:'✊'},{n:'Papel',e:'✋'},{n:'Tijera',e:'✌️'}];
+// Íconos propios (SVG) en lugar de emojis: una piedra, un papel y una tijera
+const ICON={
+  0:'<svg class="ic i0" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M6 33 11 19 21 11 34 12 43 23 41 36 28 42 13 41Z"/><path fill="#fff" fill-opacity=".3" d="M11 19 21 11 34 12 26 21Z"/><path fill="#000" fill-opacity=".25" d="M43 23 41 36 28 42 26 21Z"/><path fill="#fff" fill-opacity=".12" d="M6 33 11 19 26 21 13 41Z"/></svg>',
+  1:'<svg class="ic i1" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M11 5H31L40 14V43H11Z"/><path fill="#fff" fill-opacity=".4" d="M31 5V14H40Z"/><path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" d="M17 24H34M17 30H34M17 36H27"/></svg>',
+  2:'<svg class="ic i2" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M16 33 35 5M32 33 13 5"/><circle cx="14" cy="39" r="5.5"/><circle cx="34" cy="39" r="5.5"/></g><circle cx="24" cy="22" r="2.6" fill="#fff" fill-opacity=".85"/></svg>'
+};
+const SUITS=[{n:'Piedra',e:ICON[0]},{n:'Papel',e:ICON[1]},{n:'Tijera',e:ICON[2]}];
 // a le gana a b si (a-b) mod 3 == 1: Papel>Piedra, Tijera>Papel, Piedra>Tijera
 const beats=(a,b)=>(a-b+3)%3===1;
 let RNG=Math.random;
@@ -693,7 +712,7 @@ function gameView(){
 }
 function startView(){
   return topbar()+'<div class="start"><p class="sub">Bazas con contrato oculto.<br>Vos contra el Rival; el River marca el día.</p>'+
-  '<div class="legend">✋ gana a ✊ &nbsp;·&nbsp; ✊ gana a ✌️ &nbsp;·&nbsp; ✌️ gana a ✋</div>'+
+  '<div class="legend">'+ICON[1]+' gana a '+ICON[0]+' &nbsp;·&nbsp; '+ICON[0]+' gana a '+ICON[2]+' &nbsp;·&nbsp; '+ICON[2]+' gana a '+ICON[1]+'</div>'+
   '<div class="opts"><div class="lab">Versión</div><div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn'+(ui.mode==='full'?' primary':'')+'" data-a="mode" data-v="full">Completa<br><small>River 7 · mano 8 · 1-10 · contratos de 4</small></button><button class="btn'+(ui.mode==='mini'?' primary':'')+'" data-a="mode" data-v="mini">Reducida<br><small>River 5 · mano 6 · 1-7 · contratos de 3</small></button></div></div>'+
   '<div class="opts">'+
   '<div class="lab">Río</div><div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn'+(ui.showAll?' primary':'')+'" data-a="riv" data-v="all">Siempre visible<br><small>Se ve entero desde el principio. Desde la ronda 2, las 2 cartas nuevas van boca abajo</small></button><button class="btn'+(!ui.showAll?' primary':'')+'" data-a="riv" data-v="pairs">De a pares<br><small>Se revela la actual y la próxima. Hay que recordar el resto</small></button></div></div>'+
@@ -701,7 +720,7 @@ function startView(){
 }
 function rulesView(){
   return '<div class="modal" data-a="rules"><div class="sheet" data-a="noop"><h2>Reglas</h2>'+
-  '<p><b>Mazos:</b> '+DECK.length+' cartas, 3 palos (✊ Piedra, ✋ Papel, ✌️ Tijera) del 1 al '+NMAX+', todas mezcladas. Cada jugador recibe '+HS+' cartas y juega '+NP+'. Se ponen '+NP+' cartas en el centro: el River. Sobran '+(DECK.length-2*HS-NP)+'.</p>'+
+  '<p><b>Mazos:</b> '+DECK.length+' cartas, 3 palos ('+ICON[0]+' Piedra, '+ICON[1]+' Papel, '+ICON[2]+' Tijera) del 1 al '+NMAX+', todas mezcladas. Cada jugador recibe '+HS+' cartas y juega '+NP+'. Se ponen '+NP+' cartas en el centro: el River. Sobran '+(DECK.length-2*HS-NP)+'.</p>'+
   '<p><b>Mesa:</b> vos abajo, el Rival enfrente (girado) y el River en el centro. Al costado de cada carta del River hay una <b>ficha</b>: a media altura es de nadie, arriba es del Rival, abajo es tuya.</p>'+
   '<p><b>Cada baza:</b> se marca la carta activa del River y se ve también la siguiente. Los dos juegan a la vez, sin ver la del otro.'+(ui.showAll?' Con el río siempre visible, se ven todas las cartas del River desde el principio; solo las 2 nuevas de cada ronda están boca abajo hasta que les toca.':'')+'</p>'+
   '<p>Papel &gt; Piedra &gt; Tijera &gt; Papel. Se miran las 3 cartas (River, Rival y la tuya):</p>'+

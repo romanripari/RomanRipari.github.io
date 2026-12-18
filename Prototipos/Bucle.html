@@ -188,6 +188,14 @@ details{margin-top:6px}
 .rpb{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#1b1608;font-size:11px;line-height:16px;text-align:center;font-weight:900;z-index:3}
 .oldc{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);font-size:9px;line-height:12px;background:#0b1118;border:1px solid var(--accent);border-radius:6px;padding:0 3px;text-decoration:line-through;white-space:nowrap;color:var(--text,#e8eef5);z-index:3}
 .pl .card.rep{outline-style:dashed}
+
+/* contratos con posición a perder: verde = cumplido, rojo = en contra */
+.ps.ok{background:#2fb26a;color:#04210f}.ps.bad{background:#d9534f;color:#2a0705}
+.ps.lose{border:2px dashed var(--muted);padding:0 3px;font-weight:800}
+.ps.lose.ok{border-color:#04210f}.ps.lose.bad{border-color:#2a0705}
+.con .sep{font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 3px 0 5px}
+.con .cnt{font-size:11px;font-weight:700;color:var(--muted);margin-left:4px}.con .cnt.ok{color:#4ad08a}
+.con.active{box-shadow:0 0 0 2px #2fb26a}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="app"></div>
 <script>
@@ -206,25 +214,33 @@ const MODES={
 };
 const FULLQ=`1235 1236 1237 1245 1246 1247 1256 1257 1267 1345 1346 1347 1356 1367 1456 1457 1467 1567 2346 2347 2356 2357 2367 2456 2457 2467 2567 3457 3467 3567`.split(' ').map(x=>x.split('').map(Number));
 let NP=7,HS=8,NMAX=10,QSZ=4,MODE='full';
-const DECK=[],QUADS=[],PW=[];
+// Cada contrato: GANAR sus posiciones (3 en la reducida, 4 en la completa) y PERDER 1 de las restantes (la ficha tiene que ser del otro).
+// Están repartidas para que cada posición sea 'a perder' casi la misma cantidad de veces.
+const LOSE_FULL=[7,5,4,7,7,5,4,6,4,7,5,5,2,2,3,3,3,2,1,6,1,6,4,3,6,1,3,1,5,2];   // completa: una de las posiciones libres (las que el contrato original no usa)
+const LOSE_MINI=[4,3,4,5,2,2,5,1,3,1];
+const DECK=[],QUADS=[],LOSEQ=[],PW=[];
 function configure(mode){
   const m=MODES[mode];MODE=mode;NP=m.NP;HS=m.HS;NMAX=m.NMAX;QSZ=m.QSZ;
   DECK.length=0;for(let s=0;s<3;s++)for(let n=1;n<=NMAX;n++)DECK.push({id:s*NMAX+n-1,s,n});
-  QUADS.length=0;
+  QUADS.length=0;LOSEQ.length=0;
   if(mode==='full')FULLQ.forEach(q=>QUADS.push(q));
   else for(let a=1;a<=NP;a++)for(let b=a+1;b<=NP;b++)for(let c=b+1;c<=NP;c++)QUADS.push([a,b,c]);
+  (mode==='full'?LOSE_FULL:LOSE_MINI).forEach(x=>LOSEQ.push(x));
   PW.length=0;for(let p=0;p<=NP;p++)PW.push(p?QUADS.filter(q=>q.includes(p)).length/(QUADS.length*QSZ/NP):0);
 }
 configure('full');
 const MAXR=3;      // la partida termina al cerrar la ronda 3 (cada uno con 4 contratos)
-function makeContractDeck(){return shuffle(QUADS.map((p,i)=>({type:'pos',pos:p,id:i})));}
+function makeContractDeck(){return shuffle(QUADS.map((p,i)=>({type:'pos',pos:p.filter(x=>x!==LOSEQ[i]),lose:LOSEQ[i],id:i})));}
 // cards: [bot, jugador A, jugador B]; devuelve {w: índice ganador o -1, why, S, T}
 function resolve(cards){
   const suits=[...new Set(cards.map(c=>c.s))];
   const pickMin=idxs=>{const m=Math.min(...idxs.map(i=>cards[i].n));const t=idxs.filter(i=>cards[i].n===m);return t.length===1?t[0]:-1;};
   const pickMax=idxs=>{const m=Math.max(...idxs.map(i=>cards[i].n));const t=idxs.filter(i=>cards[i].n===m);return t.length===1?t[0]:-1;};
   if(suits.length===1)return{w:pickMax([0,1,2]),why:'same'};
-  if(suits.length===3)return{w:pickMin([0,1,2]),why:'cycle'};        // un palo de cada uno: gana el número más chico
+  if(suits.length===3){                                                // un palo de cada uno: el River no cuenta; gana el jugador cuyo palo le gana al del otro (no hay empates)
+    const hw=beats(cards[1].s,cards[2].s);
+    return{w:hw?1:2,why:'cycle',S:cards[hw?1:2].s,T:cards[hw?2:1].s};
+  }
   const cnt={};cards.forEach(c=>cnt[c.s]=(cnt[c.s]||0)+1);
   const S=suits.find(s=>cnt[s]===2),T=suits.find(s=>cnt[s]===1);
   if(beats(S,T)){const idxs=[0,1,2].filter(i=>cards[i].s===S);return{w:pickMax(idxs),why:'pairWins',S,T};}
@@ -233,7 +249,7 @@ function resolve(cards){
 function whyText(t){
   let b;
   if(t.why==='same')b='Mismo palo: manda el número.';
-  else if(t.why==='cycle')b='Un palo de cada uno se anulan entre sí: gana el número más chico.';
+  else if(t.why==='cycle')b='Un palo de cada uno: el River no cuenta. '+SUITS[t.S].n+' le gana a '+SUITS[t.T].n+', así que gana quien lo jugó.';
   else if(t.why==='pairWins')b=SUITS[t.S].n+' le gana a '+SUITS[t.T].n+': las dos de '+SUITS[t.S].n+' se miden por número.';
   else b=SUITS[t.T].n+' le gana a '+SUITS[t.S].n+': se la lleva sola.';
   if(t.w===-1)b+=' Se repite el número más chico: nadie gana y la ficha se queda donde estaba.';
@@ -241,11 +257,12 @@ function whyText(t){
 }
 
 const seatN=seat=>seat==='h'?1:2;
-function contractText(c){return 'Fichas en '+c.pos.join(' · ');}
+function contractText(c){return 'Ganar '+c.pos.join(' · ')+' · Perder '+c.lose;}
 // fichas: una por posición. 0 neutral, 1 vos, 2 Rival. Un empate o el River dejan la ficha donde estaba.
 function tokensOf(st){const t=st.tokenBase.slice();for(const x of st.tricks)if(x.w===1||x.w===2)t[x.k]=x.w;return t;}
-function satisfies(c,tok,seat){const n=seatN(seat);return c.pos.every(p=>tok[p-1]===n);}
-function progress(c,tok,seat){const n=seatN(seat);return{got:c.pos.filter(p=>tok[p-1]===n).length,need:c.pos.length};}
+// cumplir = tener tu ficha en todas las posiciones a ganar Y la ficha del otro en la posición a perder
+function satisfies(c,tok,seat){const n=seatN(seat);return c.pos.every(p=>tok[p-1]===n)&&tok[c.lose-1]===3-n;}
+function progress(c,tok,seat){const n=seatN(seat);return{got:c.pos.filter(p=>tok[p-1]===n).length+(tok[c.lose-1]===3-n?1:0),need:c.pos.length+1};}
 
 // reparto: todo mezclado; cada jugador toma 8 cartas
 function deal(st,cards){
@@ -271,14 +288,18 @@ function beginTrick(st){st.known[st.k]=st.bot[st.k];if(st.k+1<NP)st.known[st.k+1
 
 // cuánto vale ganar la baza j: sube si completa fichas de algún contrato propio
 function tokenValue(own,tok,n,j){
-  let v=0.1;
+  let v=0.1,pen=0;
   for(const c of own){
-    if(!c.pos.includes(j+1))continue;
-    const owned=c.pos.filter(p=>tok[p-1]===n).length;
-    const w=tok[j]===n?0.25*owned/4:(owned+1)/4;
-    if(w>v)v=w;
+    if(c.pos.includes(j+1)){
+      const owned=c.pos.filter(p=>tok[p-1]===n).length+(tok[c.lose-1]===3-n?1:0);
+      const w=tok[j]===n?0.25*owned/(c.pos.length+1):(owned+1)/(c.pos.length+1);
+      if(w>v)v=w;
+    }else if(c.lose===j+1){          // esta posición hay que PERDERLA: ganarla le hace daño al contrato
+      const f=(c.pos.filter(p=>tok[p-1]===n).length)/c.pos.length;
+      pen=Math.max(pen,0.15+0.5*f);
+    }
   }
-  return v;
+  return v-pen;
 }
 function pWin(b,c,U){let w=0,t=0;for(const[u,wt]of U){t+=wt;if(resolve([b,c,u]).w===1)w+=wt;}return t?w/t:0;}
 function softPick(items,key,tau){
@@ -347,7 +368,13 @@ function evaluateRound(st){
   const nh=tok.filter(x=>x===1).length,nr=tok.filter(x=>x===2).length;
   ev.tokens={h:nh,r:nr};
   let winner=null;
-  if(ev.sat.h>=0)winner='h';else if(ev.sat.r>=0)winner='r';   // 4 de 4: gana al instante (los dos a la vez es imposible: 8 > 7 posiciones)
+  if(ev.sat.h>=0&&ev.sat.r>=0){        // los dos completan a la vez (posible en la completa): más puntos; si empatan, la ficha en la posición más alta
+    ev.both=true;
+    const ph0=ev.h.reduce((s,x)=>s+x.got,0),pr0=ev.r.reduce((s,x)=>s+x.got,0);
+    ev.pts={h:ph0,r:pr0};
+    if(ph0!==pr0)winner=ph0>pr0?'h':'r';
+    else{for(let p=NP-1;p>=0;p--){if(tok[p]===1){winner='h';break;}if(tok[p]===2){winner='r';break;}}}
+  }else if(ev.sat.h>=0)winner='h';else if(ev.sat.r>=0)winner='r';   // contrato completo: gana al instante
   ev.how=winner?'contrato':null;
   ev.final=false;
   if(!winner&&st.round>=MAXR){          // fin: suma de puntos de los 4 contratos; empate -> ficha en la posición más alta
@@ -448,7 +475,7 @@ function startNextRound(st){
 // ====== INTERFAZ ======
 const app=document.getElementById('app');
 let st=null;
-const ui={appSel:null,sel:null,rules:false,hist:false,mode:'full',showAll:false,cum:true,reset:false};
+const ui={appSel:null,sel:null,rules:false,hist:false,mode:'full',showAll:true,cum:true,reset:false};
 
 function card(c,o){o=o||{};
   const x=o.cls?' '+o.cls:'';
@@ -470,19 +497,26 @@ function statusBar(){
   const fin=!INGAME();
   return '<div class="status"><b>Ronda '+st.round+' · '+(fin?'cierre':'Baza '+(st.k+1)+'/'+NP)+'</b><div class="tally"><span class="h">Fichas vos '+nh+'</span><span class="r">Rival '+nr+'</span></div></div>';
 }
-function posChips(c,tok){return c.pos.map(p=>'<span class="ps'+(tok[p-1]===1?' me':tok[p-1]===2?' rv':'')+'">'+p+'</span>').join('');}
+// verde = cumplido, rojo = en contra, sin color = todavía abierto. La posición a PERDER lleva ✗ y borde punteado.
+function posChips(c,tok,seat){
+  const n=seatN(seat||'h');
+  const w=c.pos.map(p=>'<span class="ps'+(tok[p-1]===n?' ok':tok[p-1]===3-n?' bad':'')+'">'+p+'</span>').join('');
+  const l='<span class="ps lose'+(tok[c.lose-1]===3-n?' ok':tok[c.lose-1]===n?' bad':'')+'" title="hay que perderla">✗'+c.lose+'</span>';
+  return w+'<span class="sep">perder</span>'+l;
+}
+function conCount(c,tok,seat){const p=progress(c,tok,seat);return '<span class="cnt'+(p.got===p.need?' ok':'')+'">'+p.got+'/'+p.need+'</span>';}
 function consView(){
   const tok=tokensOf(st);
   let h='<div class="cons2">';
   st.contracts.h.forEach((c,i)=>{
-    h+='<div class="con'+(satisfies(c,tok,'h')?' active':'')+'"><div class="t">Contrato '+(i+1)+'</div><div class="x">'+posChips(c,tok)+'</div></div>';
+    h+='<div class="con'+(satisfies(c,tok,'h')?' active':'')+'"><div class="t">Contrato '+(i+1)+' '+conCount(c,tok,'h')+'</div><div class="x">'+posChips(c,tok,'h')+'</div></div>';
   });
   if(st.winner){          // con un ganador, los contratos del Rival dejan de ser secretos
     h+='</div><div class="cons2">';
-    st.contracts.r.forEach((c,i)=>{h+='<div class="con'+(satisfies(c,tok,'r')?' active':'')+'"><div class="t">Rival · Contrato '+(i+1)+'</div><div class="x">'+posChips(c,tok)+'</div></div>';});
+    st.contracts.r.forEach((c,i)=>{h+='<div class="con'+(satisfies(c,tok,'r')?' active':'')+'"><div class="t">Rival · Contrato '+(i+1)+' '+conCount(c,tok,'r')+'</div><div class="x">'+posChips(c,tok,'r')+'</div></div>';});
     h+='</div>';
   }else h+='<div class="con hidden"><div class="t">Rival</div><div class="x" style="font-size:13px">'+st.contracts.r.length+' secreto'+(st.contracts.r.length>1?'s':'')+'</div></div></div>';
-  if(INGAME())h+='<p class="conote">Ganar una baza pone tu ficha en esa posición. Un empate o el River la dejan como estaba. Ganás si tenés tus fichas en las '+QSZ+' posiciones de un contrato.</p>';
+  if(INGAME())h+='<p class="conote">Ganar una baza pone tu ficha en esa posición. Si gana el River, la ficha queda como estaba. Ganás si tenés tus fichas en las '+QSZ+' posiciones de un contrato <b>y</b> la ficha del Rival en la que hay que perder (✗). <span style="color:#4ad08a">Verde</span> = cumplido, <span style="color:#ff6b66">rojo</span> = en contra.</p>';
   return h;
 }
 function resLabel(t){return t.w===1?['Gané','g']:t.w===2?['Perdí','r']:t.w===0?['River','b']:['Empate','n'];}
@@ -536,22 +570,28 @@ function riverStrip(){
   return h+'</div>';
 }
 function keyHint(){
-  const tok=tokensOf(st),L=[],D=[];
-  st.contracts.h.forEach((c,i)=>{if(!c.pos.includes(st.k+1))return;if(tok[st.k]!==1)L.push('C'+(i+1));else D.push('C'+(i+1));});
-  if(L.length)return '<p class="conote" style="color:var(--accent)">🎯 Ganar esta baza te da ficha para tu '+L.join(' y ')+'</p>';
-  if(D.length)return '<p class="conote">Ya tenés la ficha acá ('+D.join(' y ')+'): cuidado, el Rival puede sacártela.</p>';
-  return '';
+  const tok=tokensOf(st),L=[],D=[],P=[];
+  st.contracts.h.forEach((c,i)=>{
+    if(c.lose===st.k+1){P.push('C'+(i+1));return;}
+    if(!c.pos.includes(st.k+1))return;if(tok[st.k]!==1)L.push('C'+(i+1));else D.push('C'+(i+1));});
+  let h='';
+  if(P.length)h+='<p class="conote" style="color:#ff8f8a">✗ Tu '+P.join(' y ')+' necesita que esta baza <b>sea del Rival</b>: no la ganes.</p>';
+  if(L.length)h+='<p class="conote" style="color:var(--accent)">🎯 Ganar esta baza te da ficha para tu '+L.join(' y ')+'</p>';
+  else if(D.length)h+='<p class="conote">Ya tenés la ficha acá ('+D.join(' y ')+'): cuidado, el Rival puede sacártela.</p>';
+  return h;
 }
 function tableView(){
-  const k=st.k,t=st.tricks.find(x=>x.k===k),res=st.phase==='resolved';
+  const k=st.k,t0=st.tricks.find(x=>x.k===k),res=st.phase==='resolved';
   let backs='';for(let i=0;i<HS;i++)backs+='<i class="'+(i<st.used.r.size?'u':'')+'"></i>';
   let h='<div class="table"><div class="rcap">Rival · '+(HS-st.used.r.size)+' en mano</div>';
   h+='<div class="rzone"><div class="rbacks">'+backs+'</div></div>';
   h+=riverStrip()+'</div>';
-  if(res){
+  if(res||(ui.last&&ui.last.round===st.round&&ui.last.k===st.k-1)){
+    const t=res?t0:ui.last.t;
     const nm=t.w===1?'Ganás la baza':t.w===2?'Gana el Rival':t.w===0?'Gana el River (no suma para nadie)':'Nadie gana la baza';
-    h+='<div class="msg"><b>'+nm+'</b> &nbsp;<span class="no">River '+chip(t.bot)+' · Vos '+chip(t.h)+' · Rival '+chip(t.r)+'</span><br>'+whyText(t)+'</div>';
-  }else h+=keyHint()+((st.round===1&&st.k===0)?'<p class="conote">Elegí una carta y jugala. El Rival elige a la vez, sin ver la tuya. Ves la carta activa del River y la siguiente.</p>':'');
+    h+='<div class="msg"><b>'+(res?'':'Baza '+(t.k+1)+': ')+nm+'</b> &nbsp;<span class="no">River '+chip(t.bot)+' · Vos '+chip(t.h)+' · Rival '+chip(t.r)+'</span><br>'+whyText(t)+'</div>';
+  }
+  if(!res)h+=keyHint()+((st.round===1&&st.k===0)?'<p class="conote">Elegí una carta y jugala. El Rival elige a la vez, sin ver la tuya. Ves la carta activa del River y la siguiente.</p>':'');
   return h;
 }
 function sortedHand(){return st.hand.h.slice().sort((a,b)=>a.s-b.s||a.n-b.n);}
@@ -622,8 +662,8 @@ function renewView(){
 }
 function endView(){
   const ev=st.lastEval;let h;
-  if(st.winner==='h')h='<div class="big ok">¡Ganaste!</div>'+(ev.how!=='contrato'?'<div>Fin de la ronda 3: '+(ev.how==='puntos'?'más puntos de contratos ('+ev.pts.h+' a '+ev.pts.r+').':'empate en puntos ('+ev.pts.h+' a '+ev.pts.r+'): desempató tu ficha en la posición más alta.')+'</div>':'<div>Cumpliste un contrato completo en la ronda '+ev.round+'.</div>');
-  else if(st.winner==='r')h='<div class="big bad">Ganó el Rival</div>'+(ev.how!=='contrato'?'<div>Fin de la ronda 3: '+(ev.how==='puntos'?'más puntos de contratos ('+ev.pts.r+' a '+ev.pts.h+').':'empate en puntos ('+ev.pts.r+' a '+ev.pts.h+'): desempató su ficha en la posición más alta.')+'</div>':'<div>Cumplió un contrato completo en la ronda '+ev.round+'.</div>');
+  if(st.winner==='h')h='<div class="big ok">¡Ganaste!</div>'+(ev.how!=='contrato'?'<div>Fin de la ronda 3: '+(ev.how==='puntos'?'más puntos de contratos ('+ev.pts.h+' a '+ev.pts.r+').':'empate en puntos ('+ev.pts.h+' a '+ev.pts.r+'): desempató tu ficha en la posición más alta.')+'</div>':'<div>Cumpliste un contrato completo en la ronda '+ev.round+'.</div>'+(ev.both?'<div>Los dos completaron uno a la vez: desempate por puntos ('+ev.pts.h+' a '+ev.pts.r+').</div>':''));
+  else if(st.winner==='r')h='<div class="big bad">Ganó el Rival</div>'+(ev.how!=='contrato'?'<div>Fin de la ronda 3: '+(ev.how==='puntos'?'más puntos de contratos ('+ev.pts.r+' a '+ev.pts.h+').':'empate en puntos ('+ev.pts.r+' a '+ev.pts.h+'): desempató su ficha en la posición más alta.')+'</div>':'<div>Cumplió un contrato completo en la ronda '+ev.round+'.</div>'+(ev.both?'<div>Los dos completaron uno a la vez: desempate por puntos ('+ev.pts.r+' a '+ev.pts.h+').</div>':''));
   else h='<div class="big">Nadie cumplió</div><div>Se acabaron los contratos: el bucle se cierra sin ganador.</div>';
   h='<div class="panel">'+h;
   const list=(t,seat)=>{h+='<div class="lab">'+t+'</div>';
@@ -668,10 +708,10 @@ function rulesView(){
   '<ul><li>Si una carta es de un palo que les gana a las otras dos, <b>gana esa</b>.</li>'+
   '<li>Si dos cartas son de un palo que le gana a la otra, <b>gana el número mayor</b> entre esas dos.</li>'+
   '<li>Si las tres son del mismo palo, <b>gana el número más alto</b>.</li>'+
-  '<li>Si hay una de cada palo, <b>gana el número más chico</b>.</li>'+
-  '<li>El único empate posible es con una carta de cada palo y el número más chico repetido: nadie gana y la ficha queda donde estaba. Si gana el River, tampoco suma nadie.</li></ul>'+
-  '<p><b>Fichas:</b> quien gana una baza pone su ficha en esa posición (o la da vuelta si era del otro). Con un empate o si gana el River, la ficha queda donde estaba, y las fichas se mantienen de una ronda a la siguiente.</p>'+
-  '<p><b>Contratos:</b> cada uno es una combinación de '+QSZ+' posiciones. Empezás con uno y al cerrar cada ronda sacás otro; los contratos del Rival son secretos. Gana quien tiene sus fichas en las '+QSZ+' posiciones de alguno de los suyos. La partida dura 3 rondas: al cerrar la 3.ª cada uno tiene 4 contratos. Si alguien completa uno ('+QSZ+' de '+QSZ+') gana en el momento, en cualquier ronda. Si nadie lo logró, cada contrato vale los puntos que juntó (0 a '+(QSZ-1)+', uno por posición con tu ficha), se suman los 4 y gana quien tenga más. Si empatan, gana quien tenga la ficha en la posición más alta (la '+NP+' le gana a la '+(NP-1)+').</p>'+
+  '<li>Si hay una de cada palo, <b>el River no cuenta</b>: gana el jugador cuyo palo le gana al palo del otro jugador.</li>'+
+  '<li>No hay empates. Si gana el River, nadie suma y la ficha queda donde estaba.</li></ul>'+
+  '<p><b>Fichas:</b> quien gana una baza pone su ficha en esa posición (o la da vuelta si era del otro). Si gana el River, la ficha queda donde estaba, y las fichas se mantienen de una ronda a la siguiente.</p>'+
+  '<p><b>Contratos:</b> cada uno pide <b>ganar '+QSZ+' posiciones</b> y <b>perder 1</b> (✗): en esa tiene que haber una ficha del Rival. Empezás con uno y al cerrar cada ronda sacás otro; los contratos del Rival son secretos. Gana quien cumple las '+(QSZ+1)+' condiciones de alguno de los suyos. La partida dura 3 rondas: al cerrar la 3.ª cada uno tiene 4 contratos. Si alguien completa uno ('+(QSZ+1)+' de '+(QSZ+1)+') gana en el momento, en cualquier ronda. Que los dos completen a la vez es imposible. Si nadie lo logró, cada contrato vale los puntos que juntó (0 a '+QSZ+', uno por cada condición cumplida), se suman los 4 y gana quien tenga más. Si empatan, gana quien tenga la ficha en la posición más alta (la '+NP+' le gana a la '+(NP-1)+').</p>'+
   '<p><b>Apelación:</b> la carta que no jugaste (la carta que sobra de tu mano) sirve para rehacer un duelo. Al terminar las '+NP+' bazas, cada uno saca su contrato, y elige primero quien ganó <b>más bazas</b> (si empatan, sale por sorteo). Tapa, boca abajo, una de sus cartas ya jugadas con la sobrante, o pasa. El otro ve <i>qué posición</i> tapó, pero no la carta, y puede tapar otra, la misma, o pasar. Se dan vuelta y se resuelven de nuevo esas bazas. Recién ahí se mueven las fichas y se miran los contratos.</p>'+
   '<p><b>Entre rondas:</b> de un macito de '+NP+' cartas de posición salen 2: esas posiciones del River se reemplazan por cartas del sobrante (las fichas se quedan). Después todos mezclan su mano con lo que sobró y se reparte de nuevo, '+HS+' cartas cada uno. '+(ui.showAll?'Las otras cartas del River se siguen viendo; las 2 nuevas quedan boca abajo.':'El River se da vuelta: hay que recordarlo.')+'</p>'+
   '<p class="no">Prototipo: reglas y nombres provisorios.</p>'+
@@ -687,7 +727,7 @@ function act(a,v){
     case 'mode':ui.mode=v;configure(v);break;
     case 'start':configure(ui.mode);st=newGame();if(ui.showAll)st.known=st.bot.slice();beginTrick(st);ui.sel=null;ui.hist=false;break;
     case 'sel':if(st&&st.phase==='play'){const id=+v;if(!st.used.h.has(id))ui.sel=id;}break;
-    case 'play':if(st&&st.phase==='play'&&ui.sel!=null){playTrick(st,DECK[ui.sel]);ui.sel=null;}break;
+    case 'play':if(st&&st.phase==='play'&&ui.sel!=null){const t=playTrick(st,DECK[ui.sel]);ui.sel=null;ui.last={t,round:st.round,k:st.k};nextTrick(st);ui.appSel=null;}break;   // la baza se resuelve y se pasa a la siguiente sin botón
     case 'next':if(st&&st.phase==='resolved'){nextTrick(st);ui.appSel=null;}break;
     case 'appSel':if(st&&st.phase==='appeal'){const k=+v;ui.appSel=(ui.appSel===k?null:k);}break;
     case 'appGo':if(st&&st.phase==='appeal'&&ui.appSel!=null){submitAppeal(st,ui.appSel);ui.appSel=null;}break;

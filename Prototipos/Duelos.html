@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>BUCLE 2 · losetas de duelo</title>
-<meta name="claude:search" content="Juego de cartas para jugar contra un rival bot: ocho losetas cuadradas con reglas de duelo distintas (palos vetados, números vetados, pares e impares, mayor o menor número) con piedra, papel y tijera como palos, fichas de símbolos y contratos secretos con puntos. Tres rondas, todo boca arriba, pensado para el celular.">
+<meta name="claude:search" content="Juego de cartas para jugar contra un rival bot: ocho losetas cuadradas con reglas de duelo distintas en cada lado (palos vetados, números vetados, pares e impares, mayor o menor número) que giran entre rondas con piedra, papel y tijera como palos, fichas de símbolos y contratos secretos que se acumulan hasta cumplirlos. Tres rondas, todo boca arriba, pensado para el celular.">
 <style>
 :root{--bg:#0f1720;--panel:#17222e;--panel2:#1e2c3b;--ink:#eaf0f6;--muted:#8da0b4;--accent:#f2b84b;--good:#5fd39a;--bad:#ef6f61;--line:#2a3b4e;--me:#5aa9ff;--rv:#ff9a5a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -22,8 +22,10 @@ h1{margin:0;font-size:22px;letter-spacing:.16em}
 /* símbolos */
 .sy{display:inline-block;color:var(--c);font-size:16px;line-height:1;font-weight:900;padding:2px 3px;border-radius:5px;background:rgba(255,255,255,.05);margin-right:2px}
 .sy.got{background:var(--c);color:#10161d}
-.sy.lose{border:1px dashed var(--bad);color:var(--bad);background:transparent}
-.sy.lose.bad{background:var(--bad);color:#10161d;border-style:solid}
+.sy.lose{display:inline-flex;align-items:center;gap:3px;border:2px solid var(--bad);background:#0d141b;padding:1px 5px 1px 4px;border-radius:7px}
+.sy.lose i{font-style:normal;color:var(--bad);font-size:13px;font-weight:900}
+.sy.lose b{font-weight:900;filter:drop-shadow(0 0 1px rgba(0,0,0,.6))}
+.sy.lose.bad{background:#3a1d1b;box-shadow:0 0 0 2px rgba(239,111,97,.35)}
 /* contratos */
 .sec{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:8px 0 4px}
 .cons{display:grid;gap:6px}
@@ -33,7 +35,13 @@ h1{margin:0;font-size:22px;letter-spacing:.16em}
 .con .cx small{color:var(--muted);font-size:11px}
 .con.bien{border-color:var(--good);box-shadow:0 0 0 1px rgba(95,211,154,.35) inset}
 .con.roto{border-color:#7a3a33;opacity:.6}
-.con.roto .cx{text-decoration:line-through;text-decoration-color:rgba(239,111,97,.6)}
+.con .nr{flex-basis:100%;color:var(--bad);font-size:10.5px}
+.con.sigue{border-style:dashed}
+.sg{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.cons.two{grid-template-columns:1fr 1fr}
+.cons.two .con{padding:5px 6px;gap:6px}
+.cons.two .con.hid{grid-column:1/-1}
+.cons.two .cx{flex-direction:column;align-items:flex-start;gap:3px}
 .con.hid{border-style:dashed;color:var(--muted)}
 .fichas{display:flex;gap:10px;font-size:13px;margin:6px 0 2px;flex-wrap:wrap}
 .fichas span{display:flex;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 10px;min-height:28px}
@@ -126,6 +134,17 @@ h1{margin:0;font-size:22px;letter-spacing:.16em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .inf{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);font-size:13px;font-weight:800;color:var(--muted);padding:0;margin-left:auto}
 .tm{position:relative}
+
+.ts .rule .free{color:var(--good);font-weight:800}
+.ts .rule .mod{color:var(--accent)}
+.spun{color:var(--accent);font-weight:900;display:inline-block}
+.spun.go{animation:spin .9s ease-out}
+@keyframes spin{from{transform:rotate(-270deg) scale(1.6)}to{transform:none}}
+.muted{color:var(--muted)}
+.cats{display:grid;gap:8px}
+.cat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.cat div{margin:3px 0}
+.cat .lt{display:inline-block;width:20px;font-weight:900;color:var(--accent)}
 </style></head><body><div id="app"></div>
 <script>
 // ====== BUCLE 2 · LÓGICA ======
@@ -150,55 +169,53 @@ const NT=8, HAND=9, MAXR=3;
 const DECK=[];for(let s=0;s<3;s++)for(let n=1;n<=7;n++)DECK.push({id:s*7+n-1,s,n});
 const sortHand=h=>h.slice().sort((a,b)=>a.s-b.s||a.n-b.n);
 
-// Losetas: 4 tipos con 4 lados (A,B,C,D). Los lados 1 y 3 (A y C) o 2 y 4 (B y D) apuntan a los jugadores.
+// Losetas: 4 tipos con 4 lados (A,B,C,D). Los lados A y C, o B y D, miran a los jugadores.
+// Un lado puede: vetar palos (ns), vetar números (nn), cambiar cómo se resuelve el duelo
+// (x: 'hi' = mayor número gana, 'lo' = menor) y ajustar el número de quien lo mira (m).
+const side=o=>Object.assign({ns:[],nn:[],x:null,m:0,lab:''},o);
 const TYPES=[
-  {id:0,sides:[{k:'ns',s:0},{k:'ns',s:2},{k:'ns',s:1},{k:'ns',s:1}]},
-  {id:1,sides:[{k:'num',d:1},{k:'num',d:-1},{k:'num',d:1},{k:'num',d:-1}]},
-  {id:2,sides:[{k:'nn',set:[5,6,7]},{k:'nn',set:[1,2,3]},{k:'nn',set:[5,6,7]},{k:'nn',set:[1,2,3]}]},
-  {id:3,sides:[{k:'pr',even:true},{k:'pr',even:false},{k:'pr',even:true},{k:'pr',even:false}]}
+  {id:0,name:'Palos',sides:[side({ns:[0]}),side({ns:[2]}),side({ns:[1]}),side({})]},
+  {id:1,name:'Número manda',sides:[side({x:'hi'}),side({x:'lo'}),side({x:'hi',m:-2}),side({x:'lo',m:2})]},
+  {id:2,name:'Rangos',sides:[side({nn:[5,6,7]}),side({nn:[1,2,3]}),side({nn:[3,4,5]}),side({nn:[1,6,7]})]},
+  {id:3,name:'Mixta',sides:[side({nn:[2,4,6],lab:'pares'}),side({nn:[1,3,5,7],lab:'impares'}),side({ns:[2],nn:[1]}),side({ns:[0],nn:[7]})]}
 ];
 const SIDE_LETTER=['A','B','C','D'];
 // lado que mira al jugador p (0 = vos, abajo; 1 = Rival, arriba)
 function sideIdx(t,p){return (t.rot+(p===0?0:2))%4}
 function sideOf(t,p){return TYPES[t.type].sides[sideIdx(t,p)]}
+const plural=i=>SUITS[i].n+(i===1?'':'s');
 function sideText(s){
-  switch(s.k){
-    case 'ns':return 'No '+SUITS[s.s].n+(s.s===1?'':'s');
-    case 'num':return (s.d===1?'Mayor':'Menor')+' número gana, después palo';
-    case 'nn':return 'No '+s.set.join(', ');
-    case 'pr':return s.even?'No pares':'No impares';
-  }
+  const p=[];
+  if(s.x)p.push((s.x==='hi'?'Mayor':'Menor')+' número gana, después palo');
+  if(s.m)p.push('tu número '+(s.m>0?'+':'−')+Math.abs(s.m));
+  if(s.ns.length)p.push('No '+s.ns.map(plural).join(' ni '));
+  if(s.nn.length)p.push('No '+(s.lab||s.nn.join(', ')));
+  return p.join(' · ')||'Libre: sin restricción';
 }
-function legalCard(t,p,c){
-  const s=sideOf(t,p);
-  switch(s.k){
-    case 'ns':return c.s!==s.s;
-    case 'nn':return s.set.indexOf(c.n)<0;
-    case 'pr':return s.even?(c.n%2!==0):(c.n%2===0);
-    default:return true;
-  }
-}
+function legalCard(t,p,c){const s=sideOf(t,p);return s.ns.indexOf(c.s)<0&&s.nn.indexOf(c.n)<0}
+// desempate: palo (piedra, papel, tijera) y, si es el mismo palo, el número impreso
+const tie=(c0,c1)=>c0.s!==c1.s?(beats(c0.s,c1.s)?0:1):(c0.n>c1.n?0:1);
 // Resultado de un duelo: w = 0 (vos), 1 (Rival), -1 (nadie)
 function resolveDuel(t,c0,c1){
   const l0=legalCard(t,0,c0),l1=legalCard(t,1,c1);
   if(!l0&&!l1)return{w:-1,why:'ambas'};
   if(!l0)return{w:1,why:'ilegal',who:0};
   if(!l1)return{w:0,why:'ilegal',who:1};
-  const s=sideOf(t,0);
-  if(s.k==='num'){
-    if(c0.n!==c1.n){const hi=c0.n>c1.n;return{w:((s.d===1)===hi)?0:1,why:'num',d:s.d}}
-    return{w:beats(c0.s,c1.s)?0:1,why:'numpalo'};
+  const s0=sideOf(t,0),s1=sideOf(t,1),x=s0.x||s1.x;
+  if(x){
+    const e0=c0.n+s0.m,e1=c1.n+s1.m;
+    if(e0!==e1){const hi=e0>e1;return{w:((x==='hi')===hi)?0:1,why:'num',d:x==='hi'?1:-1,e0,e1}}
+    return{w:tie(c0,c1),why:'numpalo'};
   }
   if(c0.s!==c1.s)return{w:beats(c0.s,c1.s)?0:1,why:'palo'};
   return{w:c0.n>c1.n?0:1,why:'mismo'};
 }
 function whyText(res,c0,c1){
-  const nm=c=>c.n+' '+SUITS[c.s].n;
   switch(res.why){
     case 'ambas':return 'Ninguno jugó una carta legal: la ficha queda sin dueño.';
     case 'ilegal':return (res.who===0?'Tu carta no era legal (vale 0)':'La carta del Rival no era legal (vale 0)')+'.';
-    case 'num':return (res.d===1?'Manda el número mayor: ':'Manda el número menor: ')+c0.n+' contra '+c1.n+'.';
-    case 'numpalo':return 'Mismo número ('+c0.n+'): desempata el palo, '+SUITS[res.w===0?c0.s:c1.s].n+' gana.';
+    case 'num':{const aj=res.e0!==c0.n||res.e1!==c1.n;return (res.d===1?'Manda el número mayor: ':'Manda el número menor: ')+res.e0+' contra '+res.e1+(aj?' (con el ajuste de la loseta)':'')+'.'}
+    case 'numpalo':return 'Mismo número: desempata '+(c0.s!==c1.s?'el palo, '+SUITS[res.w===0?c0.s:c1.s].n+' gana':'el número de la carta')+'.';
     case 'palo':return SUITS[res.w===0?c0.s:c1.s].n+' le gana a '+SUITS[res.w===0?c1.s:c0.s].n+'.';
     case 'mismo':return 'Mismo palo: gana el número mayor ('+(res.w===0?c0.n:c1.n)+').';
   }
@@ -235,17 +252,24 @@ function contractOk(k,tok){return tok[0]>=k.v[0]&&tok[1]>=k.v[1]&&tok[2]>=k.v[2]
 // ====== PARTIDA ======
 function newGame(o){
   o=o||{};
-  const g={round:0,scores:[0,0],ncon:o.ncon||2,first:Math.floor(RNG()*2),cdeck:shuffle(CONTRACTS),discard:[],hist:[],r:null,over:false};
+  const g={round:0,scores:[0,0],ncon:o.ncon||2,first:Math.floor(RNG()*2),cdeck:shuffle(CONTRACTS),discard:[],keep:[[],[]],hist:[],r:null,over:false};
   dealRound(g);
   return g;
 }
+// Las losetas se mantienen de una ronda a otra: las que tuvieron ganador giran 90° en sentido horario.
+// Las fichas se reparten de nuevo al azar. Los contratos que no se cumplieron se acumulan.
 function dealRound(g){
   g.round++;
-  const d=shuffle(DECK);
-  const symb=shuffle(SYM_LIST), types=shuffle([0,0,1,1,2,2,3,3]);
-  const tiles=types.map((ty,i)=>({i,type:ty,rot:Math.floor(RNG()*4),sym:symb[i],owner:null,cards:[null,null]}));
+  const prev=g.r?g.r.tiles:null;
+  const d=shuffle(DECK),symb=shuffle(SYM_LIST),types=prev?null:shuffle([0,0,1,1,2,2,3,3]);
+  const tiles=[];
+  for(let i=0;i<NT;i++){
+    if(prev){const q=prev[i],turn=q.owner===0||q.owner===1;tiles.push({i,type:q.type,rot:turn?(q.rot+3)%4:q.rot,spun:turn,sym:symb[i],owner:null,cards:[null,null]})}
+    else tiles.push({i,type:types[i],rot:Math.floor(RNG()*4),spun:false,sym:symb[i],owner:null,cards:[null,null]});
+  }
   const cons=[[],[]];
-  for(let p=0;p<2;p++)for(let k=0;k<g.ncon;k++)cons[p].push(g.cdeck.pop());
+  for(let p=0;p<2;p++){g.keep[p].forEach(k=>cons[p].push(k));for(let k=0;k<g.ncon;k++)cons[p].push(g.cdeck.pop())}
+  g.keep=[[],[]];
   g.r={hands:[sortHand(d.slice(0,HAND)),sortHand(d.slice(HAND,2*HAND))],tiles,cons,
        leader:(g.first+g.round-1)%2,duel:0,stage:'lead',tile:-1,lead:null,last:null,done:false,res:null};
   return g.r;
@@ -292,8 +316,10 @@ function evalRound(g){
 }
 function closeRound(g){
   const r=g.r;if(r.res)return r.res;
-  const ev=evalRound(g);r.res=ev;g.scores[0]+=ev.pts[0];g.scores[1]+=ev.pts[1];
-  for(let p=0;p<2;p++)for(const k of r.cons[p])g.discard.push(k);
+  const ev=evalRound(g);r.res=ev;ev.duel=[0,1].map(p=>r.tiles.filter(t=>t.owner===p).length);g.scores[0]+=ev.pts[0]+ev.duel[0];g.scores[1]+=ev.pts[1]+ev.duel[1];
+  g.keep=[[],[]];
+  for(let p=0;p<2;p++)r.cons[p].forEach((k,j)=>{if(ev.ok[p][j])g.discard.push(k);else g.keep[p].push(k)});
+  ev.turn=r.tiles.filter(t=>t.owner===0||t.owner===1).map(t=>t.i);
   g.hist.push(ev);
   if(g.round>=MAXR)g.over=true;
   return ev;
@@ -358,6 +384,7 @@ function lsFinish(S){
   }
   let pts=[0,0];
   for(let p=0;p<2;p++)for(const k of S.cons[p])if(contractOk(k,S.tok[p]))pts[p]+=k.pts;
+  for(let p=0;p<2;p++)pts[p]+=S.tok[p][0]+S.tok[p][1]+S.tok[p][2]+S.tok[p][3];
   return pts;
 }
 // Elige la jugada del bot p. Devuelve {t,c} (al conducir) o {c} (al responder)
@@ -371,7 +398,7 @@ function botChoose(g,p,K){
   const mine={},dis={};r.cons[p].forEach(k=>mine[k.id]=1);g.discard.forEach(k=>dis[k.id]=1);
   const pool=CONTRACTS.filter(k=>!mine[k.id]&&!dis[k.id]);
   const samples=[];
-  for(let s=0;s<K;s++)samples.push({h:shuffle(unseen).slice(0,oSize),cons:shuffle(pool).slice(0,g.ncon)});
+  for(let s=0;s<K;s++)samples.push({h:shuffle(unseen).slice(0,oSize),cons:shuffle(pool).slice(0,r.cons[o].length)});
   const lead=r.stage==='lead';
   const cands=lead?leadMoves(r,p):legalHand(r,p,r.tiles[r.tile]).map(c=>({t:r.tile,c}));
   if(cands.length===1)return cands[0];
@@ -414,31 +441,33 @@ function applyMove(g,p,m){
 
 // ====== INTERFAZ ======
 let g=null;
-const ui={view:'start',ncon:2,rules:false,info:-1,selC:null,selT:-1,busy:false,msg:'',sum:false,tick:0,pop:null};
+const ui={view:'start',ncon:2,rules:false,info:-1,selC:null,selT:-1,busy:false,msg:'',sum:false,tick:0,pop:null,anim:false};
 const app=document.getElementById('app');
 const symB=i=>'<span class="sy" style="--c:'+SYM[i].c+'">'+SYM[i].e+'</span>';
 function card(c,cls){return '<div class="card s'+c.s+(cls?' '+cls:'')+'"><span class="n">'+c.n+'</span><span class="e">'+SUITS[c.s].e+'</span></div>'}
 function cname(c){return c.n+' '+SUITS[c.s].n}
 function ruleHtml(s){
-  switch(s.k){
-    case 'ns':return '<span class="x">✗</span>'+ICON[s.s]+SUITS[s.s].n;
-    case 'num':return (s.d===1?'Mayor':'Menor')+' gana <small style="display:inline;text-transform:none;letter-spacing:0">→ palo</small>';
-    case 'nn':return '<span class="x">✗</span>'+s.set.join('·');
-    case 'pr':return '<span class="x">✗</span>'+(s.even?'pares':'impares');
-  }
+  const L=[];
+  if(s.x)L.push((s.x==='hi'?'Mayor':'Menor')+' gana <small style="display:inline;text-transform:none;letter-spacing:0">→ palo</small>');
+  if(s.m)L.push('<span class="mod">tu nº '+(s.m>0?'+':'−')+Math.abs(s.m)+'</span>');
+  const q=[];
+  s.ns.forEach(i=>q.push('<span class="x">✗</span>'+ICON[i]+SUITS[i].n));
+  if(s.nn.length)q.push('<span class="x">✗</span>'+(s.lab||s.nn.join('·')));
+  if(q.length)L.push(q.join(' '));
+  return L.join('<br>')||'<span class="free">Libre</span>';
 }
 function winHtml(k,tok,r){
   let h='';
   for(let i=0;i<4;i++)for(let j=0;j<k.v[i];j++)h+='<span class="sy'+(j<tok[i]?' got':'')+'" style="--c:'+SYM[i].c+'">'+SYM[i].e+'</span>';
   return h;
 }
+function loseHtml(k,bad){return '<span class="sy lose'+(bad?' bad':'')+'"><i>✗</i><b style="color:'+SYM[k.z].c+'">'+SYM[k.z].e+'</b></span>'}
 function conHtml(k,p,res){
   const r=g.r,tok=tokensOf(r,p);
   let st=res?'':conState(r,p,k);
-  if(res)st=contractOk(k,tok)?'bien':'roto';
+  if(res)st=contractOk(k,tok)?'bien':'sigue';
   const lo=lostOfSym(r,k.z);
-  const broken=tok[k.z]>0;
-  return '<div class="con '+st+'"><span class="pts">+'+k.pts+'</span><div class="cx"><span>Ganar '+winHtml(k,tok,r)+'</span><span>Perder <span class="sy lose'+(broken?' bad':'')+'" style="--c:'+SYM[k.z].c+'">✗'+SYM[k.z].e+'</span><small>'+lo[0]+'/'+lo[1]+'</small></span></div></div>';
+  return '<div class="con '+st+'"><span class="pts">+'+k.pts+'</span><div class="cx"><span>Ganar '+winHtml(k,tok,r)+'</span><span>Perder '+loseHtml(k,tok[k.z]>0)+'<small>'+lo[0]+'/'+lo[1]+'</small></span>'+(st==='roto'?'<small class="nr">no sale esta ronda</small>':'')+'</div></div>';
 }
 function tokList(p){
   const t=tokensOf(g.r,p);let h='';
@@ -472,7 +501,7 @@ function tileCell(t){
   const tag=o===0?'tuya':o===1?'del Rival':o===-1?'nadie':'';
   return '<div class="'+cls.join(' ')+'" data-a="tile" data-v="'+i+'">'+
     '<div class="ts top">'+slot(c1,o!==null&&w1,o!==null&&!w1&&o!==-1,justPlayed)+'<div class="rule"><small>Rival</small>'+ruleHtml(s1)+'</div></div>'+
-    '<div class="tm"><div class="tok" style="--c:'+SYM[t.sym].c+'">'+SYM[t.sym].e+'</div><span class="tid">L'+(t.type+1)+'</span><span class="tag">'+tag+'</span><button class="inf" data-a="info" data-v="'+i+'" aria-label="Ver los 4 lados de la loseta '+(t.type+1)+'">i</button></div>'+
+    '<div class="tm"><div class="tok" style="--c:'+SYM[t.sym].c+'">'+SYM[t.sym].e+'</div><span class="tid">L'+(t.type+1)+(t.spun?' <b class="spun'+(ui.anim?' go':'')+'" title="giró 90°">↻</b>':'')+'</span><span class="tag">'+tag+'</span><button class="inf" data-a="info" data-v="'+i+'" aria-label="Ver los 4 lados de la loseta '+(t.type+1)+'">i</button></div>'+
     '<div class="ts bot">'+slot(c0,o!==null&&w0,o!==null&&!w0&&o!==-1,justPlayed)+'<div class="rule"><small>Vos</small>'+ruleHtml(s0)+'</div></div>'+
     '</div>';
 }
@@ -518,15 +547,16 @@ function topbar(){return '<div class="top"><h1>BUCLE 2</h1><div class="btns"><bu
 function startView(){
   return topbar()+'<div class="start"><p class="sub">Ocho losetas, ocho duelos por ronda.<br>Cada loseta dice cómo se juega su duelo.</p>'+
   '<div class="legend">'+ICON[1]+' gana a '+ICON[0]+' &nbsp;·&nbsp; '+ICON[0]+' gana a '+ICON[2]+' &nbsp;·&nbsp; '+ICON[2]+' gana a '+ICON[1]+'</div>'+
-  '<div class="opts"><div class="lab">Contratos por ronda</div><div class="row3">'+[2,3,4].map(n=>'<button class="btn'+(ui.ncon===n?' primary':'')+'" data-a="ncon" data-v="'+n+'">'+n+'</button>').join('')+'</div></div>'+
+  '<div class="opts"><div class="lab">Contratos nuevos por ronda (los no cumplidos se acumulan)</div><div class="row3">'+[2,3,4].map(n=>'<button class="btn'+(ui.ncon===n?' primary':'')+'" data-a="ncon" data-v="'+n+'">'+n+'</button>').join('')+'</div></div>'+
   '<button class="btn primary" data-a="start">Empezar</button><button class="btn" data-a="rules">Reglas</button></div>';
 }
 function playView(){
   const r=g.r,go=goState();
   let h=topbar();
   h+='<div class="status"><b>Ronda '+g.round+'/'+MAXR+' · Duelo '+Math.min(r.duel+1,NT)+'/'+NT+'</b><div class="tally"><span class="h">Vos '+g.scores[0]+'</span><span class="r">Rival '+g.scores[1]+'</span></div></div>';
-  h+='<div class="sec">Tus contratos (secretos)</div><div class="cons">'+r.cons[0].map(k=>conHtml(k,0,r.done)).join('')+'</div>';
-  h+='<div class="sec">Contratos del Rival</div><div class="cons">'+(r.done?r.cons[1].map(k=>conHtml(k,1,true)).join(''):'<div class="con hid">'+r.cons[1].length+' contratos secretos</div>')+'</div>';
+  const ev=r.res,rv=r.done&&ev?r.cons[1].filter((k,j)=>ev.ok[1][j]):[],rest=r.cons[1].length-rv.length;
+  h+='<div class="sec">Tus contratos (secretos'+(g.round>1?' · se acumulan':'')+')</div><div class="cons'+(r.cons[0].length>3?' two':'')+'">'+r.cons[0].map(k=>conHtml(k,0,r.done)).join('')+'</div>';
+  h+='<div class="sec">Contratos del Rival</div><div class="cons'+(rv.length>1?' two':'')+'">'+rv.map(k=>conHtml(k,1,true)).join('')+(rest?'<div class="con hid">'+rest+' contrato'+(rest>1?'s':'')+' secreto'+(rest>1?'s':'')+'</div>':'')+'</div>';
   h+='<div class="fichas"><span class="m"><b>Tus fichas</b> '+tokList(0)+'</span><span class="t"><b>Rival</b> '+tokList(1)+'</span></div>';
   h+='<div class="board">'+r.tiles.map(tileCell).join('')+'</div>';
   const last=r.last?'<b>Loseta '+(r.last.tile+1)+':</b> '+(r.last.res.w===0?'ganaste':r.last.res.w===1?'ganó el Rival':'nadie gana')+'. '+whyText(r.last.res,r.last.c0,r.last.c1):'Todo boca arriba. Los símbolos son las fichas que se llevan los ganadores.';
@@ -539,31 +569,37 @@ function playView(){
   return h;
 }
 function rulesView(){
+  const cat=TYPES.map(t=>'<div class="cat"><b>Loseta '+(t.id+1)+' · '+t.name+'</b>'+t.sides.map((s,i)=>'<div><span class="lt">'+SIDE_LETTER[i]+'</span>'+sideText(s)+'</div>').join('')+'</div>').join('');
   return '<div class="modal" data-a="rules"><div class="sheet" data-a="noop"><h2>Reglas</h2>'+
-  '<h3>Qué se juega</h3><p>3 rondas. En cada una se juegan 8 duelos, uno por loseta. Gana la partida quien sume más puntos cumpliendo sus contratos secretos.</p>'+
+  '<h3>Qué se juega</h3><p>3 rondas. En cada una se juegan 8 duelos, uno por loseta. Cada duelo ganado vale +1 punto, y los contratos cumplidos suman más. Gana la partida quien sume más puntos.</p>'+
   '<h3>Cartas</h3><p>21 cartas: números del 1 al 7 en 3 palos ('+ICON[0]+' Piedra, '+ICON[1]+' Papel, '+ICON[2]+' Tijera). Papel gana a Piedra, Piedra gana a Tijera y Tijera gana a Papel. Con el mismo palo gana el número mayor. Cada uno recibe 9 cartas y se juegan 8; 3 cartas quedan fuera y 1 de tu mano sobra.</p>'+
-  '<h3>Losetas y fichas</h3><p>Hay 8 losetas cuadradas (4 tipos, 2 de cada uno) con una ficha encima: 3 ▲, 2 ●, 2 ■ y 1 ★. Cada loseta tiene 4 lados. Los dos lados que miran a los jugadores dicen cómo es el duelo ahí: restricciones (no podés jugar tal palo, ciertos números o pares/impares) o qué decide el ganador (mayor o menor número, y después el palo). Tocá la i de una loseta para ver sus 4 lados.</p>'+
+  '<h3>Losetas y fichas</h3><p>Hay 8 losetas cuadradas (4 tipos, 2 de cada uno) con una ficha encima: 3 ▲, 2 ●, 2 ■ y 1 ★. Cada loseta tiene 4 lados (A, B, C, D). Dos lados opuestos miran a los jugadores (A y C, o B y D) y cada uno te manda lo que dice <b>el lado que tenés enfrente</b>: palos o números vetados, o qué decide el duelo. Tocá la i de una loseta para ver sus 4 lados.</p>'+
   '<h3>Turnos</h3><p>Conduce uno: elige una loseta y juega ahí una carta, boca arriba. El otro tiene que responder en esa misma loseta. Después conduce el otro, y así los 8 duelos. Quien gana el duelo se lleva la ficha de esa loseta.</p>'+
   '<h3>Carta ilegal</h3><p>Tenés que jugar una carta legal si tenés alguna. Si no tenés ninguna, jugás cualquiera y vale cero. Ganás un duelo contra una carta ilegal solo si la tuya es legal; si las dos son ilegales, la ficha queda sin dueño.</p>'+
-  '<h3>Contratos</h3><p>Al empezar cada ronda recibís contratos secretos. Uno dice, por ejemplo, <b>Ganar ▲▲■ · Perder ●</b>: al final tenés que tener al menos esas fichas y ninguna ●; todas las ● tienen que quedar del Rival o de nadie. Los contratos valen +1, +2, +3 o +5 puntos según lo difíciles que son. Al cerrar la ronda se revelan los del Rival.</p>'+
+  '<h3>Entre rondas</h3><p>Las losetas donde hubo un ganador giran 90° en sentido horario (<b>↻</b>): pasan a mirarse con el otro par de lados. Las que quedaron sin dueño no giran. Las fichas se reparten de nuevo al azar.</p>'+
+  '<h3>Contratos</h3><p>Un contrato dice, por ejemplo, <b>Ganar ▲▲■ · Perder ●</b>: al cerrar la ronda tenés que tener al menos esas fichas y ninguna ●. Valen +1, +2, +3 o +5 según lo difíciles que son. Al empezar cada ronda recibís contratos nuevos. <b>Los que no cumpliste se acumulan</b> para la ronda siguiente; los cumplidos se revelan, suman y se descartan. Podés cumplir varios en la misma ronda.</p>'+
+  '<h3>Los 16 lados</h3><div class="cats">'+cat+'</div>'+
   '<div class="row"><button class="btn primary" data-a="rules">Cerrar</button></div></div></div>';
 }
 function infoView(){
   const t=g.r.tiles[ui.info],b=t.rot,sd=k=>TYPES[t.type].sides[(b+k)%4];
   const lt=k=>SIDE_LETTER[(b+k)%4];
   const box=(k,act,who)=>'<div class="sd'+(act?' act':'')+'">'+(who?'<small>'+who+'</small><br>':'')+'<b>Lado '+lt(k)+'</b><br>'+sideText(sd(k))+'</div>';
-  return '<div class="modal" data-a="closeinfo"><div class="sheet" data-a="noop"><h2>Loseta '+(t.type+1)+' · ficha '+symB(t.sym)+'</h2>'+
+  return '<div class="modal" data-a="closeinfo"><div class="sheet" data-a="noop"><h2>Loseta '+(t.type+1)+' · '+TYPES[t.type].name+' · ficha '+symB(t.sym)+'</h2>'+
   '<div class="cube"><div></div>'+box(2,1,'Rival')+'<div></div>'+box(1,0,'')+'<div class="mid">'+symB(t.sym)+'</div>'+box(3,0,'')+'<div></div>'+box(0,1,'Vos')+'<div></div></div>'+
-  '<p>Los lados marcados son los que miran a cada jugador. Los lados de los costados no se usan en esta ronda.</p><div class="row"><button class="btn primary" data-a="closeinfo">Cerrar</button></div></div></div>';
+  '<p>'+(t.spun?'<b class="spun">↻</b> Esta loseta giró 90° al empezar la ronda. ':'')+'Los lados marcados son los que miran a cada jugador. Los de los costados no se usan en esta ronda.</p><div class="row"><button class="btn primary" data-a="closeinfo">Cerrar</button></div></div></div>';
 }
 function sumView(){
   const r=g.r,ev=r.res||evalRound(g);
-  const list=p=>r.cons[p].map((k,j)=>{const ok=ev.ok[p][j];return '<div class="con '+(ok?'bien':'roto')+'"><span class="pts">+'+k.pts+'</span><div class="cx"><span>Ganar '+winHtml(k,ev.tok[p],r)+'</span><span>Perder <span class="sy lose'+(ev.tok[p][k.z]>0?' bad':'')+'" style="--c:'+SYM[k.z].c+'">✗'+SYM[k.z].e+'</span></span></div><span class="'+(ok?'ok':'no')+'">'+(ok?'✔':'✘')+'</span></div>'}).join('');
+  const list=(p,onlyOk)=>r.cons[p].map((k,j)=>({k,ok:ev.ok[p][j]})).filter(x=>!onlyOk||x.ok).map(x=>'<div class="con '+(x.ok?'bien':'sigue')+'"><span class="pts">+'+x.k.pts+'</span><div class="cx"><span>Ganar '+winHtml(x.k,ev.tok[p],r)+'</span><span>Perder '+loseHtml(x.k,ev.tok[p][x.k.z]>0)+'</span></div>'+(x.ok?'<span class="ok">✔</span>':'<span class="sg">sigue</span>')+'</div>').join('');
+  const rvOk=ev.ok[1].filter(x=>x).length,rest=r.cons[1].length-rvOk;
   let h='<div class="modal" data-a="sum"><div class="sheet" data-a="noop"><h2>Fin de la ronda '+g.round+'</h2>';
-  h+='<h3>Tus fichas</h3><p>'+tokList(0)+'</p><div class="res">'+list(0)+'</div>';
-  h+='<h3>Fichas del Rival</h3><p>'+tokList(1)+'</p><div class="res">'+list(1)+'</div>';
-  h+='<div class="big">Ronda: Vos +'+ev.pts[0]+' · Rival +'+ev.pts[1]+'</div><div class="big" style="font-size:16px;color:var(--muted)">Total: Vos '+g.scores[0]+' · Rival '+g.scores[1]+'</div>';
+  h+='<h3>Tus fichas</h3><p>'+tokList(0)+'</p><div class="res">'+list(0,false)+'</div>';
+  h+='<h3>Fichas del Rival</h3><p>'+tokList(1)+'</p><div class="res">'+list(1,true)+'</div>';
+  h+='<p class="muted">'+(rvOk?'':'El Rival no cumplió ninguno. ')+(rest&&!g.over?'Conserva '+rest+' contrato'+(rest>1?'s':'')+' en secreto.':'')+'</p>';
+  h+='<p class="muted">Duelos ganados (+1 c/u): Vos +'+ev.duel[0]+' · Rival +'+ev.duel[1]+'. Contratos: Vos +'+ev.pts[0]+' · Rival +'+ev.pts[1]+'.</p><div class="big">Ronda: Vos +'+(ev.pts[0]+ev.duel[0])+' · Rival +'+(ev.pts[1]+ev.duel[1])+'</div><div class="big" style="font-size:16px;color:var(--muted)">Total: Vos '+g.scores[0]+' · Rival '+g.scores[1]+'</div>';
   if(g.over){const a=g.scores[0],b=g.scores[1];h+='<div class="big">'+(a>b?'¡Ganaste la partida!':a<b?'Ganó el Rival':'Empate')+'</div>'}
+  else h+='<p class="muted"><b class="spun">↻</b> Giran 90° '+ev.turn.length+' de 8 losetas (las que tuvieron ganador). Tus '+g.keep[0].length+' contrato'+(g.keep[0].length===1?'':'s')+' sin cumplir pasa'+(g.keep[0].length===1?'':'n')+' a la ronda siguiente.</p>';
   h+='<div class="row"><button class="btn" data-a="sum">Ver tablero</button><button class="btn primary" data-a="next">'+(g.over?'Nueva partida':'Siguiente ronda')+'</button></div></div></div>';
   return h;
 }
@@ -572,7 +608,7 @@ function render(){
   if(ui.view==='start')h=startView();else h=playView();
   if(ui.rules)h+=rulesView();
   if(ui.info>=0&&g)h+=infoView();
-  app.innerHTML=h;ui.pop=null;
+  app.innerHTML=h;ui.pop=null;ui.anim=false;
   const f=app.querySelector('.tile.forced');
   if(f){const rc=f.getBoundingClientRect();if(rc.top<0||rc.bottom>innerHeight-175)f.scrollIntoView({block:'center'})}
 }
@@ -613,7 +649,7 @@ function act(a,v){
   if(a==='sum'){ui.sum=!ui.sum;render();return}
   if(a==='next'){
     if(g.over){ui.tick++;g=newGame({ncon:ui.ncon});ui.view='play'}
-    else{dealRound(g);ui.view='play'}
+    else{dealRound(g);ui.view='play';ui.anim=true}
     ui.sum=false;ui.selC=null;ui.selT=-1;ui.pop=null;render();schedule();return;
   }
   if(ui.busy||ui.view!=='play'||!isHumanTurn())return;

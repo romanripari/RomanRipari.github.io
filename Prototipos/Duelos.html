@@ -20,11 +20,12 @@ h1{margin:0;font-size:22px;letter-spacing:.16em}
 .tally span{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
 .tally .h{border-color:#1f7a70;color:var(--me)}.tally .r{border-color:#5f4690;color:var(--rv)}
 /* símbolos */
-.sy{display:inline-block;color:var(--c);font-size:16px;line-height:1;font-weight:900;padding:2px 3px;border-radius:5px;background:rgba(255,255,255,.05);margin-right:2px}
+.sy{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:4px;color:var(--c);border-radius:6px;background:rgba(255,255,255,.06);margin-right:2px;vertical-align:middle}
+.ico{display:block;width:100%;height:100%}
 .sy.got{background:var(--c);color:#10161d}
-.sy.lose{display:inline-flex;align-items:center;gap:3px;border:2px solid var(--bad);background:#0d141b;padding:1px 5px 1px 4px;border-radius:7px}
+.sy.lose{display:inline-flex;align-items:center;gap:3px;width:auto;height:24px;border:2px solid var(--bad);background:#0d141b;padding:0 5px 0 4px;border-radius:7px}
 .sy.lose i{font-style:normal;color:var(--bad);font-size:13px;font-weight:900}
-.sy.lose b{font-weight:900;filter:drop-shadow(0 0 1px rgba(0,0,0,.6))}
+.sy.lose b{display:block;width:15px;height:15px;color:var(--c)}
 .sy.lose.bad{background:#3a1d1b;box-shadow:0 0 0 2px rgba(239,111,97,.35)}
 /* contratos */
 .sec{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:8px 0 4px}
@@ -64,7 +65,7 @@ h1{margin:0;font-size:22px;letter-spacing:.16em}
 .ts .rule .ic{width:15px;height:15px;vertical-align:-3px;margin-right:2px}
 .ts .slot{flex:0 0 32px;width:32px;aspect-ratio:5/7;border:2px dashed var(--line);border-radius:6px}
 .tm{display:flex;align-items:center;justify-content:center;gap:8px;min-height:34px}
-.tok{width:34px;height:34px;border-radius:50%;border:3px solid #3a4c60;background:#0f1720;color:var(--c);font-size:18px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0;line-height:1}
+.tok{width:36px;height:36px;border-radius:50%;border:3px solid #3a4c60;background:#0f1720;color:var(--c);display:flex;align-items:center;justify-content:center;padding:6px;flex:0 0 auto}
 .tile.mine .tok{border-color:var(--me);background:var(--c);color:#10161d}
 .tile.theirs .tok{border-color:var(--rv);background:var(--c);color:#10161d}
 .tid{font-size:10px;color:var(--muted);letter-spacing:.05em}
@@ -200,6 +201,42 @@ h1{margin:0;font-size:22px;letter-spacing:.16em}
 .pc .sy.lose{padding:0 3px;gap:2px}
 .pc .sy.lose i{font-size:11px}
 .pc .l1{gap:4px}
+
+/* 8 puestos en fila */
+.row8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin-top:4px}
+.tile.st{padding:3px 2px;gap:3px;align-items:center;border-width:2px;border-radius:9px}
+.tile.st.foc{box-shadow:0 0 0 2px rgba(242,184,75,.45)}
+.st .zn{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;border-radius:7px;padding:1px}
+.st .zb{margin-top:0}
+.st .card.mc{width:100%;margin:0}
+.st .slot{flex:none;width:100%;aspect-ratio:5/7;border:2px dashed var(--line);border-radius:6px}
+.st .no{font-size:10px;color:var(--muted);line-height:1}
+.st .tok{width:100%;max-width:36px;height:auto;aspect-ratio:1;padding:18%}
+.tile.bad .zb{outline:2px solid var(--bad);outline-offset:-1px}
+.tile.zero .zb{outline:2px dashed var(--accent);outline-offset:-1px}
+.tile.mine .tok,.tile.theirs .tok{background:var(--c);color:#10161d}
+.tile.mine .tok{border-color:var(--me)}.tile.theirs .tok{border-color:var(--rv)}
+.gl2{width:100%;height:38px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0}
+.gl2.cr{background:var(--accent);color:#1b1608}
+.gl2.cr .ga{display:block;width:17px;height:17px}.gl2.cr .ga svg{display:block;width:100%;height:100%}
+.gl2.cr small{font-size:7.5px;font-weight:900;letter-spacing:-.01em;line-height:1;margin-top:1px}
+.gl2.el{flex-direction:row;gap:2px;background:#0f1822}
+.gl2 .sc{width:17px;height:17px;border-radius:5px;display:flex;align-items:center;justify-content:center}
+.gl2.el.n1 .sc{width:28px;height:28px;border-radius:7px}
+.gl2 .sc .ic{width:78%;height:78%;vertical-align:0}
+.gl2 .sc.s0{background:#bfdcfb}.gl2 .sc.s1{background:#c4eac6}.gl2 .sc.s2{background:#fbc4bb}
+.gl2 .sc .ic.i0{color:#0f4c91}.gl2 .sc .ic.i1{color:#14612c}.gl2 .sc .ic.i2{color:#9c1608}
+.gl2.nu{background:#e8eef5;color:#10161d}
+.gl2.nu b{font-size:14px;font-weight:900;letter-spacing:-.02em}
+.gl2.nu.w b{font-size:9px;letter-spacing:0}
+.det{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px}
+.det .dh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.det .dh .dsy{color:var(--muted);font-size:12px;display:inline-flex;align-items:center;gap:2px}
+.det .dh .btn{margin-left:auto}
+.det .dg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.det .who{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-bottom:3px}
+.det .rl .sc{width:26px;height:22px}.det .rl .sc .ic{width:16px;height:16px}
+.det .rl .nc{width:15px;height:20px;font-size:11px}
 </style></head><body><div id="app"></div>
 <script>
 // ====== BUCLE 2 · LÓGICA ======
@@ -520,9 +557,15 @@ function applyMove(g,p,m){
 
 // ====== INTERFAZ ======
 let g=null;
-const ui={view:'start',rules:false,info:-1,selC:null,selT:-1,busy:false,msg:'',sum:false,tick:0,pop:null,anim:false};
+const ui={view:'start',rules:false,info:-1,look:-1,selC:null,selT:-1,busy:false,msg:'',sum:false,tick:0,pop:null,anim:false};
 const app=document.getElementById('app');
-const symB=i=>'<span class="sy" style="--c:'+SYM[i].c+'">'+SYM[i].e+'</span>';
+const SYMSVG=[
+  '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5 24 22.5H0Z"/></svg>',
+  '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/></svg>',
+  '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3" fill="currentColor"/></svg>',
+  '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.0 1.0 L15.1 8.5 L23.2 9.2 L17.0 14.4 L18.9 22.3 L12.0 18.1 L5.1 22.3 L7.0 14.4 L0.8 9.2 L8.9 8.5Z"/></svg>'
+];
+const symB=i=>'<span class="sy" style="--c:'+SYM[i].c+'">'+SYMSVG[i]+'</span>';
 function card(c,cls){return '<div class="card s'+c.s+(cls?' '+cls:'')+'"><span class="n">'+c.n+'</span><span class="e">'+SUITS[c.s].e+'</span></div>'}
 function cname(c){return c.n+' '+SUITS[c.s].n}
 // Un lado, dibujado: título + (elementos permitidos | números permitidos | criterio). Lo apagado no se puede jugar.
@@ -533,12 +576,23 @@ function ruleHtml(s){
   if(s.nu)h+='<div class="rn">'+[1,2,3,4,5,6,7].map(n=>'<span class="nc'+(s.nu.indexOf(n)>=0?'':' off')+'">'+n+'</span>').join('')+'</div>';
   return h+'</div>';
 }
+const ARR={
+  hi:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 21 12H15.5V22H8.5V12H3Z"/></svg>',
+  lo:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22 3 12H8.5V2H15.5V12H21Z"/></svg>',
+  near:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="12" cy="12" r="3.6" fill="currentColor"/></svg>'
+};
+function glyphHtml(s){
+  if(s.x)return '<div class="gl2 cr"><span class="ga">'+ARR[s.x]+'</span><small>'+(s.x==='hi'?'MAYOR':s.x==='lo'?'MENOR':'CERCA 4')+'</small></div>';
+  if(s.su)return '<div class="gl2 el n'+s.su.length+'">'+s.su.map(i=>'<span class="sc s'+i+'">'+ICON[i]+'</span>').join('')+'</div>';
+  if(s.nu){const t=s.lab?(s.lab==='Pares'?'PAR':'IMPAR'):s.nu[0]+'–'+s.nu[s.nu.length-1];return '<div class="gl2 nu'+(t.length>3?' w':'')+'"><b>'+t+'</b></div>'}
+  return '<div class="gl2"></div>';
+}
 function winHtml(k,tok,r){
   let h='';
-  for(let i=0;i<4;i++)for(let j=0;j<k.v[i];j++)h+='<span class="sy'+(j<tok[i]?' got':'')+'" style="--c:'+SYM[i].c+'">'+SYM[i].e+'</span>';
+  for(let i=0;i<4;i++)for(let j=0;j<k.v[i];j++)h+='<span class="sy'+(j<tok[i]?' got':'')+'" style="--c:'+SYM[i].c+'">'+SYMSVG[i]+'</span>';
   return h;
 }
-function loseHtml(k,bad){return '<span class="sy lose'+(bad?' bad':'')+'"><i>✗</i><b style="color:'+SYM[k.z].c+'">'+SYM[k.z].e+'</b></span>'}
+function loseHtml(k,bad){return '<span class="sy lose'+(bad?' bad':'')+'" style="--c:'+SYM[k.z].c+'"><i>✗</i><b>'+SYMSVG[k.z]+'</b></span>'}
 function segs(k,tok){
   const need=k.v.reduce((a,b)=>a+b,0);let have=0;for(let i=0;i<4;i++)have+=Math.min(tok[i],k.v[i]);
   let h='';for(let i=0;i<need;i++)h+='<u'+(i<have?' class="on"':'')+'></u>';
@@ -564,14 +618,14 @@ function legalNote(){
 }
 function tileCell(t){
   const r=g.r,o=t.owner,i=t.i;
-  const cls=['tile'];
+  const cls=['tile','st'];
   const human=!r.done&&isHumanTurn();
   const leadH=human&&r.stage==='lead';
   if(o!==null)cls.push(o===0?'mine':o===1?'theirs':'none');
   if(o===null&&leadH)cls.push('pick');
   if(r.stage==='follow'&&r.tile===i&&!r.done)cls.push('forced');
   if(ui.selT===i&&leadH)cls.push('sel');
-  // aviso de legalidad de la carta elegida en esta loseta
+  if(focusTile()===i)cls.push('foc');
   if(leadH&&o===null&&ui.selC!==null){
     const c=r.hands[0].find(x=>x.id===ui.selC);
     if(c&&!legalCard(t,0,c)){cls.push(legalHand(r,0,t).indexOf(c)>=0?'zero':'bad')}
@@ -581,20 +635,34 @@ function tileCell(t){
   const c1=t.cards[1],c0=t.cards[0];
   const slot=(c,win,lose,pop)=>c?card(c,'mc'+(win?' win':'')+(lose?' lose':'')+(pop?' pop':'')):'<div class="slot"></div>';
   const justPlayed=ui.pop===i;
-  const tag=o===0?'tuya':o===1?'del Rival':o===-1?'nadie':'';
-  return '<div class="'+cls.join(' ')+'" data-a="tile" data-v="'+i+'">'+
-    '<div class="ts top">'+slot(c1,o!==null&&w1,o!==null&&!w1&&o!==-1,justPlayed)+'<div class="rule"><small>Rival</small>'+ruleHtml(s1)+'</div></div>'+
-    '<div class="tm"><div class="tok" style="--c:'+SYM[t.sym].c+'">'+SYM[t.sym].e+'</div><span class="tid">L'+(t.type+1)+(t.spun?' <b class="spun'+(ui.anim?' go':'')+'" title="giró 90°">↻</b>':'')+'</span><span class="tag">'+tag+'</span><button class="inf" data-a="info" data-v="'+i+'" aria-label="Ver los 4 lados de la loseta '+(t.type+1)+'">i</button></div>'+
-    '<div class="ts bot">'+slot(c0,o!==null&&w0,o!==null&&!w0&&o!==-1,justPlayed)+'<div class="rule"><small>Vos</small>'+ruleHtml(s0)+'</div></div>'+
-    '</div>';
+  return '<div class="'+cls.join(' ')+'" data-a="tile" data-v="'+i+'" aria-label="Puesto '+(t.type+1)+'">'+
+    '<div class="zn zt">'+glyphHtml(s1)+slot(c1,o!==null&&w1,o!==null&&!w1&&o!==-1,justPlayed)+'</div>'+
+    '<div class="tok" style="--c:'+SYM[t.sym].c+'">'+SYMSVG[t.sym]+'</div>'+
+    '<div class="zn zb">'+slot(c0,o!==null&&w0,o!==null&&!w0&&o!==-1,justPlayed)+glyphHtml(s0)+'</div>'+
+    '<span class="no">'+(t.type+1)+'</span></div>';
+}
+// puesto que se está mirando: el que tocaste, el elegido, el forzado o el último jugado
+function focusTile(){
+  const r=g.r;
+  if(ui.look>=0)return ui.look;
+  if(ui.selT>=0&&!r.done)return ui.selT;
+  if(!r.done&&r.stage==='follow')return r.tile;
+  return r.last?r.last.tile:-1;
+}
+function detHtml(){
+  const f=focusTile();
+  if(f<0)return '<div class="det"><span class="muted">Tocá un puesto para ver sus condiciones completas.</span></div>';
+  const t=g.r.tiles[f];
+  return '<div class="det"><div class="dh"><b>Puesto '+(t.type+1)+'</b><span class="dsy">ficha '+symB(t.sym)+'</span><button class="btn small" data-a="info" data-v="'+f+'">Ver los 4 lados</button></div>'+
+    '<div class="dg"><div class="dc"><div class="who rv">Rival</div>'+ruleHtml(sideOf(t,1))+'</div><div class="dc"><div class="who me">Vos</div>'+ruleHtml(sideOf(t,0))+'</div></div></div>';
 }
 function hintText(){
   const r=g.r;
   if(r.done)return 'Ronda terminada.';
-  if(!isHumanTurn())return 'El Rival '+(r.stage==='lead'?'elige loseta y carta…':'responde…');
+  if(!isHumanTurn())return 'El Rival '+(r.stage==='lead'?'elige puesto y carta…':'responde…');
   if(r.stage==='lead'){
-    if(ui.selC===null&&ui.selT<0)return 'Conducís vos: elegí una carta y una loseta.';
-    if(ui.selC!==null&&ui.selT<0)return 'Ahora tocá la loseta donde la querés jugar.';
+    if(ui.selC===null&&ui.selT<0)return 'Conducís vos: elegí una carta y un puesto.';
+    if(ui.selC!==null&&ui.selT<0)return 'Ahora tocá el puesto donde la querés jugar.';
     if(ui.selC===null)return 'Elegí una carta de tu mano.';
     const t=r.tiles[ui.selT],c=r.hands[0].find(x=>x.id===ui.selC);
     if(c&&!isAllowed(r,0,t,c))return 'Esa carta no es legal acá y tenés otra que sí.';
@@ -602,14 +670,14 @@ function hintText(){
     return '';
   }
   const lc=r.lead,t=r.tiles[r.tile];
-  return 'El Rival jugó '+cname(lc)+' en la loseta '+(r.tile+1)+'. '+(legalNote()?'No tenés carta legal: jugá cualquiera (vale 0).':'Respondé.');
+  return 'El Rival jugó '+cname(lc)+' en el puesto '+(r.tiles[r.tile].type+1)+'. '+(legalNote()?'No tenés carta legal: jugá cualquiera (vale 0).':'Respondé.');
 }
 function goState(){
   const r=g.r;if(r.done||!isHumanTurn())return{ok:false,label:'Jugar carta'};
   const c=r.hands[0].find(x=>x.id===ui.selC);
   if(r.stage==='lead'){
     if(!c||ui.selT<0)return{ok:false,label:'Jugar carta'};
-    return{ok:isAllowed(r,0,r.tiles[ui.selT],c),label:'Jugar en loseta '+(ui.selT+1)};
+    return{ok:isAllowed(r,0,r.tiles[ui.selT],c),label:'Jugar en puesto '+(r.tiles[ui.selT].type+1)};
   }
   if(!c)return{ok:false,label:'Responder'};
   return{ok:isAllowed(r,0,r.tiles[r.tile],c),label:'Responder'};
@@ -628,7 +696,7 @@ function handHtml(){
 }
 function topbar(){return '<div class="top"><h1>BUCLE 2</h1><div class="btns"><button class="btn small" data-a="rules">Reglas</button><button class="btn small" data-a="new">Nueva</button></div></div>'}
 function startView(){
-  return topbar()+'<div class="start"><p class="sub">Ocho losetas, ocho duelos por ronda.<br>Cada loseta dice cómo se juega su duelo.</p>'+
+  return topbar()+'<div class="start"><p class="sub">Ocho puestos, ocho duelos por ronda.<br>Cada puesto pone sus condiciones.</p>'+
   '<div class="legend">'+ICON[1]+' gana a '+ICON[0]+' &nbsp;·&nbsp; '+ICON[0]+' gana a '+ICON[2]+' &nbsp;·&nbsp; '+ICON[2]+' gana a '+ICON[1]+'</div>'+
   '<p class="sub2">Cada ronda hay 5 contratos públicos: los cobra quien los cumple.</p>'+
   '<button class="btn primary" data-a="start">Empezar</button><button class="btn" data-a="rules">Reglas</button></div>';
@@ -639,8 +707,8 @@ function playView(){
   h+='<div class="status"><b>Ronda '+g.round+'/'+MAXR+' · Duelo '+Math.min(r.duel+1,NT)+'/'+NT+'</b><div class="tally"><span class="h">Vos '+g.scores[0]+'</span><span class="r">Rival '+g.scores[1]+'</span></div></div>';
   h+='<div class="sec">Contratos públicos · los cobra quien los cumple al cerrar la ronda</div><div class="cons two">'+r.pub.map(pcHtml).join('')+'</div>';
   h+='<div class="fichas"><span class="m"><b>Tus fichas</b> '+tokList(0)+'</span><span class="t"><b>Rival</b> '+tokList(1)+'</span></div>';
-  h+='<div class="board">'+r.tiles.map(tileCell).join('')+'</div>';
-  const last=r.last?'<b>Loseta '+(r.last.tile+1)+':</b> '+(r.last.res.w===0?'ganaste':'ganó el Rival')+'. '+whyText(r.last.res,r.last.c0,r.last.c1):'Todo boca arriba. Los símbolos son las fichas que se llevan los ganadores.';
+  h+='<div class="sec">Los 8 puestos'+(g.round>1?' · giraron 90° ↻':'')+'</div><div class="row8">'+r.tiles.map(tileCell).join('')+'</div>'+detHtml();
+  const last=r.last?'<b>Puesto '+(r.tiles[r.last.tile].type+1)+':</b> '+(r.last.res.w===0?'ganaste':'ganó el Rival')+'. '+whyText(r.last.res,r.last.c0,r.last.c1):'Todo boca arriba. Los símbolos son las fichas que se llevan los ganadores.';
   if(ui.view==='roundEnd'){
     h+='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="row3" style="grid-template-columns:1fr 1fr"><button class="btn" data-a="sum">Ver resumen</button><button class="btn primary" data-a="next">'+(g.over?'Resultado final':'Siguiente ronda')+'</button></div></div></div>';
   }else{
@@ -651,22 +719,22 @@ function playView(){
 }
 function rulesView(){
   const cell=(t,i)=>'<div class="cc"><span class="lt">'+SIDE_LETTER[i]+'</span>'+ruleHtml(t.sides[i])+'</div>';
-  const cat=TYPES.map(t=>'<div class="cat"><b>Loseta '+(t.id+1)+'</b><div class="pr">'+cell(t,0)+cell(t,2)+'</div><div class="pr">'+cell(t,1)+cell(t,3)+'</div></div>').join('');
+  const cat=TYPES.map(t=>'<div class="cat"><b>Puesto '+(t.id+1)+'</b><div class="pr">'+cell(t,0)+cell(t,2)+'</div><div class="pr">'+cell(t,1)+cell(t,3)+'</div></div>').join('');
   return '<div class="modal" data-a="rules"><div class="sheet" data-a="noop"><h2>Reglas</h2>'+
-  '<h3>Qué se juega</h3><p>3 rondas. En cada una se juegan 8 duelos, uno por loseta. Cada duelo ganado vale +1 punto y los contratos cumplidos suman más. Gana quien termine con más puntos. Si hay empate, gana quien cumplió <b>menos</b> contratos; si sigue el empate, queda empate.</p>'+
+  '<h3>Qué se juega</h3><p>3 rondas. En cada una se juegan 8 duelos, uno por puesto. Cada duelo ganado vale +1 punto y los contratos cumplidos suman más. Gana quien termine con más puntos. Si hay empate, gana quien cumplió <b>menos</b> contratos; si sigue el empate, queda empate.</p>'+
   '<h3>Cartas</h3><p>21 cartas: números del 1 al 7 en 3 elementos ('+ICON[0]+' Agua, '+ICON[1]+' Planta, '+ICON[2]+' Fuego). Planta gana a Agua, Agua gana a Fuego y Fuego gana a Planta. Con el mismo elemento gana el número mayor. Cada uno recibe 9 cartas y se juegan 8; 3 cartas quedan fuera y 1 de tu mano sobra.</p>'+
-  '<h3>Losetas y fichas</h3><p>Hay 8 losetas cuadradas, todas distintas, con una ficha encima: 3 ▲, 2 ●, 2 ■ y 1 ★. Cada loseta tiene 4 lados (A, B, C, D). Dos lados opuestos miran a los jugadores (A y C, o B y D) y cada jugador queda sujeto a <b>el lado que tiene enfrente</b>: dice qué elementos o números podés jugar (lo apagado no se puede), o cómo se decide el duelo. Tocá la i de una loseta para ver sus 4 lados.</p>'+
-  '<h3>Turnos</h3><p>Conduce uno: elige una loseta y juega ahí una carta, boca arriba. El otro tiene que responder en esa misma loseta. Después conduce el otro, y así los 8 duelos. Quien gana el duelo se lleva la ficha de esa loseta. Quién conduce primero se sortea en la ronda 1 y después alterna cada ronda.</p>'+
+  '<h3>Puestos y fichas</h3><p>Hay 8 puestos (losetas cuadradas), todos distintos, con una ficha encima: '+symB(0)+'×3, '+symB(1)+'×2, '+symB(2)+'×2 y '+symB(3)+'×1. Cada puesto tiene 4 lados (A, B, C, D). Dos lados opuestos miran a los jugadores (A y C, o B y D) y cada jugador queda sujeto a <b>el lado que tiene enfrente</b>: dice qué elementos o números podés jugar (lo apagado no se puede), o cómo se decide el duelo. Tocá un puesto para ver sus condiciones completas.</p>'+
+  '<h3>Turnos</h3><p>Conduce uno: elige un puesto y juega ahí una carta, boca arriba. El otro tiene que responder en ese mismo puesto. Después conduce el otro, y así los 8 duelos. Quien gana el duelo se lleva la ficha de ese puesto. Quién conduce primero se sortea en la ronda 1 y después alterna cada ronda.</p>'+
   '<h3>Carta ilegal</h3><p>Tenés que jugar una carta legal si tenés alguna. Si no tenés ninguna, jugás cualquiera y vale cero. Ganás un duelo contra una carta ilegal solo si la tuya es legal; si las dos son ilegales, gana quien conducía.</p>'+
-  '<h3>Entre rondas</h3><p>Todas las losetas giran 90° en sentido horario (<b>↻</b>): pasan a mirarse con el otro par de lados. Las fichas se reparten de nuevo al azar y salen 5 contratos nuevos.</p>'+
-  '<h3>Contratos públicos</h3><p>En cada ronda hay 5 contratos visibles para los dos. Un contrato dice, por ejemplo, <b>▲▲■ · ✗●</b>: al cerrar la ronda tenés que tener al menos esas fichas y ninguna ●. Quien lo cumple suma sus puntos (3, 5, 8 o 10 según lo difícil que es) y se lo lleva; los que nadie cumple se descartan. Podés cumplir varios en la misma ronda. Debajo de cada contrato ves cuánto avanzó cada uno (✔ lo tiene ahora, ✗ ya no puede).</p>'+
-  '<h3>Las 8 losetas (A contra C, o B contra D)</h3><div class="cats">'+cat+'</div>'+
+  '<h3>Entre rondas</h3><p>Todos los puestos giran 90° en sentido horario (<b>↻</b>): pasan a mirarse con el otro par de lados. Las fichas se reparten de nuevo al azar y salen 5 contratos nuevos.</p>'+
+  '<h3>Contratos públicos</h3><p>En cada ronda hay 5 contratos visibles para los dos. Un contrato dice, por ejemplo, <b>'+symB(0)+symB(0)+symB(2)+' '+loseHtml({z:1},false)+'</b>: al cerrar la ronda tenés que tener al menos esas fichas y ninguna ●. Quien lo cumple suma sus puntos (3, 5, 8 o 10 según lo difícil que es) y se lo lleva; los que nadie cumple se descartan. Podés cumplir varios en la misma ronda. Debajo de cada contrato ves cuánto avanzó cada uno (✔ lo tiene ahora, ✗ ya no puede).</p>'+
+  '<h3>Los 8 puestos (A contra C, o B contra D)</h3><div class="cats">'+cat+'</div>'+
   '<div class="row"><button class="btn primary" data-a="rules">Cerrar</button></div></div></div>';
 }
 function infoView(){
   const t=g.r.tiles[ui.info],ty=TYPES[t.type],nt={type:t.type,rot:(t.rot+3)%4};
   const row=(tt,p,who)=>'<div class="ir"><div class="who '+(p===0?'me':'rv')+'">'+who+' · lado '+SIDE_LETTER[sideIdx(tt,p)]+'</div>'+ruleHtml(ty.sides[sideIdx(tt,p)])+'</div>';
-  return '<div class="modal" data-a="closeinfo"><div class="sheet" data-a="noop"><h2>Loseta '+(t.type+1)+' · ficha '+symB(t.sym)+'</h2>'+
+  return '<div class="modal" data-a="closeinfo"><div class="sheet" data-a="noop"><h2>Puesto '+(t.type+1)+' · ficha '+symB(t.sym)+'</h2>'+
   '<h3>Ahora</h3><div class="ip">'+row(t,1,'Rival')+row(t,0,'Vos')+'</div>'+
   '<h3><span class="spun">↻</span> Ronda siguiente (giran todas 90°)</h3><div class="ip">'+row(nt,1,'Rival')+row(nt,0,'Vos')+'</div>'+
   '<div class="row"><button class="btn primary" data-a="closeinfo">Cerrar</button></div></div></div>';
@@ -684,7 +752,7 @@ function sumView(){
     h+='<div class="big">'+(wn.by==='empate'?'Empate total':wn.w===0?'¡Ganaste la partida!':'Ganó el Rival')+'</div>';
     if(wn.by==='contratos')h+='<p class="muted">Empate en puntos: gana quien cumplió menos contratos.</p>';
     if(wn.by==='empate')h+='<p class="muted">Mismos puntos y mismos contratos cumplidos.</p>';
-  }else h+='<p class="muted"><b class="spun">↻</b> Giran 90° las 8 losetas y salen 5 contratos nuevos.</p>';
+  }else h+='<p class="muted"><b class="spun">↻</b> Giran 90° los 8 puestos y salen 5 contratos nuevos.</p>';
   h+='<div class="row"><button class="btn" data-a="sum">Ver tablero</button><button class="btn primary" data-a="next">'+(g.over?'Nueva partida':'Siguiente ronda')+'</button></div></div></div>';
   return h;
 }
@@ -699,7 +767,7 @@ function render(){
 }
 // ====== FLUJO ======
 function afterResolution(res){
-  const r=g.r;ui.pop=res.tile;ui.selC=null;ui.selT=-1;
+  const r=g.r;ui.look=-1;ui.pop=res.tile;ui.selC=null;ui.selT=-1;
   if(r.done){
     ui.busy=true;const tk=ui.tick;
     closeRound(g);ui.view='roundEnd';render();
@@ -719,7 +787,7 @@ function botAct(){
   if(ui.view!=='play'||!g)return;
   const r=g.r;if(r.done||isHumanTurn())return;
   const p=1,m=botChoose(g,p,40);
-  if(r.stage==='lead'){playLead(r,p,m.t,m.c);ui.pop=m.t;render();schedule()}
+  if(r.stage==='lead'){playLead(r,p,m.t,m.c);ui.look=-1;ui.pop=m.t;render();schedule()}
   else afterResolution(playFollow(r,p,m.c));
 }
 function act(a,v){
@@ -728,21 +796,22 @@ function act(a,v){
   if(a==='info'){ui.info=+v;render();return}
   if(a==='closeinfo'){ui.info=-1;render();return}
   if(a==='new'){ui.tick++;ui.view='start';g=null;ui.sum=false;ui.busy=false;render();return}
-  if(a==='start'){ui.tick++;g=newGame();ui.view='play';ui.sum=false;ui.selC=null;ui.selT=-1;ui.pop=null;render();schedule();return}
+  if(a==='start'){ui.tick++;g=newGame();ui.view='play';ui.sum=false;ui.selC=null;ui.selT=-1;ui.look=-1;ui.pop=null;render();schedule();return}
   if(!g)return;
   if(a==='sum'){ui.sum=!ui.sum;render();return}
   if(a==='next'){
     if(g.over){ui.tick++;g=newGame();ui.view='play'}
     else{dealRound(g);ui.view='play';ui.anim=true}
-    ui.sum=false;ui.selC=null;ui.selT=-1;ui.pop=null;render();schedule();return;
+    ui.sum=false;ui.selC=null;ui.selT=-1;ui.look=-1;ui.pop=null;render();schedule();return;
   }
-  if(ui.busy||ui.view!=='play'||!isHumanTurn())return;
   const r=g.r;
+  if(a==='tile'&&(ui.busy||!isHumanTurn())){const t=r.tiles[+v];ui.look=(ui.look===+v)?-1:+v;render();return}
+  if(ui.busy||ui.view!=='play'||!isHumanTurn())return;
   if(a==='card'){ui.selC=(ui.selC===+v)?null:+v;render();return}
   if(a==='tile'){
-    if(r.stage!=='lead')return;
-    const t=r.tiles[+v];if(t.owner!==null)return;
-    ui.selT=(ui.selT===+v)?-1:+v;render();return;
+    const t=r.tiles[+v];
+    if(r.stage!=='lead'||t.owner!==null){ui.look=(ui.look===+v)?-1:+v;render();return}
+    ui.look=-1;ui.selT=(ui.selT===+v)?-1:+v;render();return;
   }
   if(a==='go'){
     const st=goState();if(!st.ok)return;

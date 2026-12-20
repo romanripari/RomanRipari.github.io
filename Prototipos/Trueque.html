@@ -400,7 +400,7 @@ const NEWP=[[2,0,1,0],[2,1,0,0],[1,0,1,1],[1,1,0,1],   // 1.º: 33–38%
             [1,0,2,0],[1,2,0,0],[0,1,2,0],[0,2,1,0],[2,0,1,1],[2,1,0,1],[1,1,2,0],[1,2,1,0], // 3.º: 16–22%
             [0,0,2,1],[0,2,0,1],[3,0,0,0],[2,0,2,0],[2,2,0,0]]; // 4.º: 12,5%
 const TIERS=[0,0,0,0,1,1,1,1,2,2,2,2,2,2,2,2,3,3,3,3,3];
-const PTS=[2,3,4,6];
+const PTS=[3,5,6,9];
 function buildContracts(){return NEWP.map((v,i)=>({id:i,v,z:-1,tier:TIERS[i],pts:PTS[TIERS[i]]}))}
 const CONTRACTS=buildContracts();
 function contractOk(k,tok){return tok[0]>=k.v[0]&&tok[1]>=k.v[1]&&tok[2]>=k.v[2]&&tok[3]>=k.v[3]}
@@ -492,8 +492,8 @@ function evalRound(g){
 }
 function closeRound(g){
   const r=g.r;if(r.res)return r.res;
-  const ev=evalRound(g);r.res=ev;ev.duel=[0,1].map(p=>r.tiles.filter(t=>t.owner===p).length);
-  for(let p=0;p<2;p++){g.scores[p]+=ev.pts[p]+ev.duel[p];g.cnt[p]+=ev.n[p]}
+  const ev=evalRound(g);r.res=ev;ev.duel=[0,1].map(p=>r.tiles.filter(t=>t.owner===p).length);ev.cons=ev.duel.map(w=>NT-w);
+  for(let p=0;p<2;p++){g.scores[p]+=ev.pts[p]+ev.cons[p];g.cnt[p]+=ev.n[p]}
   g.hist.push(ev);
   if(g.round>=MAXR)g.over=true;
   return ev;
@@ -568,7 +568,7 @@ function lsFinish(S){
   }
   let pts=[0,0];
   for(const k of S.cons[0]){const a=contractOk(k,S.tok[0]),b=contractOk(k,S.tok[1]);if(a&&!b)pts[0]+=k.pts;else if(b&&!a)pts[1]+=k.pts}
-  for(let p=0;p<2;p++)pts[p]+=S.tok[p][0]+S.tok[p][1]+S.tok[p][2]+S.tok[p][3];
+  for(let p=0;p<2;p++)pts[p]+=NT-(S.tok[p][0]+S.tok[p][1]+S.tok[p][2]+S.tok[p][3]);
   return pts;
 }
 // Elige la jugada del bot p. Devuelve {t,c} (al conducir) o {c} (al responder)
@@ -793,13 +793,13 @@ function rulesView(){
   const cat=TYPES.map(t=>'<div class="cat"><b>Puesto '+(t.id+1)+'</b><div class="pr">'+cell(t,0)+cell(t,1)+cell(t,2)+'</div></div>').join('');
   return '<div class="modal" data-a="rules"><div class="sheet" data-a="noop"><h2>Reglas de Trueque</h2>'+
   '<h3>La idea</h3><p>Estás en una feria. Cada duelo es un regateo en un puesto: ofrecés monedas y, si al vendedor le sirven más las tuyas que las del otro, te llevás la mercadería del puesto (la picada: queso, salamín, pan y vino). Con esa mercadería cumplís los pedidos del pueblo.</p>'+
-  '<h3>Qué se juega</h3><p>3 rondas (3 días de feria). En cada una se juegan 8 duelos, uno por puesto. Cada duelo ganado vale +1 punto y la mercadería del puesto; los pedidos cumplidos suman más. Gana quien termine con más puntos. Si hay empate, gana quien cumplió <b>menos</b> pedidos; si sigue el empate, queda empate.</p>'+
+  '<h3>Qué se juega</h3><p>3 rondas (3 días de feria). En cada una se juegan 8 duelos, uno por puesto. Quien gana un duelo se lleva la mercadería del puesto; quien lo pierde se lleva <b>+1 punto</b> de consuelo. Así que ganar duelos no da puntos directos: sirve para juntar mercadería y cumplir pedidos, que son los que dan más. Gana quien termine con más puntos. Si hay empate, gana quien cumplió <b>menos</b> pedidos; si sigue el empate, queda empate.</p>'+
   '<h3>Tus monedas (las cartas)</h3><p>21 cartas: cantidades del 1 al 7 en monedas de 3 colores ('+ICON[0]+' azul, '+ICON[1]+' verde, '+ICON[2]+' roja). Cada color le gana a otro: <b>la azul a la roja, la roja a la verde y la verde a la azul</b>. Con el mismo color gana la cantidad mayor. Cada uno recibe 9 cartas y se juegan 8; 3 cartas quedan fuera y 1 de tu mano sobra.</p>'+
   '<h3>Puestos y mercadería</h3><p>Hay 8 puestos hexagonales, todos distintos, cada uno con su mercadería: '+symB(0)+' queso ×3, '+symB(1)+' salamín ×2, '+symB(2)+' pan ×2 y '+symB(3)+' vino ×1. Un puesto tiene 3 pares de lados opuestos, y los dos lados de un par dicen lo mismo: la condición vale igual para los dos jugadores. Ese par es el que mira a la mesa en esa ronda y dice qué colores o cantidades acepta el vendedor (lo apagado no se puede ofrecer), o cómo decide el duelo. Tocá un puesto para ver sus condiciones completas.</p>'+
   '<h3>Turnos</h3><p>Conduce uno: elige un puesto y ofrece ahí una carta, boca arriba. El otro tiene que responder en ese mismo puesto. Después conduce el otro, y así los 8 duelos. Quien gana el duelo se lleva la mercadería de ese puesto. Quién conduce primero se sortea en la ronda 1 y después alterna cada ronda.</p>'+
   '<h3>Carta ilegal</h3><p>Tenés que jugar una carta legal si tenés alguna. Si no tenés ninguna, jugás cualquiera y vale cero. Ganás un duelo contra una carta ilegal solo si la tuya es legal; si las dos son ilegales, gana quien conducía.</p>'+
   '<h3>Entre rondas</h3><p>Pasa el día: los vendedores giran 60° todos los carteles en sentido horario (<b>↻</b>): cada puesto muestra otro de sus pares. En las 3 rondas pasan los 3. La mercadería se reparte de nuevo al azar y salen '+NPUB+' pedidos nuevos.</p>'+
-  '<h3>Pedidos del pueblo</h3><p>En cada ronda hay '+NPUB+' pedidos, visibles para los dos. Un pedido dice, por ejemplo, <b>'+symB(0)+symB(0)+symB(2)+'</b>: al cerrar la ronda tenés que tener al menos 2 quesos y 1 pan. <b>Cada mercadería sirve para un solo pedido</b>: se entrega. Para cobrar dos pedidos necesitás las mercaderías de los dos. Quien lo cumple suma sus puntos (2, 3, 4 o 6 según lo difícil que es) y se lo lleva; los que nadie cumple se descartan. Debajo de cada pedido ves cuánto avanzó cada uno (✔ ya lo tiene).</p>'+
+  '<h3>Pedidos del pueblo</h3><p>En cada ronda hay '+NPUB+' pedidos, visibles para los dos. Un pedido dice, por ejemplo, <b>'+symB(0)+symB(0)+symB(2)+'</b>: al cerrar la ronda tenés que tener al menos 2 quesos y 1 pan. <b>Cada mercadería sirve para un solo pedido</b>: se entrega. Para cobrar dos pedidos necesitás las mercaderías de los dos. Quien lo cumple suma sus puntos (3, 5, 6 o 9 según lo difícil que es) y se lo lleva; los que nadie cumple se descartan. Debajo de cada pedido ves cuánto avanzó cada uno (✔ ya lo tiene).</p>'+
   '<h3>Los 8 puestos (sus 3 pares)</h3><div class="cats">'+cat+'</div>'+
   '<div class="row"><button class="btn primary" data-a="rules">Cerrar</button></div></div></div>';
 }
@@ -816,7 +816,7 @@ function sumView(){
   let h='<div class="modal" data-a="sum"><div class="sheet" data-a="noop"><h2>Fin de la ronda '+g.round+'</h2>';
   h+='<h3>Mercadería</h3><p><b class="who me">Vos</b> '+tokList(0)+'<br><b class="who rv">Rival</b> '+tokList(1)+'</p>';
   h+='<h3>Pedidos</h3><div class="res">'+rows+'</div>';
-  h+='<p class="muted">Duelos ganados (+1 c/u): Vos +'+ev.duel[0]+' · Rival +'+ev.duel[1]+'. Pedidos: Vos +'+ev.pts[0]+' · Rival +'+ev.pts[1]+'.</p><div class="big">Ronda: Vos +'+(ev.pts[0]+ev.duel[0])+' · Rival +'+(ev.pts[1]+ev.duel[1])+'</div><div class="big" style="font-size:16px;color:var(--muted)">Total: Vos '+g.scores[0]+' · Rival '+g.scores[1]+'</div>';
+  h+='<p class="muted">Duelos ganados: Vos '+ev.duel[0]+' · Rival '+ev.duel[1]+'. Consuelo por duelos perdidos (+1 c/u): Vos +'+ev.cons[0]+' · Rival +'+ev.cons[1]+'. Pedidos: Vos +'+ev.pts[0]+' · Rival +'+ev.pts[1]+'.</p><div class="big">Ronda: Vos +'+(ev.pts[0]+ev.cons[0])+' · Rival +'+(ev.pts[1]+ev.cons[1])+'</div><div class="big" style="font-size:16px;color:var(--muted)">Total: Vos '+g.scores[0]+' · Rival '+g.scores[1]+'</div>';
   if(g.over){
     const wn=winnerOf(g);
     h+='<p class="muted">Pedidos cumplidos en la partida: Vos '+g.cnt[0]+' · Rival '+g.cnt[1]+'.</p>';

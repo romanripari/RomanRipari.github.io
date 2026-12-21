@@ -61,7 +61,7 @@ li.old a.card{opacity:.55}
    Si cambia el nombre del repo o de la carpeta, se corrige acá. */
 var OWNER='RomanRipari', REPO='RomanRipari.github.io', PATH='Prototipos';
 var DEFAULT_AUTHOR='';          // por si un prototipo no declara autor; vacío = no mostrar nada
-var CACHE_KEY='prototipos-v3', CACHE_MIN=180;   // los datos se guardan 3 horas en el navegador
+var CACHE_KEY='prototipos-v3', CACHE_MIN=360;   // el listado se guarda 6 horas en el navegador (con ?nocache se fuerza)
 
 var ALL=/[?&]todos/.test(location.search);   // ?todos muestra también los que dicen mostrar=No
 var list=document.getElementById('list'), msg=document.getElementById('msg'),
@@ -83,12 +83,27 @@ function infoOf(url){            // lee título, autor y descripción del propio
     return{title:(d.title||'').replace(/\s+/g,' ').trim(),author:meta('author'),desc:meta('description'),show:!/^\s*(no|n|false|0|oculto|ocultar)\s*$/i.test(meta('mostrar'))};
   }).catch(function(){return null});
 }
-function dateOf(path){            // fecha del último commit que tocó ese archivo
+var fila=Promise.resolve();
+var FECHAS_KEY='prototipos-fechas-v1', fechas={}, blocked=false, resetAt=0;
+try{fechas=JSON.parse(localStorage.getItem(FECHAS_KEY)||'{}')||{}}catch(e){fechas={}}
+function saveFechas(){try{localStorage.setItem(FECHAS_KEY,JSON.stringify(fechas))}catch(e){}}
+function limited(r){      // GitHub dice "ya consultaste demasiado": se anota hasta cuándo y no se insiste
+  if(r.status===403||r.status===429){blocked=true;var x=+r.headers.get('x-ratelimit-reset');if(x)resetAt=x*1000;return true}
+  return false;
+}
+function dateOf(path,sha){        // fecha del último commit que tocó ese archivo; solo se consulta si el archivo cambió
+  var c=fechas[path];
+  if(c&&c.sha===sha&&c.date)return Promise.resolve(c.date);
+  var go=function(){
+  if(blocked)return c?c.date:'';
   return fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/commits?per_page=1&path='+encodeURIComponent(path),
     {headers:{Accept:'application/vnd.github+json'}})
-  .then(function(r){return r.ok?r.json():[]}).then(function(c){
-    return c&&c[0]&&c[0].commit?(c[0].commit.committer||c[0].commit.author).date:'';
-  }).catch(function(){return ''});
+  .then(function(r){if(limited(r))return c?c.date:'';return r.ok?r.json().then(function(j){
+    var d=j&&j[0]&&j[0].commit?(j[0].commit.committer||j[0].commit.author).date:'';
+    if(d){fechas[path]={sha:sha,date:d};saveFechas()}return d||(c?c.date:'')}):(c?c.date:'')
+  }).catch(function(){return c?c.date:''});
+  };
+  fila=fila.then(go,go);return fila;   // de a una, así si GitHub limita se deja de insistir al toque
 }
 function nameFrom(title,file){
   var n=(title||'').split(/\s+[·|–—-]\s+/)[0].trim();
@@ -132,7 +147,7 @@ function show(list_){
 
 function load(){
   return fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+PATH,{headers:{Accept:'application/vnd.github+json'}})
-  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+  .then(function(r){if(!r.ok){limited(r);throw new Error(r.status)}return r.json()})
   .then(function(files){
     var jobs=files.filter(function(f){
       if(f.type==='file')return /\.html?$/i.test(f.name)&&f.name.toLowerCase()!=='index.html';
@@ -140,7 +155,7 @@ function load(){
     }).map(function(f){
       var isDir=f.type==='dir', href=isDir?encodeURI(f.name)+'/':encodeURI(f.name);
       var file=isDir?f.name+'/index.html':f.name;
-      return Promise.all([infoOf(isDir?href+'index.html':href),dateOf(PATH+'/'+file)]).then(function(r){
+      return Promise.all([infoOf(isDir?href+'index.html':href),dateOf(PATH+'/'+file,f.sha)]).then(function(r){
         var info=r[0];
         if(!info)return null;       // carpeta sin index.html: no es un prototipo
         return{name:nameFrom(info.title,f.name),file:f.name,href:href,author:info.author,desc:info.desc,show:info.show,date:r[1],
@@ -159,7 +174,8 @@ var fresh=/[?&]nocache/.test(location.search)?null:cacheGet(false);
 (fresh?Promise.resolve(fresh):load()).then(show).catch(function(){
   var old=cacheGet(true);           // si GitHub no responde, se usa lo último que se guardó
   if(old){show(old);return}
-  msg.innerHTML='<b>No pude cargar el listado.</b> Probá de nuevo en unos minutos (GitHub limita cuántas veces se puede consultar por hora).';
+  var h=resetAt?new Date(resetAt).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):'';
+  msg.innerHTML='<b>El listado no se pudo cargar ahora.</b> '+(blocked?'GitHub limita cuántas veces se puede consultar por hora desde una misma conexión'+(h?'; se habilita de nuevo a las '+h:'')+'.':'Revisá la conexión.')+' <button class="btn small" onclick="location.reload()">Reintentar</button>';
   count.textContent='';
 });
 </script>

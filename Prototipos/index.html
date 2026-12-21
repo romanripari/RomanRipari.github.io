@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prototipos · Román Ripari</title>
+<meta name="description" content="Prototipos de juegos de mesa en HTML, jugables en el navegador.">
+<style>
+:root{--bg:#161412;--panel:#221e1a;--line:#3a332b;--ink:#f3ece0;--muted:#a89d8c;--accent:#f2b84b}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+h1{margin:0 0 4px;font-size:28px;letter-spacing:.01em}
+.sub{margin:0 0 20px;color:var(--muted)}
+.bar{display:flex;gap:10px;align-items:center;margin:0 0 16px}
+input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px 13px;font:inherit}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.count{color:var(--muted);font-size:14px;white-space:nowrap}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+a.card{display:block;height:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 15px;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+a.card:hover,a.card:focus-visible{border-color:var(--accent);transform:translateY(-1px);outline:none}
+.n{font-weight:700;font-size:17px;line-height:1.25}
+.t{color:var(--muted);font-size:14px;margin-top:3px}
+.f{color:#7d7365;font-size:12.5px;margin-top:8px;word-break:break-all}
+li.old a.card{opacity:.55}
+.tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:#3a332b;color:var(--muted);font-size:11px;font-weight:500;vertical-align:2px}
+.msg{color:var(--muted);padding:18px 0}
+.msg b{color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Prototipos</h1>
+  <p class="sub">Juegos de mesa en versión HTML, para probar en el navegador.</p>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar prototipo">
+    <span class="count" id="count"></span>
+  </div>
+  <div class="msg" id="msg">Cargando…</div>
+  <ul id="list"></ul>
+</main>
+<script>
+/* Se actualiza solo: lee la carpeta del repo en GitHub cada vez que alguien entra.
+   Si cambia el nombre del repo o de la carpeta, se corrige acá. */
+var OWNER='RomanRipari', REPO='RomanRipari.github.io', PATH='Prototipos';
+
+var list=document.getElementById('list'), msg=document.getElementById('msg'),
+    q=document.getElementById('q'), count=document.getElementById('count'), items=[];
+
+function pretty(name){            // "AjedrezDeDedos" -> "Ajedrez De Dedos"
+  return name.replace(/\.html?$/i,'').replace(/[_-]+/g,' ').replace(/([a-záéíóúñ])([A-Z])/g,'$1 $2').trim();
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+function titleOf(url){            // trae el <title> de cada prototipo (mismo sitio, sin problemas de CORS)
+  return fetch(url).then(function(r){return r.ok?r.text():''}).then(function(t){
+    var m=t.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    return m?m[1].replace(/\s+/g,' ').trim():'';
+  }).catch(function(){return ''});
+}
+
+function render(){
+  var f=q.value.trim().toLowerCase();
+  var shown=items.filter(function(i){return !f||(i.name+' '+i.title+' '+i.file).toLowerCase().indexOf(f)>=0});
+  list.innerHTML=shown.map(function(i){
+    var showT=i.title&&i.title.toLowerCase().replace(/\W/g,'')!==i.name.toLowerCase().replace(/\W/g,'');
+    return '<li class="'+(i.old?'old':'')+'"><a class="card" href="'+esc(i.href)+'">'+
+      '<div class="n">'+esc(i.name)+(i.old?'<span class="tag">vieja</span>':'')+(i.dir?'<span class="tag">carpeta</span>':'')+'</div>'+
+      (showT?'<div class="t">'+esc(i.title)+'</div>':'')+
+      '<div class="f">'+esc(i.file)+'</div></a></li>';
+  }).join('');
+  count.textContent=shown.length+(shown.length===1?' prototipo':' prototipos');
+  msg.style.display=shown.length?'none':'block';
+  if(!shown.length&&items.length)msg.textContent='No hay nada que coincida con esa búsqueda.';
+}
+q.addEventListener('input',render);
+
+fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+PATH,{headers:{Accept:'application/vnd.github+json'}})
+.then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+.then(function(files){
+  var jobs=files.filter(function(f){
+    if(f.type==='file')return /\.html?$/i.test(f.name)&&f.name.toLowerCase()!=='index.html';
+    return f.type==='dir';          // las carpetas se muestran solo si adentro tienen un index.html
+  }).map(function(f){
+    var isDir=f.type==='dir', href=isDir?encodeURI(f.name)+'/':encodeURI(f.name);
+    return titleOf(isDir?href+'index.html':href).then(function(t){
+      if(isDir&&!t)return null;       // sin index.html (o sin título): no es un prototipo
+      return{name:pretty(f.name),file:f.name,href:href,title:t,dir:isDir,old:/deprecated|viej|old/i.test(f.name)};
+    });
+  });
+  return Promise.all(jobs);
+}).then(function(all){
+  items=all.filter(Boolean).sort(function(a,b){return a.old-b.old||a.name.localeCompare(b.name,'es',{sensitivity:'base'})});
+  if(!items.length){msg.textContent='Todavía no hay prototipos acá.';count.textContent='';return}
+  render();
+}).catch(function(e){
+  msg.innerHTML='<b>No pude cargar el listado.</b> Probá de nuevo en unos minutos (GitHub limita cuántas veces se puede consultar por hora).';
+  count.textContent='';
+});
+</script>
+</body>
+</html>

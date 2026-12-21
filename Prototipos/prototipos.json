@@ -1,0 +1,113 @@
+{
+ "generado": "2026-12-21T21:37:46.779Z",
+ "items": [
+  {
+   "file": "AjedrezDeDedos.html",
+   "href": "AjedrezDeDedos.html",
+   "title": "Ajedrez de dedos — Julián Tunni",
+   "author": "Julián Tunni",
+   "desc": "Duelo minimalista con piezas de ajedrez.",
+   "mostrar": true,
+   "date": "2026-12-21T17:54:58-03:00"
+  },
+  {
+   "file": "Bucle.html",
+   "href": "Bucle.html",
+   "title": "BUCLE · bazas con contrato oculto",
+   "author": "Román Ripari",
+   "desc": "Versión original de PPTijera y duelos",
+   "mostrar": false,
+   "date": "2026-12-21T17:54:58-03:00"
+  },
+  {
+   "file": "Cadenas.html",
+   "href": "Cadenas.html",
+   "title": "CADENA TRÓFICA - prototipo",
+   "author": "Román Ripari",
+   "desc": "Versión original con temática de animales",
+   "mostrar": true,
+   "date": "2026-12-21T17:54:58-03:00"
+  },
+  {
+   "file": "CadenasSolo.html",
+   "href": "CadenasSolo.html",
+   "title": "Cadena Trófica - Solitario",
+   "author": "Román Ripari",
+   "desc": "Versión Soltiario con temática de animales",
+   "mostrar": true,
+   "date": "2026-12-21T17:54:58-03:00"
+  },
+  {
+   "file": "EmosidoHackeado.html",
+   "href": "EmosidoHackeado.html",
+   "title": "Emosido Hackeado · Prototipo",
+   "author": "Román Ripari",
+   "desc": "Deducción con movimiento espacial sobre tablero con coordenadas",
+   "mostrar": true,
+   "date": "2026-12-21T17:54:58-03:00"
+  },
+  {
+   "file": "Eras.html",
+   "href": "Eras.html",
+   "title": "Eras",
+   "author": "Román Ripari y Bruno Sassone",
+   "desc": "Versión con castillos",
+   "mostrar": true,
+   "date": "2026-12-21T17:54:58-03:00"
+  },
+  {
+   "file": "PanYQueso.html",
+   "href": "PanYQueso.html",
+   "title": "Pan y Queso - Un juego de Bruno Sassone Torcello",
+   "author": "Bruno Sassone",
+   "desc": "Duelo o Solitario donde elegimos compañeros y competencias para ganar puntos",
+   "mostrar": true,
+   "date": "2026-12-21T17:54:58-03:00"
+  },
+  {
+   "file": "PaseoComercial.html",
+   "href": "PaseoComercial.html",
+   "title": "Paseo Comercial v2",
+   "author": "Román Ripari y Bruno Sassone",
+   "desc": "Versión con edificios de negocios comerciales",
+   "mostrar": true,
+   "date": "2026-12-21T17:54:58-03:00"
+  },
+  {
+   "file": "Picadita.html",
+   "href": "Picadita.html",
+   "title": "PICADITA · 6 u 8 puestos",
+   "author": "Román Ripari",
+   "desc": "Duelos para obtener ingredientes para hacer una picadita",
+   "mostrar": true,
+   "date": "2026-12-21T17:54:58-03:00"
+  },
+  {
+   "file": "Subastar.html",
+   "href": "Subastar.html",
+   "title": "Subastar · prototipo",
+   "author": "Román Ripari",
+   "desc": "Duelos simultáneos para obtener cartas esquivando incompatibilidades",
+   "mostrar": true,
+   "date": "2026-12-21T17:54:58-03:00"
+  },
+  {
+   "file": "Topos.html",
+   "href": "Topos.html",
+   "title": "TOPOS - prototipo",
+   "author": "Román Ripari",
+   "desc": "Versión de Espías",
+   "mostrar": false,
+   "date": "2026-12-21T17:54:58-03:00"
+  },
+  {
+   "file": "Tropas.html",
+   "href": "Tropas.html",
+   "title": "TROPAS - prototipo",
+   "author": "Román Ripari",
+   "desc": "Versión de Espías, mejorado con poderes equilibrados.",
+   "mostrar": false,
+   "date": "2026-12-21T17:54:58-03:00"
+  }
+ ]
+}

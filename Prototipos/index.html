@@ -55,12 +55,15 @@ li.old a.card{opacity:.55}
      nombre      → <title> (lo que va antes de " · " o " - "); si no hay, el nombre del archivo
      autor       → <meta name="author" content="...">
      descripción → <meta name="description" content="...">
+     mostrar     → <meta name="mostrar" content="Sí"> o content="No" (No = no aparece en el listado;
+                   si falta la etiqueta, se muestra). Para ver también los ocultos: index.html?todos
      fecha       → último cambio del archivo en GitHub
    Si cambia el nombre del repo o de la carpeta, se corrige acá. */
 var OWNER='RomanRipari', REPO='RomanRipari.github.io', PATH='Prototipos';
 var DEFAULT_AUTHOR='';          // por si un prototipo no declara autor; vacío = no mostrar nada
-var CACHE_KEY='prototipos-v2', CACHE_MIN=180;   // los datos se guardan 3 horas en el navegador
+var CACHE_KEY='prototipos-v3', CACHE_MIN=180;   // los datos se guardan 3 horas en el navegador
 
+var ALL=/[?&]todos/.test(location.search);   // ?todos muestra también los que dicen mostrar=No
 var list=document.getElementById('list'), msg=document.getElementById('msg'),
     q=document.getElementById('q'), sortEl=document.getElementById('sort'),
     count=document.getElementById('count'), items=[];
@@ -77,7 +80,7 @@ function infoOf(url){            // lee título, autor y descripción del propio
     if(t===null)return null;
     var d=new DOMParser().parseFromString(t,'text/html');
     var meta=function(n){var m=d.querySelector('meta[name="'+n+'"]');return m?(m.getAttribute('content')||'').trim():''};
-    return{title:(d.title||'').replace(/\s+/g,' ').trim(),author:meta('author'),desc:meta('description')};
+    return{title:(d.title||'').replace(/\s+/g,' ').trim(),author:meta('author'),desc:meta('description'),show:!/^\s*(no|n|false|0|oculto|ocultar)\s*$/i.test(meta('mostrar'))};
   }).catch(function(){return null});
 }
 function dateOf(path){            // fecha del último commit que tocó ese archivo
@@ -94,7 +97,7 @@ function nameFrom(title,file){
 
 function render(){
   var f=q.value.trim().toLowerCase(), by=sortEl.value;
-  var shown=items.filter(function(i){return !f||(i.name+' '+i.author+' '+i.desc+' '+i.file).toLowerCase().indexOf(f)>=0});
+  var shown=items.filter(function(i){return (i.show||ALL)&&(!f||(i.name+' '+i.author+' '+i.desc+' '+i.file).toLowerCase().indexOf(f)>=0)});
   shown.sort(function(a,b){
     if(a.old!==b.old)return a.old?1:-1;
     if(by==='date'&&a.date!==b.date)return a.date<b.date?1:-1;     // sin fecha, al final
@@ -103,7 +106,7 @@ function render(){
   list.innerHTML=shown.map(function(i){
     var autor=i.author||DEFAULT_AUTHOR;
     return '<li class="'+(i.old?'old':'')+'"><a class="card" href="'+esc(i.href)+'">'+
-      '<div class="n">'+esc(i.name)+(i.old?'<span class="tag">vieja</span>':'')+'</div>'+
+      '<div class="n">'+esc(i.name)+(i.old?'<span class="tag">vieja</span>':'')+(i.show?'':'<span class="tag">oculto</span>')+'</div>'+
       (autor?'<div class="a">'+esc(autor)+'</div>':'')+
       (i.desc?'<div class="d">'+esc(i.desc)+'</div>':'<div class="d none">Sin descripción</div>')+
       (i.date?'<div class="m">Última modificación: '+fecha(i.date)+'</div>':'')+
@@ -122,8 +125,8 @@ function cacheGet(any){
   return null;
 }
 function show(list_){
-  items=list_;
-  if(!items.length){msg.textContent='Todavía no hay prototipos acá.';count.textContent='';return}
+  items=list_.map(function(i){if(i.show===undefined)i.show=true;return i});
+  if(!items.filter(function(i){return i.show||ALL}).length){msg.textContent='Todavía no hay prototipos acá.';count.textContent='';return}
   render();
 }
 
@@ -140,7 +143,7 @@ function load(){
       return Promise.all([infoOf(isDir?href+'index.html':href),dateOf(PATH+'/'+file)]).then(function(r){
         var info=r[0];
         if(!info)return null;       // carpeta sin index.html: no es un prototipo
-        return{name:nameFrom(info.title,f.name),file:f.name,href:href,author:info.author,desc:info.desc,date:r[1],
+        return{name:nameFrom(info.title,f.name),file:f.name,href:href,author:info.author,desc:info.desc,show:info.show,date:r[1],
                old:/deprecated|viej|old/i.test(f.name)};
       });
     });

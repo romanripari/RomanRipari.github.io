@@ -1,9 +1,6 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Trueque · 6 u 8 puestos</title><meta name="author" content="Román Ripari"><meta name="mostrar" content="Sí"><meta name="description" content="Juego de cartas de duelos para dos, contra un bot. Ganás mercadería en los puestos de una feria y cobrás los pedidos del pueblo: el primero que los cumple se los queda.">
-<meta name="claude:search" content="Trueque: juego de cartas de duelos en una feria para jugar contra un rival bot. Dos modos, de 6 o de 8 puestos, con carteles de dos caras que se dan vuelta entre rondas, monedas de tres colores (azul, verde y roja) que se ganan entre sí, mercadería de picada (queso, pan, vino y, en el modo de 8, salamín) a razón de 2 fichas por puesto, y cinco pedidos del pueblo por ronda que cobra el primero que los cumple, gastando las fichas; se pueden guardar hasta 3 fichas para la ronda siguiente. Tres rondas, todo boca arriba, pensado para el celular.">
-<meta name="author" content="Román Ripari">
-<meta name="description" content="Duelos para obtener ingredientes para hacer una picadita">
-<meta name="mostrar" content="Sí">
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>PICADITA · 6 u 8 puestos</title><meta name="author" content="Román Ripari"><meta name="mostrar" content="Sí"><meta name="description" content="Duelos para obtener ingredientes para hacer una picadita">
+<meta name="claude:search" content="PICADITA: juego de cartas de duelos en una feria para jugar contra un rival bot. Dos modos, de 6 o de 8 puestos, con carteles de dos caras que se dan vuelta entre rondas, monedas de tres colores (azul, verde y roja) que se ganan entre sí, mercadería de picada (queso, pan, vino y, en el modo de 8, salamín) a razón de 2 fichas por puesto, y cinco pedidos del pueblo por ronda que cobra el primero que los cumple, gastando las fichas; se pueden guardar hasta 3 fichas para la ronda siguiente. Tres rondas, todo boca arriba, pensado para el celular.">
 <style>
 :root{--bg:#1b140d;--panel:#2a2016;--panel2:#352a1c;--ink:#f7edd6;--muted:#b8a78a;--accent:#f2b84b;--good:#7bd88f;--bad:#ef6f61;--line:#4a3a26;--me:#3ddbc8;--rv:#b98cff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -304,7 +301,7 @@ h1{margin:0;font-size:22px;letter-spacing:.16em}
 </style></head><body><div id="app"></div>
 <script>
 // ============================================================================
-//  TRUEQUE · CONFIGURACIÓN
+//  PICADITA · CONFIGURACIÓN
 //  Todo lo que se retoca está en este bloque. El resto del archivo lee de acá.
 //  Hay dos modos (6 y 8 puestos); lo común va en COMMON y lo propio de cada modo en MODES.
 // ============================================================================
@@ -930,7 +927,7 @@ function handHtml(){
     return '<button class="'+cl+'" data-a="card" data-v="'+c.id+'" '+(human?'':'disabled')+' aria-label="'+cname(c)+'">'+card(c)+'</button>';
   }).join('');
 }
-function topbar(){return '<div class="top"><h1>TRUEQUE</h1><div class="btns"><button class="btn small" data-a="rules">Reglas</button><button class="btn small" data-a="new">Nueva</button></div></div>'}
+function topbar(){return '<div class="top"><h1>PICADITA</h1><div class="btns"><button class="btn small" data-a="rules">Reglas</button><button class="btn small" data-a="new">Nueva</button></div></div>'}
 function startView(){
   const cy=(a,v,b)=>'<div class="cy">'+ICON[a]+'<span>'+v+'</span>'+ICON[b]+'</div>';
   const cnt=SUPPLY;
@@ -969,8 +966,8 @@ function playView(){
 function rulesView(){
   const cell=(t,i)=>'<div class="cc"><span class="lt">'+SIDE_LETTER[i]+'</span>'+ruleHtml(t.sides[i])+'</div>';
   const cat=TYPES.map(t=>'<div class="cat"><b>Puesto '+(t.id+1)+'</b><div class="pr">'+cell(t,0)+cell(t,1)+'</div></div>').join('');
-  return '<div class="modal" data-a="rules"><div class="sheet" data-a="noop"><h2>Reglas de Trueque</h2>'+
-  '<h3>La idea</h3><p>Estás en una feria. Cada duelo es un regateo en un puesto: ofrecés monedas y, si al vendedor le sirven más las tuyas que las del otro, te llevás la mercadería del puesto (la picada: queso, pan y vino). Con esa mercadería cobrás los pedidos del pueblo.</p>'+
+  return '<div class="modal" data-a="rules"><div class="sheet" data-a="noop"><h2>Reglas de PICADITA</h2>'+
+  '<h3>La idea</h3><p>Estás en una feria (un trueque de picada). Cada duelo es un regateo en un puesto: ofrecés monedas y, si al vendedor le sirven más las tuyas que las del otro, te llevás la mercadería del puesto (la picada: queso, pan y vino). Con esa mercadería cobrás los pedidos del pueblo.</p>'+
   '<h3>Qué se juega</h3><p>3 rondas (3 días de feria). En cada una se juegan '+NT+' duelos, uno por puesto. Quien gana un duelo se lleva las <b>'+PER_TILE+' fichas</b> de mercadería del puesto; quien lo pierde se lleva <b>+'+CONSUELO+' punto'+(CONSUELO>1?'s':'')+'</b> de consuelo. Ganar duelos no da puntos directos: sirve para juntar fichas y cobrar pedidos, que son los que dan más. Gana quien termine con más puntos. Si hay empate, gana quien cobró <b>menos</b> pedidos; si sigue el empate, queda empate.</p>'+
   '<h3>Tus monedas (las cartas)</h3><p>'+DECK.length+' cartas: cantidades del 1 al '+NUMS+' en monedas de 3 colores ('+ICON[0]+' azul, '+ICON[1]+' verde, '+ICON[2]+' roja). Cada color le gana a otro: <b>la azul a la roja, la roja a la verde y la verde a la azul</b>. Con el mismo color gana la cantidad mayor. Cada uno recibe '+HAND+' cartas y se juegan '+NT+''+(HAND>NT?': '+(HAND-NT)+' de tu mano sobra'+(HAND-NT>1?'n':'')+(DECK.length>2*HAND?', y '+(DECK.length-2*HAND)+' queda'+(DECK.length-2*HAND>1?'n':'')+' fuera de la partida':''):'')+'.</p>'+
   '<h3>Puestos y mercadería</h3><p>Hay '+NT+' puestos. Cada ronda hay '+NT*PER_TILE+' fichas de mercadería: '+SYM.map((y,i)=>symB(i)+' '+y.n+' ×'+SUPPLY[i]).join(', ')+', repartidas al azar de a '+PER_TILE+' por puesto. Cada puesto es un cartel con <b>dos caras</b> (A y B). La cara que está arriba vale <b>para los dos jugadores</b>: dice qué colores o cantidades acepta el vendedor (lo apagado no se puede ofrecer), o cómo decide el duelo (el número mayor, el menor o el color invertido). Tocá un puesto para ver sus dos caras.</p>'+

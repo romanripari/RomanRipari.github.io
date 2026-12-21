@@ -40,10 +40,6 @@ li.old a.card{opacity:.55}
   <p class="sub">Juegos de mesa en versión HTML, para probar en el navegador.</p>
   <div class="bar">
     <input id="q" type="search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar prototipo">
-    <select id="sort" aria-label="Ordenar">
-      <option value="date">Más recientes</option>
-      <option value="name">A–Z</option>
-    </select>
     <span class="count" id="count"></span>
   </div>
   <div class="msg" id="msg">Cargando…</div>
@@ -66,7 +62,7 @@ var CACHE_KEY='prototipos-v3', CACHE_MIN=360;   // el listado se guarda 6 horas 
 
 var ALL=/[?&]todos/.test(location.search);   // ?todos muestra también los que dicen mostrar=No
 var list=document.getElementById('list'), msg=document.getElementById('msg'),
-    q=document.getElementById('q'), sortEl=document.getElementById('sort'),
+    q=document.getElementById('q'),
     count=document.getElementById('count'), items=[];
 
 function pretty(name){
@@ -111,12 +107,21 @@ function nameFrom(title,file){
   return n||pretty(file);
 }
 
+var YO='roman ripari';             // tu nombre tal como figura en <meta name="author">
+function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}   // sin mayúsculas ni tildes
+function grupo(i){                 // 0 = solo tuyos · 1 = tuyos con alguien más · 2 = de otras personas (o sin autor)
+  var a=norm(i.author||DEFAULT_AUTHOR);
+  if(a.indexOf(YO)<0)return 2;
+  var otros=a.split(YO).join(',').split(/\s*(?:,|\+|&|\/|;|\by\b|\be\b|\bcon\b)\s*/).filter(function(x){return x.trim()});
+  return otros.length?1:0;
+}
 function render(){
-  var f=q.value.trim().toLowerCase(), by=sortEl.value;
-  var shown=items.filter(function(i){return (i.show||ALL)&&(!f||(i.name+' '+i.author+' '+i.desc+' '+i.file).toLowerCase().indexOf(f)>=0)});
-  shown.sort(function(a,b){
+  var f=norm(q.value.trim());
+  var shown=items.filter(function(i){return (i.show||ALL)&&(!f||norm(i.name+' '+i.author+' '+i.desc+' '+i.file).indexOf(f)>=0)});
+  shown.sort(function(a,b){        // primero tuyos, después tuyos con alguien, después de otros; en cada grupo, lo último modificado arriba
     if(a.old!==b.old)return a.old?1:-1;
-    if(by==='date'&&a.date!==b.date)return a.date<b.date?1:-1;     // sin fecha, al final
+    var ga=grupo(a),gb=grupo(b);if(ga!==gb)return ga-gb;
+    if(a.date!==b.date)return (a.date||'')<(b.date||'')?1:-1;      // sin fecha, al final
     return a.name.localeCompare(b.name,'es',{sensitivity:'base'});
   });
   list.innerHTML=shown.map(function(i){
@@ -133,7 +138,6 @@ function render(){
   if(!shown.length&&items.length)msg.textContent='No hay nada que coincida con esa búsqueda.';
 }
 q.addEventListener('input',render);
-sortEl.addEventListener('change',render);
 
 function cacheGet(any){
   try{var c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');

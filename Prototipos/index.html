@@ -58,6 +58,7 @@ li.old a.card{opacity:.55}
      mostrar     → <meta name="mostrar" content="Sí"> o content="No" (No = no aparece en el listado;
                    si falta la etiqueta, se muestra). Para ver también los ocultos: index.html?todos
      fecha       → último cambio del archivo en GitHub
+   Normalmente lee prototipos.json, que arma solo GitHub (.github/workflows/prototipos.yml).
    Si cambia el nombre del repo o de la carpeta, se corrige acá. */
 var OWNER='RomanRipari', REPO='RomanRipari.github.io', PATH='Prototipos';
 var DEFAULT_AUTHOR='';          // por si un prototipo no declara autor; vacío = no mostrar nada
@@ -170,8 +171,19 @@ function load(){
   });
 }
 
+// Primero se lee prototipos.json (lo genera GitHub solo cada vez que se sube un HTML; es del mismo sitio, sin límites).
+// Si ese archivo todavía no existe, se usa el método anterior (consultar la API de GitHub).
+function loadManifest(){
+  return fetch('prototipos.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).then(function(m){
+    if(!m||!m.items)return null;
+    return m.items.map(function(i){
+      return{name:nameFrom(i.title,i.file),file:i.file,href:i.href,author:i.author,desc:i.desc,show:i.mostrar!==false,date:i.date,
+             old:/deprecated|viej|old/i.test(i.file)};
+    });
+  }).catch(function(){return null});
+}
 var fresh=/[?&]nocache/.test(location.search)?null:cacheGet(false);
-(fresh?Promise.resolve(fresh):load()).then(show).catch(function(){
+loadManifest().then(function(m){return m||(fresh?fresh:load())}).then(show).catch(function(){
   var old=cacheGet(true);           // si GitHub no responde, se usa lo último que se guardó
   if(old){show(old);return}
   var h=resetAt?new Date(resetAt).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):'';

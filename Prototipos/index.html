@@ -10,19 +10,24 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:860px;margin:0 auto;padding:28px 16px 60px}
+main{max-width:900px;margin:0 auto;padding:28px 16px 60px}
 h1{margin:0 0 4px;font-size:28px;letter-spacing:.01em}
 .sub{margin:0 0 20px;color:var(--muted)}
-.bar{display:flex;gap:10px;align-items:center;margin:0 0 16px}
-input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px 13px;font:inherit}
-input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.bar{display:flex;gap:10px;align-items:center;margin:0 0 16px;flex-wrap:wrap}
+input,select{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px 13px;font:inherit}
+input{flex:1;min-width:150px}
+select{padding-right:8px}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .count{color:var(--muted);font-size:14px;white-space:nowrap}
-ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-a.card{display:block;height:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 15px;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
+ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+li{display:flex}
+a.card{display:flex;flex-direction:column;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 16px;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
 a.card:hover,a.card:focus-visible{border-color:var(--accent);transform:translateY(-1px);outline:none}
-.n{font-weight:700;font-size:17px;line-height:1.25}
-.t{color:var(--muted);font-size:14px;margin-top:3px}
-.f{color:#7d7365;font-size:12.5px;margin-top:8px;word-break:break-all}
+.n{font-weight:700;font-size:18px;line-height:1.25}
+.a{color:var(--accent);font-size:13.5px;margin-top:2px}
+.d{color:var(--ink);opacity:.85;font-size:14.5px;margin-top:8px;flex:1}
+.d.none{color:var(--muted);font-style:italic;opacity:1}
+.m{color:var(--muted);font-size:12.5px;margin-top:12px;padding-top:9px;border-top:1px solid var(--line)}
 li.old a.card{opacity:.55}
 .tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:#3a332b;color:var(--muted);font-size:11px;font-weight:500;vertical-align:2px}
 .msg{color:var(--muted);padding:18px 0}
@@ -35,66 +40,122 @@ li.old a.card{opacity:.55}
   <p class="sub">Juegos de mesa en versión HTML, para probar en el navegador.</p>
   <div class="bar">
     <input id="q" type="search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar prototipo">
+    <select id="sort" aria-label="Ordenar">
+      <option value="date">Más recientes</option>
+      <option value="name">A–Z</option>
+    </select>
     <span class="count" id="count"></span>
   </div>
   <div class="msg" id="msg">Cargando…</div>
   <ul id="list"></ul>
 </main>
 <script>
-/* Se actualiza solo: lee la carpeta del repo en GitHub cada vez que alguien entra.
+/* Se actualiza solo: lee la carpeta del repo en GitHub y cada prototipo por dentro.
+   De cada prototipo toma:
+     nombre      → <title> (lo que va antes de " · " o " - "); si no hay, el nombre del archivo
+     autor       → <meta name="author" content="...">
+     descripción → <meta name="description" content="...">
+     fecha       → último cambio del archivo en GitHub
    Si cambia el nombre del repo o de la carpeta, se corrige acá. */
 var OWNER='RomanRipari', REPO='RomanRipari.github.io', PATH='Prototipos';
+var DEFAULT_AUTHOR='';          // por si un prototipo no declara autor; vacío = no mostrar nada
+var CACHE_KEY='prototipos-v2', CACHE_MIN=180;   // los datos se guardan 3 horas en el navegador
 
 var list=document.getElementById('list'), msg=document.getElementById('msg'),
-    q=document.getElementById('q'), count=document.getElementById('count'), items=[];
+    q=document.getElementById('q'), sortEl=document.getElementById('sort'),
+    count=document.getElementById('count'), items=[];
 
-function pretty(name){            // "AjedrezDeDedos" -> "Ajedrez De Dedos"
+function pretty(name){
   return name.replace(/\.html?$/i,'').replace(/[_-]+/g,' ').replace(/([a-záéíóúñ])([A-Z])/g,'$1 $2').trim();
 }
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function fecha(iso){if(!iso)return '';var d=new Date(iso);return d.getDate()+' '+MESES[d.getMonth()]+' '+d.getFullYear()}
 
-function titleOf(url){            // trae el <title> de cada prototipo (mismo sitio, sin problemas de CORS)
-  return fetch(url).then(function(r){return r.ok?r.text():''}).then(function(t){
-    var m=t.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-    return m?m[1].replace(/\s+/g,' ').trim():'';
+function infoOf(url){            // lee título, autor y descripción del propio HTML (mismo sitio: sin CORS)
+  return fetch(url).then(function(r){return r.ok?r.text():null}).then(function(t){
+    if(t===null)return null;
+    var d=new DOMParser().parseFromString(t,'text/html');
+    var meta=function(n){var m=d.querySelector('meta[name="'+n+'"]');return m?(m.getAttribute('content')||'').trim():''};
+    return{title:(d.title||'').replace(/\s+/g,' ').trim(),author:meta('author'),desc:meta('description')};
+  }).catch(function(){return null});
+}
+function dateOf(path){            // fecha del último commit que tocó ese archivo
+  return fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/commits?per_page=1&path='+encodeURIComponent(path),
+    {headers:{Accept:'application/vnd.github+json'}})
+  .then(function(r){return r.ok?r.json():[]}).then(function(c){
+    return c&&c[0]&&c[0].commit?(c[0].commit.committer||c[0].commit.author).date:'';
   }).catch(function(){return ''});
+}
+function nameFrom(title,file){
+  var n=(title||'').split(/\s+[·|–—-]\s+/)[0].trim();
+  return n||pretty(file);
 }
 
 function render(){
-  var f=q.value.trim().toLowerCase();
-  var shown=items.filter(function(i){return !f||(i.name+' '+i.title+' '+i.file).toLowerCase().indexOf(f)>=0});
+  var f=q.value.trim().toLowerCase(), by=sortEl.value;
+  var shown=items.filter(function(i){return !f||(i.name+' '+i.author+' '+i.desc+' '+i.file).toLowerCase().indexOf(f)>=0});
+  shown.sort(function(a,b){
+    if(a.old!==b.old)return a.old?1:-1;
+    if(by==='date'&&a.date!==b.date)return a.date<b.date?1:-1;     // sin fecha, al final
+    return a.name.localeCompare(b.name,'es',{sensitivity:'base'});
+  });
   list.innerHTML=shown.map(function(i){
-    var showT=i.title&&i.title.toLowerCase().replace(/\W/g,'')!==i.name.toLowerCase().replace(/\W/g,'');
+    var autor=i.author||DEFAULT_AUTHOR;
     return '<li class="'+(i.old?'old':'')+'"><a class="card" href="'+esc(i.href)+'">'+
-      '<div class="n">'+esc(i.name)+(i.old?'<span class="tag">vieja</span>':'')+(i.dir?'<span class="tag">carpeta</span>':'')+'</div>'+
-      (showT?'<div class="t">'+esc(i.title)+'</div>':'')+
-      '<div class="f">'+esc(i.file)+'</div></a></li>';
+      '<div class="n">'+esc(i.name)+(i.old?'<span class="tag">vieja</span>':'')+'</div>'+
+      (autor?'<div class="a">'+esc(autor)+'</div>':'')+
+      (i.desc?'<div class="d">'+esc(i.desc)+'</div>':'<div class="d none">Sin descripción</div>')+
+      (i.date?'<div class="m">Última modificación: '+fecha(i.date)+'</div>':'')+
+      '</a></li>';
   }).join('');
   count.textContent=shown.length+(shown.length===1?' prototipo':' prototipos');
   msg.style.display=shown.length?'none':'block';
   if(!shown.length&&items.length)msg.textContent='No hay nada que coincida con esa búsqueda.';
 }
 q.addEventListener('input',render);
+sortEl.addEventListener('change',render);
 
-fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+PATH,{headers:{Accept:'application/vnd.github+json'}})
-.then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
-.then(function(files){
-  var jobs=files.filter(function(f){
-    if(f.type==='file')return /\.html?$/i.test(f.name)&&f.name.toLowerCase()!=='index.html';
-    return f.type==='dir';          // las carpetas se muestran solo si adentro tienen un index.html
-  }).map(function(f){
-    var isDir=f.type==='dir', href=isDir?encodeURI(f.name)+'/':encodeURI(f.name);
-    return titleOf(isDir?href+'index.html':href).then(function(t){
-      if(isDir&&!t)return null;       // sin index.html (o sin título): no es un prototipo
-      return{name:pretty(f.name),file:f.name,href:href,title:t,dir:isDir,old:/deprecated|viej|old/i.test(f.name)};
-    });
-  });
-  return Promise.all(jobs);
-}).then(function(all){
-  items=all.filter(Boolean).sort(function(a,b){return a.old-b.old||a.name.localeCompare(b.name,'es',{sensitivity:'base'})});
+function cacheGet(any){
+  try{var c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');
+    if(c&&c.items&&(any||(Date.now()-c.t)<CACHE_MIN*60000))return c.items}catch(e){}
+  return null;
+}
+function show(list_){
+  items=list_;
   if(!items.length){msg.textContent='Todavía no hay prototipos acá.';count.textContent='';return}
   render();
-}).catch(function(e){
+}
+
+function load(){
+  return fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+PATH,{headers:{Accept:'application/vnd.github+json'}})
+  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+  .then(function(files){
+    var jobs=files.filter(function(f){
+      if(f.type==='file')return /\.html?$/i.test(f.name)&&f.name.toLowerCase()!=='index.html';
+      return f.type==='dir';        // las carpetas se muestran solo si adentro tienen un index.html
+    }).map(function(f){
+      var isDir=f.type==='dir', href=isDir?encodeURI(f.name)+'/':encodeURI(f.name);
+      var file=isDir?f.name+'/index.html':f.name;
+      return Promise.all([infoOf(isDir?href+'index.html':href),dateOf(PATH+'/'+file)]).then(function(r){
+        var info=r[0];
+        if(!info)return null;       // carpeta sin index.html: no es un prototipo
+        return{name:nameFrom(info.title,f.name),file:f.name,href:href,author:info.author,desc:info.desc,date:r[1],
+               old:/deprecated|viej|old/i.test(f.name)};
+      });
+    });
+    return Promise.all(jobs);
+  }).then(function(all){
+    var out=all.filter(Boolean);
+    try{localStorage.setItem(CACHE_KEY,JSON.stringify({t:Date.now(),items:out}))}catch(e){}
+    return out;
+  });
+}
+
+var fresh=/[?&]nocache/.test(location.search)?null:cacheGet(false);
+(fresh?Promise.resolve(fresh):load()).then(show).catch(function(){
+  var old=cacheGet(true);           // si GitHub no responde, se usa lo último que se guardó
+  if(old){show(old);return}
   msg.innerHTML='<b>No pude cargar el listado.</b> Probá de nuevo en unos minutos (GitHub limita cuántas veces se puede consultar por hora).';
   count.textContent='';
 });

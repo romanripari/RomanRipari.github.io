@@ -356,6 +356,15 @@ h1{margin:0;font-size:22px;letter-spacing:.16em}
 .st .tok svg{width:100%;height:100%}
 .st .mid .toks .tok{width:100%;max-width:46px;height:auto;aspect-ratio:1;padding:10%;border-radius:12px;border-width:2.5px}
 .st .mid .toks .tok svg{width:100%;height:100%}
+/* tabla de puntos del resumen */
+.sc{width:100%;border-collapse:collapse;margin:10px 0 6px;font-size:15px}
+.sc th{text-align:left;font-weight:600;color:var(--ink);padding:7px 4px}
+.sc td{text-align:center;font-weight:800;padding:7px 4px;width:27%}
+.sc thead td{font-size:14px;border-bottom:2px solid var(--line);padding-bottom:6px}
+.sc .h{color:var(--me)}.sc .r{color:var(--rv)}
+.sc tr.sec th{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#B26A00;padding-top:12px;border-bottom:1px solid var(--line)}
+.sc tbody tr:not(.sec) td,.sc tbody tr:not(.sec) th{border-bottom:1px solid #EDF1F6}
+.sc tr.tot th,.sc tr.tot td{font-size:22px;font-weight:900;border-top:2px solid var(--ink);border-bottom:0;padding-top:10px}
 </style></head><body><div id="app"></div>
 <script>
 // ============================================================================
@@ -941,7 +950,7 @@ function tileCell(t){
     '<div class="zn zt">'+slot(c1,o!==null&&w1,o!==null&&!w1&&o!==-1,justPlayed)+'</div>'+
     '<div class="mid">'+glyphHtml(s0)+'<div class="toks">'+t.syms.map(y=>'<div class="tok" style="'+ing(y)+'">'+SYMSVG[y]+'</div>').join('')+'</div></div>'+
     '<div class="zn zb">'+slot(c0,o!==null&&w0,o!==null&&!w0&&o!==-1,justPlayed)+'</div>'+
-    '<span class="no">'+(t.type+1)+'</span></div>';
+    '</div>';
 }
 // puesto que se está mirando: el que tocaste, el elegido, el forzado o el último jugado
 function focusTile(){
@@ -1078,7 +1087,15 @@ function sumView(){
   let h='<div class="modal" data-a="sum"><div class="sheet" data-a="noop"><h2>Fin de la ronda '+g.round+'</h2>';
   h+='<h3>Platos</h3><div class="res">'+rows+'</div>';
   const fin=g.over?finalScores(g):null,cp=consPts(g);
-  h+='<p class="muted">Duelos ganados: Vos '+ev.duel[0]+' · Rival '+ev.duel[1]+'. Fichitas de consuelo (1 por duelo perdido): Vos +'+ev.cons[0]+' · Rival +'+ev.cons[1]+'. Platos: Vos +'+ev.pts[0]+' · Rival +'+ev.pts[1]+'.</p><div class="big">Ronda: Vos +'+ev.pts[0]+' · Rival +'+ev.pts[1]+'</div><div class="big" style="font-size:16px;color:var(--muted)">Puntos: Vos '+g.scores[0]+' · Rival '+g.scores[1]+'</div><p class="muted">Fichitas de consuelo juntadas: <b>Vos '+g.cf[0]+' · Rival '+g.cf[1]+'</b>. Al final de la partida, cada '+CONS_DIV+' fichitas valen 1 punto.</p>'+(g.over?'<div class="big">Con las fichitas: Vos +'+cp[0]+' · Rival +'+cp[1]+'<br>Final: Vos '+fin[0]+' · Rival '+fin[1]+'</div>':'');
+  const tr=(lab,a,b,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><th>'+lab+'</th><td class="h">'+a+'</td><td class="r">'+b+'</td></tr>';
+  h+='<table class="sc"><thead><tr><th></th><td class="h">Vos</td><td class="r">Rival</td></tr></thead><tbody>'+
+    '<tr class="sec"><th colspan="3">Esta ronda</th></tr>'+
+    tr('Platos','+'+ev.pts[0]+' pts','+'+ev.pts[1]+' pts')+
+    tr('Fichitas de consuelo','+'+ev.cons[0],'+'+ev.cons[1])+
+    '<tr class="sec"><th colspan="3">'+(g.over?'Total de la partida':'Acumulado')+'</th></tr>'+
+    tr('Puntos de Platos',g.scores[0],g.scores[1])+
+    (g.over?tr('Fichitas (cada '+CONS_DIV+' = 1 pt)',g.cf[0]+' → +'+cp[0]+' pts',g.cf[1]+' → +'+cp[1]+' pts')+tr('TOTAL',fin[0],fin[1],'tot'):tr('Fichitas de consuelo',g.cf[0],g.cf[1]))+
+    '</tbody></table>'+(g.over?'':'<p class="muted">Al final de la partida, cada '+CONS_DIV+' fichitas valen 1 punto.</p>');
   if(!g.over){
     const left=ev.left[0],tot=left.reduce((x,y)=>x+y,0);
     h+='<h3>Ingredientes sobrantes</h3>';
@@ -1092,9 +1109,8 @@ function sumView(){
   }
   if(g.over){
     const wn=winnerOf(g);
-    h+='<p class="muted">Platos cobrados en la partida: Vos '+g.cnt[0]+' · Rival '+g.cnt[1]+'.</p>';
     h+='<div class="big">'+(wn.by==='empate'?'Empate total':wn.w===0?'¡Ganaste la partida!':'Ganó el Rival')+'</div>';
-    if(wn.by==='contratos')h+='<p class="muted">Empate en puntos: gana quien cobró menos Platos.</p>';
+    if(wn.by==='contratos')h+='<p class="muted">Empate en puntos: gana quien cobró menos Platos ('+g.cnt[0]+' vos, '+g.cnt[1]+' el Rival).</p>';
     if(wn.by==='empate')h+='<p class="muted">Mismos puntos y mismos Platos cobrados.</p>';
   }else h+='<p class="muted"><b class="spun">⟲</b> Los puestos dan vuelta su cartel, se reparten '+NT*PER_TILE+' ingredientes nuevos y salen '+NPUB+' Platos nuevos.</p>';
   h+='<div class="row"><button class="btn" data-a="sum">Ver tablero</button><button class="btn primary" data-a="next">'+(g.over?'Nueva partida':'Siguiente ronda')+'</button></div></div></div>';

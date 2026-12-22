@@ -370,6 +370,14 @@ h1{margin:0;font-size:22px;letter-spacing:.16em}
 /* itch.io (y otros marcos con scrolling=no): el scroll lo hace la propia app, no la ventana */
 html,body{height:100%;overflow:hidden}
 #app{height:100vh;height:100dvh;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;box-sizing:border-box}
+
+/* Pancito: blanco, sin color propio */
+.sy.pn{--c:#26303C;--b:#FFFFFF}
+.sy.pn svg{width:100%;height:100%}
+.pc .sy.pn{width:24px;height:24px;padding:2px}
+.tally .pan{width:18px;height:18px}.tally .pan svg{width:18px;height:18px;vertical-align:-4px}
+.tally span.pan{background:none;border:0;border-radius:0;padding:0;display:inline-flex;vertical-align:middle}
+.tally .cf{font-style:normal;display:inline-flex;align-items:center;gap:2px;margin-left:5px;font-weight:800}
 </style></head><body><div id="app"></div>
 <script>
 // ============================================================================
@@ -383,7 +391,9 @@ const COMMON={
   KEEP:3,             // fichas que se pueden guardar para la ronda siguiente
   NPUB:5,             // pedidos públicos por ronda
   CONSUELO:1,         // fichitas de consuelo por cada duelo perdido
-  CONS_DIV:2,         // al final de la partida, 1 punto cada CONS_DIV fichitas de consuelo
+  CONS_DIV:2,         // al final de la partida, 1 punto cada CONS_DIV Pancitos que sobran
+  PAN_PLATOS:0.5,     // fracción de los Platos que piden 1 Pancito (además de los ingredientes)
+  PAN_EXTRA:1,        // puntos extra que vale un Plato que pide Pancito
   PEDIDO_SIZES:[3,4], // un pedido pide 3 o 4 fichas
   SOLO_UNO:false,     // true: solo pedidos que NO pueden juntar los dos jugadores en una misma ronda (con el reparto de fichas de SUPPLY)
   PTS:[2,3,5,7],      // puntos de cada nivel de dificultad, del más fácil al más difícil
@@ -549,11 +559,14 @@ function whyText(res,c0,c1){
 
 // ====== PEDIDOS (contratos) ======
 function symText(v){let s='';for(let i=0;i<NS;i++)for(let k=0;k<v[i];k++)s+=SYM[i].e;return s}
-function contractOk(k,tok){for(let i=0;i<NS;i++)if(tok[i]<k.v[i])return false;return true}
+// pan = Pancitos que tiene el jugador: un Plato con k.pan pide además esa cantidad de Pancitos (que se gastan)
+function contractOk(k,tok,pan){for(let i=0;i<NS;i++)if(tok[i]<k.v[i])return false;return !(k.pan>0)||pan>=k.pan}
+// Pancitos que tiene p ahora: los que traía + 1 por cada duelo perdido de esta ronda − los que gastó en Platos
+function panNow(r,p){let l=0;for(const t of r.tiles)if(t.owner===1-p)l++;return r.pan0[p]+l*CONSUELO-r.spent[p]}
 // Se generan TODAS las combinaciones de PEDIDO_SIZES fichas que se pueden armar con SUPPLY. Los puntos salen de la
 // chance de juntar esas fichas en una ronda (50% por duelo, simulada con semilla fija): se quitan los QUITAR_FACILES más fáciles y el resto se reparte en niveles (TIER_REPARTO y PTS).
 function genPedidos(){
-  if(CFG.PEDIDOS_A_MANO)return CFG.PEDIDOS_A_MANO.map(([v,pts],i)=>({id:i,v,pts,tier:Math.max(0,CFG.PTS.indexOf(pts)),chance:0}));
+  if(CFG.PEDIDOS_A_MANO)return CFG.PEDIDOS_A_MANO.map(([v,pts],i)=>({id:i,v,pts,pan:0,tier:Math.max(0,CFG.PTS.indexOf(pts)),chance:0}));
   const all=[];
   const rec=(i,left,cur)=>{if(i===NS){if(left===0)all.push(cur.slice());return}for(let q=0;q<=Math.min(left,SUPPLY[i]);q++){cur[i]=q;rec(i+1,left-q,cur)}};
   for(const n of CFG.PEDIDO_SIZES)rec(0,n,[]);
@@ -571,7 +584,9 @@ function genPedidos(){
   P=P.slice(Math.min(CFG.QUITAR_FACILES||0,P.length-1));   // se descartan los más fáciles
   // niveles de puntos por posición en el ranking (del más fácil al más difícil), según TIER_REPARTO
   const tot=CFG.TIER_REPARTO.reduce((a,b)=>a+b,0);let acc=0;const edge=CFG.TIER_REPARTO.map(x=>Math.round((acc+=x)/tot*P.length));
-  return P.map((k,id)=>{const tier=edge.findIndex(e=>id<e);return Object.assign(k,{id,tier,pts:CFG.PTS[tier]})});
+  // la mitad (PAN_PLATOS) de los Platos, alternados en el ranking para que haya en todos los niveles, piden además 1 Pancito y valen PAN_EXTRA puntos más
+  const f=CFG.PAN_PLATOS||0;
+  return P.map((k,id)=>{const tier=edge.findIndex(e=>id<e);const pan=Math.floor((id+1)*f)>Math.floor(id*f)?1:0;return Object.assign(k,{id,tier,pan,pts:CFG.PTS[tier]+(pan?CFG.PAN_EXTRA:0)})});
 }
 function newGame(o){
   o=o||{};
@@ -597,7 +612,7 @@ function dealRound(g){
   if(pub.length<NPUB){g.cdeck=shuffle(CONTRACTS.filter(k=>pub.indexOf(k)<0));pub=pub.concat(g.cdeck.splice(0,NPUB-pub.length))}
   pub.sort((a,b)=>a.pts-b.pts||a.id-b.id);
   g.r={hands:[sortHand(d.slice(0,HAND)),sortHand(d.slice(HAND,2*HAND))],tiles,pub,
-       cl:pub.map(()=>null),stock:[g.keep[0].slice(),g.keep[1].slice()],carry:[g.keep[0].slice(),g.keep[1].slice()],
+       cl:pub.map(()=>null),pan0:[g.cf[0],g.cf[1]],spent:[0,0],stock:[g.keep[0].slice(),g.keep[1].slice()],carry:[g.keep[0].slice(),g.keep[1].slice()],
        pts:[0,0],n:[0,0],log:[],
        leader:(g.first+g.round-1)%2,duel:0,stage:'lead',tile:-1,lead:null,last:null,done:false,res:null,
        closeTurn:-1,cp:[false,false],closed:false,lastW:-1};
@@ -639,11 +654,12 @@ function pendingSyms(r){const t=zeros();for(const x of r.tiles)if(x.owner===null
 
 // ====== COBRO ======
 // Un pedido lo cobra el primero que junta las fichas que pide y quiere gastarlas. Las fichas gastadas se descartan.
-function claimable(r,p){const o=[];r.pub.forEach((k,i)=>{if(r.cl[i]===null&&contractOk(k,r.stock[p]))o.push(i)});return o}
+function claimable(r,p){const o=[];r.pub.forEach((k,i)=>{if(r.cl[i]===null&&contractOk(k,r.stock[p],panNow(r,p)))o.push(i)});return o}
 function claim(r,p,i){
   const k=r.pub[i];
-  if(r.cl[i]!==null||!contractOk(k,r.stock[p]))return false;
+  if(r.cl[i]!==null||!contractOk(k,r.stock[p],panNow(r,p)))return false;
   for(let s=0;s<NS;s++)r.stock[p][s]-=k.v[s];
+  r.spent[p]+=k.pan||0;
   r.cl[i]=p;r.pts[p]+=k.pts;r.n[p]++;
   const e={p,i,when:r.done?'cierre':'duelo'};r.log.push(e);
   if(r.last&&!r.done)r.last.claims.push(e);
@@ -676,9 +692,10 @@ function closeRound(g,keepH){
   const r=g.r;if(r.res)return r.res;
   const ev={pts:r.pts.slice(),n:r.n.slice(),left:[r.stock[0].slice(),r.stock[1].slice()],claims:r.log.slice(),
             duel:[0,1].map(p=>r.tiles.filter(t=>t.owner===p).length)};
-  ev.cons=ev.duel.map(w=>(NT-w)*CONSUELO);
+  ev.cons=ev.duel.map(w=>(NT-w)*CONSUELO);   // Pancitos ganados en la ronda
+  ev.spent=r.spent.slice();                  // Pancitos gastados en Platos
   r.res=ev;
-  for(let p=0;p<2;p++){g.scores[p]+=ev.pts[p];g.cf[p]+=ev.cons[p];g.cnt[p]+=ev.n[p]}
+  for(let p=0;p<2;p++){g.scores[p]+=ev.pts[p];g.cf[p]+=ev.cons[p]-ev.spent[p];g.cnt[p]+=ev.n[p]}
   g.hist.push(ev);
   if(g.round>=MAXR)g.over=true;
   return ev;
@@ -705,11 +722,13 @@ const POL={thr:[5,5],cons:[1,1]};
 let WGT=[]; // lo escasas que son las fichas (se arma en onMode)
 function onMode(){WGT=SUPPLY.map(n=>Math.max(...SUPPLY)/n);POL.thr=[CFG.BOT.thr,CFG.BOT.thr];POL.cons=[CFG.BOT.cons/CONS_DIV,CFG.BOT.cons/CONS_DIV]}
 // De los pedidos sin cobrar que se pueden pagar con estas fichas, el conjunto que más puntos da (si empatan, el que gasta menos fichas valiosas)
-function bestPlan(av,stock){
+// pan = Pancitos disponibles; cada Pancito gastado cuesta 1/CONS_DIV punto (lo que valdría al final si sobrara)
+function bestPlan(av,stock,pan){
   const n=av.length;let best=0,bs=0,bu=1e9;
   for(let m=1;m<(1<<n);m++){
-    const need=zeros();let s=0;
-    for(let j=0;j<n;j++)if(m>>j&1){const k=av[j].k;for(let i=0;i<NS;i++)need[i]+=k.v[i];s+=k.pts}
+    const need=zeros();let s=0,np=0;
+    for(let j=0;j<n;j++)if(m>>j&1){const k=av[j].k;for(let i=0;i<NS;i++)need[i]+=k.v[i];s+=k.pts-(k.pan||0)/CONS_DIV;np+=k.pan||0}
+    if(np>pan)continue;
     let ok=true,u=0;for(let i=0;i<NS;i++){if(need[i]>stock[i]){ok=false;break}u+=need[i]*WGT[i]}
     if(ok&&(s>bs||(s===bs&&u<bu))){bs=s;bu=u;best=m}
   }
@@ -735,23 +754,23 @@ function impTile(S,p,syms){
 function lsFrom(r,hands,noCon){
   const own=r.tiles.map(t=>t.owner),stock=[r.stock[0].slice(),r.stock[1].slice()],pen=zeros(),wins=[0,0];
   r.tiles.forEach(t=>{if(t.owner===null)for(const s of t.syms)pen[s]++;else if(t.owner>=0)wins[t.owner]++});
-  return{tiles:r.tiles,own,hand:[hands[0].slice(),hands[1].slice()],leader:r.leader,duel:r.duel,stock,pen,wins,
+  return{tiles:r.tiles,own,hand:[hands[0].slice(),hands[1].slice()],leader:r.leader,duel:r.duel,stock,pen,wins,pan:[panNow(r,0),panNow(r,1)],
          av:noCon?[]:availOf(r),pts:r.pts.slice(),lastW:-1};
 }
 function lsLegal(S,p,ti){const t=S.tiles[ti],h=S.hand[p],o=[];for(let i=0;i<h.length;i++)if(legalCard(t,p,h[i]))o.push(h[i]);return o.length?o:h}
 function lsClaim(S,p,it){
   for(let s=0;s<NS;s++)S.stock[p][s]-=it.k.v[s];
-  S.pts[p]+=it.k.pts;S.av=S.av.filter(x=>x!==it);
+  S.pan[p]-=it.k.pan||0;S.pts[p]+=it.k.pts-(it.k.pan||0)/CONS_DIV;S.av=S.av.filter(x=>x!==it);
 }
 // resuelve el duelo en el puesto ti con S.leader conduciendo; después cobra el ganador (salvo en el último duelo)
 function lsResolve(S,ti,c0,c1){
   const t=S.tiles[ti],res=resolveDuel(t,c0,c1,S.leader);
   S.own[ti]=res.w;for(const s of t.syms)S.pen[s]--;
-  if(res.w>=0){for(const s of t.syms)S.stock[res.w][s]++;S.wins[res.w]++}
+  if(res.w>=0){for(const s of t.syms)S.stock[res.w][s]++;S.wins[res.w]++;S.pan[1-res.w]+=CONSUELO}
   S.duel++;S.leader=1-S.leader;
   if(S.duel>=NT)S.lastW=res.w>=0?res.w:S.leader;
   else if(res.w>=0){
-    const w=res.w,pl=bestPlan(S.av.filter(x=>x.k.pts>=POL.thr[w]),S.stock[w]);
+    const w=res.w,pl=bestPlan(S.av.filter(x=>x.k.pts>=POL.thr[w]),S.stock[w],S.pan[w]);
     for(const it of pl)lsClaim(S,w,it);
   }
   return res;
@@ -770,7 +789,7 @@ function closeSim(S){
     let acted=false;
     for(const p of [1-last,last]){
       if(cp[p])continue;
-      const pl=bestPlan(S.av,S.stock[p]);
+      const pl=bestPlan(S.av,S.stock[p],S.pan[p]);
       if(!pl.length){cp[p]=true;continue}
       lsClaim(S,p,pl.reduce((a,b)=>b.k.pts>a.k.pts?b:a));last=p;acted=true;break;
     }
@@ -845,13 +864,13 @@ function botChoose(g,p,K,noCon){
 // ---- decisiones reales del bot fuera de los duelos ----
 // Después de ganar un duelo (no el último): cobra lo que le conviene. Devuelve cuántos pedidos cobró.
 function botClaimNow(g,p){
-  const r=g.r,pl=bestPlan(availOf(r).filter(x=>x.k.pts>=POL.thr[p]),r.stock[p]);
+  const r=g.r,pl=bestPlan(availOf(r).filter(x=>x.k.pts>=POL.thr[p]),r.stock[p],panNow(r,p));
   pl.forEach(x=>claim(r,p,x.i));
   return pl.length;
 }
 // Cobro de cierre: de a un pedido (el que más puntos da del mejor conjunto). -1 = pasa.
 function botCloseMove(g,p){
-  const r=g.r,pl=bestPlan(availOf(r),r.stock[p]);
+  const r=g.r,pl=bestPlan(availOf(r),r.stock[p],panNow(r,p));
   return pl.length?pl.reduce((a,b)=>b.k.pts>a.k.pts?b:a).i:-1;
 }
 // Jugador "al azar" (para comparar en simulaciones)
@@ -875,7 +894,11 @@ let SYMSVG=[];
 // se llama al elegir el modo (6 u 8 puestos): rearma la config y las medidas de la pantalla
 function setupMode(key){applyMode(key);ui.mode=key;SYMSVG=SYM.map(y=>y.svg);document.documentElement.style.setProperty('--nt',NT);document.documentElement.style.setProperty('--hand',HAND);ui.keepSel=zeros()}
 setupMode(ui.mode);
-const PAN='<span class="pan">'+INGREDIENTS.find(x=>x.n==='pan').svg+'</span>';
+// El Pancito es blanco (no es un ingrediente: no tiene color propio)
+const PANW=INGREDIENTS.find(x=>x.n==='pan').svg.replace('#F9A03F','#E9EDF2').replace('#FFF3C9','#FFFFFF').replace('#F4D58A','#26303C');
+const PAN='<span class="pan">'+PANW+'</span>';
+const panChip='<span class="sy pn" title="Pancito">'+PANW+'</span>';
+const PMAX=()=>Math.max(...PTS)+(CFG.PAN_PLATOS>0?CFG.PAN_EXTRA:0);
 const ing=i=>'--c:'+SYM[i].c+';--b:'+SYM[i].b;
 const symB=i=>'<span class="sy" style="'+ing(i)+'">'+SYMSVG[i]+'</span>';
 function card(c,cls){return '<div class="card s'+c.s+(cls?' '+cls:'')+'"><span class="n">'+c.n+'</span><span class="e">'+SUITS[c.s].e+'</span></div>'}
@@ -904,11 +927,13 @@ function glyphHtml(s){
 function winHtml(k,tok,r){
   let h='';
   for(let i=0;i<NS;i++)for(let j=0;j<k.v[i];j++)h+='<span class="sy'+(j<tok[i]?' got':'')+'" style="'+ing(i)+'">'+SYMSVG[i]+'</span>';
+  if(k.pan)h+=panChip;
   return h;
 }
 function loseHtml(){return ''}
-function segs(k,tok){
-  const need=k.v.reduce((a,b)=>a+b,0);let have=0;for(let i=0;i<NS;i++)have+=Math.min(tok[i],k.v[i]);
+function segs(k,tok,pan){
+  let need=k.v.reduce((a,b)=>a+b,0),have=0;for(let i=0;i<NS;i++)have+=Math.min(tok[i],k.v[i]);
+  if(k.pan){need+=k.pan;have+=Math.min(pan,k.pan)}
   let h='';for(let i=0;i<need;i++)h+='<u'+(i<have?' class="on"':'')+'></u>';
   return h;
 }
@@ -916,16 +941,17 @@ function segs(k,tok){
 function claimMode(){const r=g&&g.r;return !!r&&!ui.busy&&ui.view==='play'&&(ui.claimNow||(r.done&&!r.closed&&r.closeTurn===0))}
 function pcHtml(k,i){
   const r=g.r,owner=r.cl[i];
-  const row=(p,lab)=>{const ok=owner===null&&contractOk(k,r.stock[p]);return '<span class="pl '+(p===0?'me':'rv')+(ok?' bien':'')+'"><b>'+lab+'</b><i class="seg">'+segs(k,r.stock[p])+'</i></span>'};
+  const row=(p,lab)=>{const ok=owner===null&&contractOk(k,r.stock[p],panNow(r,p));return '<span class="pl '+(p===0?'me':'rv')+(ok?' bien':'')+'"><b>'+lab+'</b><i class="seg">'+segs(k,r.stock[p],panNow(r,p))+'</i></span>'};
   let cls='pc',tag='';
   if(owner!==null){cls+=owner===0?' w0':' w1';tag='<em class="wt '+(owner===0?'me':'rv')+'">'+(owner===0?'Vos':'Rival')+'</em>'}
   else if(r.closed)cls+=' wn';
-  if(claimMode()&&owner===null&&contractOk(k,r.stock[0])){cls+=' can';tag='<button class="btn small cobrar" data-a="claim" data-v="'+i+'">Cobrar</button>'}
+  if(claimMode()&&owner===null&&contractOk(k,r.stock[0],panNow(r,0))){cls+=' can';tag='<button class="btn small cobrar" data-a="claim" data-v="'+i+'">Cobrar</button>'}
   return '<div class="'+cls+'"><div class="l1"><span class="pts">+'+k.pts+'</span><span class="rq">'+winHtml(k,zeros())+'</span>'+tag+'</div>'+(owner===null?'<div class="l2">'+row(0,'Vos')+row(1,'Rival')+'</div>':'')+'</div>';
 }
 function tokList(p,tok){
   const t=tok||tokensOf(g.r,p);let h='';
   for(let i=0;i<NS;i++)if(t[i]>0)h+='<span class="gc">'+symB(i)+'<b>×'+t[i]+'</b></span>';
+  if(!tok&&panNow(g.r,p)>0)h+='<span class="gc">'+panChip+'<b>×'+panNow(g.r,p)+'</b></span>';
   return h||'<span style="color:var(--muted)">—</span>';
 }
 function isHumanTurn(){const r=g.r;return !r.done&&(r.stage==='lead'?r.leader===0:r.leader===1)}
@@ -1031,8 +1057,8 @@ function startView(){
   '<div class="how"><h2>Cómo se juega</h2><ol>'+
   step(1,'<b>En tu turno</b> elegí un puesto y bajá una carta que cumpla su <b>cartel</b> (la figura de arriba y abajo del puesto). Lo que está apagado no se puede jugar.')+
   step(2,'<b>Gana</b> el color que le gana al otro; si son del mismo color, el número mayor.'+legendHtml()+'<span class="x">Pero el cartel puede cambiar la regla:</span>'+chipsReglas())+
-  step(3,'<b>Ganás</b> los '+PER_TILE+' ingredientes del puesto. Si perdés, te llevás un <b>Pancito</b> (cada '+CONS_DIV+' Pancitos valen 1 punto al final). Cada ronda salen:<div class="mercs in">'+ingTxt()+'</div>')+
-  step(4,'Con los ingredientes armás los <b>Platos</b> que están a la vista (valen de '+Math.min(...PTS)+' a '+Math.max(...PTS)+' puntos). <b>Apenas ganás un duelo</b> podés cobrar un Plato… o esperar y arriesgarte a que el vecino lo cobre antes.')+
+  step(3,'<b>Ganás</b> los '+PER_TILE+' ingredientes del puesto. Si perdés, te llevás un <b>Pancito</b> (los que te sobren al final: cada '+CONS_DIV+' valen 1 punto). Cada ronda salen:<div class="mercs in">'+ingTxt()+'</div>')+
+  step(4,'Con los ingredientes armás los <b>Platos</b> que están a la vista (valen de '+Math.min(...PTS)+' a '+PMAX()+' puntos). <b>Apenas ganás un duelo</b> podés cobrar un Plato… o esperar y arriesgarte a que el vecino lo cobre antes. Los Platos con '+panChip+' piden además <b>1 Pancito</b> (se gasta) y valen 1 punto más.')+
   step(5,'<b>Al final de la ronda</b> cobrás los Platos que puedas y te guardás hasta '+KEEP+' ingredientes para la siguiente.')+
   step(6,'Son <b>'+MAXR+' rondas</b>. Cada una trae '+NPUB+' Platos nuevos y los puestos dan vuelta su cartel. Gana quien termine con más puntos.')+
   '</ol></div></div>';
@@ -1045,8 +1071,8 @@ function claimHint(){
 function playView(){
   const r=g.r,go=goState(),cm=claimMode();
   let h=topbar();
-  h+='<div class="status"><b>Ronda '+g.round+'/'+MAXR+' · '+(r.done?'Cobro de cierre':'Duelo '+Math.min(r.duel+1,NT)+'/'+NT)+'</b><div class="tally"><span class="h">Vos '+g.scores[0]+'<i class="cf">'+PAN+g.cf[0]+'</i></span><span class="r">Rival '+g.scores[1]+'<i class="cf">'+PAN+g.cf[1]+'</i></span></div></div>';
-  h+='<div class="sec">Platos · el primero que arma uno lo cobra y gasta esos ingredientes</div><div class="cons two">'+r.pub.map(pcHtml).join('')+'</div>';
+  h+='<div class="status"><b>Ronda '+g.round+'/'+MAXR+' · '+(r.done?'Cobro de cierre':'Duelo '+Math.min(r.duel+1,NT)+'/'+NT)+'</b><div class="tally"><span class="h">Vos '+g.scores[0]+'<i class="cf">'+PAN+panNow(r,0)+'</i></span><span class="r">Rival '+g.scores[1]+'<i class="cf">'+PAN+panNow(r,1)+'</i></span></div></div>';
+  h+='<div class="sec">Platos · el primero que arma uno lo cobra y gasta lo que pide</div><div class="cons two">'+r.pub.map(pcHtml).join('')+'</div>';
   h+='<div class="fichas"><span class="m"><b>Tus ingredientes</b> '+tokList(0)+'</span><span class="t"><b>Rival</b> '+tokList(1)+'</span></div>';
   h+='<div class="sec">Los '+NT+' puestos'+(g.round>1?' · los carteles se dieron vuelta ⟲':'')+'</div><div class="awn sm"></div><div class="row8">'+r.tiles.map(tileCell).join('')+'</div>'+detHtml();
   let last=r.last?'<b>Puesto '+(r.tiles[r.last.tile].type+1)+':</b> '+(r.last.res.w===0?'ganaste':'ganó el Rival')+'. '+whyText(r.last.res,r.last.c0,r.last.c1):'Cada puesto da '+PER_TILE+' ingredientes a quien gane el duelo.';
@@ -1071,11 +1097,11 @@ function rulesView(){
   '<h3>1 · En tu turno</h3><p>Elegí un puesto y bajá una carta que cumpla su <b>cartel</b> (la figura de arriba y abajo del puesto): un color, números pares o impares, un rango… <b>Lo que está apagado no se puede jugar.</b> Después el otro responde en el mismo puesto. Conduce uno y después el otro, hasta completar los '+NT+' puestos. Con la primera ronda se sortea quién empieza y después se alterna.</p>'+
   '<p class="muted">Si no tenés ninguna carta posible, jugás una cualquiera y vale cero. Una carta ilegal pierde contra una legal; si las dos son ilegales, gana quien conducía.</p>'+
   '<h3>2 · Quién gana el duelo</h3>'+legendHtml()+'<p>Gana el color que le gana al otro. Con el mismo color, el número mayor. Pero el cartel del puesto puede <b>cambiar la regla</b>:</p>'+chipsReglas()+'<p class="muted">En MAYOR y MENOR decide primero el número y el color solo desempata.</p>'+
-  '<h3>3 · Qué te llevás</h3><p>Ganás los <b>'+PER_TILE+' ingredientes</b> del puesto. Quien pierde el duelo se lleva un <b>Pancito</b>; al final de la partida, cada <b>'+CONS_DIV+' Pancitos valen 1 punto</b>. Cada ronda hay: '+ingTxt()+', repartidos al azar de a '+PER_TILE+' por puesto.</p>'+
-  '<h3>4 · Armá los Platos</h3><p>Siempre hay <b>'+NPUB+' Platos</b> a la vista, de '+Math.min(...PTS)+' a '+Math.max(...PTS)+' puntos según lo difícil que son. Por ejemplo, <b>'+symB(0)+symB(0)+symB(SYM.length-1)+'</b> pide 2 '+SYM[0].n+' y 1 '+SYM[SYM.length-1].n+'. Cuando tenés los ingredientes, <b>cobrás</b> el Plato: los ingredientes se gastan y ganás sus puntos. Lo cobra el primero que lo arma, aunque el otro también pudiera.</p>'+
+  '<h3>3 · Qué te llevás</h3><p>Ganás los <b>'+PER_TILE+' ingredientes</b> del puesto. Quien pierde el duelo se lleva un <b>Pancito</b> '+panChip+'. Los Pancitos que te sobren al final de la partida valen <b>1 punto cada '+CONS_DIV+'</b>, pero también los podés gastar en Platos (ver 4). Cada ronda hay: '+ingTxt()+', repartidos al azar de a '+PER_TILE+' por puesto.</p>'+
+  '<h3>4 · Armá los Platos</h3><p>Siempre hay <b>'+NPUB+' Platos</b> a la vista, de '+Math.min(...PTS)+' a '+PMAX()+' puntos según lo difícil que son. Por ejemplo, <b>'+symB(0)+symB(0)+symB(SYM.length-1)+'</b> pide 2 '+SYM[0].n+' y 1 '+SYM[SYM.length-1].n+'. Cuando tenés los ingredientes, <b>cobrás</b> el Plato: los ingredientes se gastan y ganás sus puntos. Lo cobra el primero que lo arma, aunque el otro también pudiera.</p><p>Algunos Platos piden además <b>1 Pancito</b> '+panChip+': se gasta al cobrarlo y por eso valen <b>1 punto más</b> (un Pancito gastado ya no cuenta para el final). Tus Pancitos son tuyos: el rival no te los puede sacar.</p>'+
   '<p><b>Apenas ganás un duelo</b> podés cobrar los Platos que alcances… o esperar para uno mejor, pero el otro puede cobrarlo antes. <b>Al final de la ronda</b> hay un cobro de cierre: empieza quien ganó el último duelo y se cobra de a uno, alternando; quien pasa queda afuera. Los Platos que nadie cobró se descartan.</p>'+
   '<h3>5 · Entre rondas</h3><p>Podés <b>guardarte hasta '+KEEP+' ingredientes</b> sin gastar; el resto se pierde. Los puestos <b>dan vuelta su cartel</b> (⟲) y cambia su criterio, se reparten ingredientes nuevos y salen '+NPUB+' Platos nuevos.</p>'+
-  '<h3>6 · Final</h3><p>Son <b>'+MAXR+' rondas</b>. Gana quien tenga más puntos (los Platos cobrados más los Pancitos). Si hay empate, gana quien cobró <b>menos</b> Platos.</p>'+
+  '<h3>6 · Final</h3><p>Son <b>'+MAXR+' rondas</b>. Gana quien tenga más puntos (los Platos cobrados más los Pancitos que te sobren). Si hay empate, gana quien cobró <b>menos</b> Platos.</p>'+
   '<h3>Los '+NT+' puestos (cara A / cara B)</h3><div class="cats">'+cat+'</div>'+
   '<div class="row"><button class="btn primary" data-a="rules">Cerrar</button></div></div></div>';
 }
@@ -1097,11 +1123,12 @@ function sumView(){
   h+='<table class="sc"><thead><tr><th></th><td class="h">Vos</td><td class="r">Rival</td></tr></thead><tbody>'+
     '<tr class="sec"><th colspan="3">Esta ronda</th></tr>'+
     tr('Platos','+'+ev.pts[0]+' pts','+'+ev.pts[1]+' pts')+
-    tr('Pancitos','+'+ev.cons[0],'+'+ev.cons[1])+
+    tr('Pancitos ganados','+'+ev.cons[0],'+'+ev.cons[1])+
+    (ev.spent[0]+ev.spent[1]?tr('Pancitos gastados en Platos',ev.spent[0]?'−'+ev.spent[0]:'0',ev.spent[1]?'−'+ev.spent[1]:'0'):'')+
     '<tr class="sec"><th colspan="3">'+(g.over?'Total de la partida':'Acumulado')+'</th></tr>'+
     tr('Puntos de Platos',g.scores[0],g.scores[1])+
-    (g.over?tr('Pancitos (cada '+CONS_DIV+' = 1 pt)',g.cf[0]+' → +'+cp[0]+' pts',g.cf[1]+' → +'+cp[1]+' pts')+tr('TOTAL',fin[0],fin[1],'tot'):tr('Pancitos',g.cf[0],g.cf[1]))+
-    '</tbody></table>'+(g.over?'':'<p class="muted">Al final de la partida, cada '+CONS_DIV+' Pancitos valen 1 punto.</p>');
+    (g.over?tr('Pancitos que sobran (cada '+CONS_DIV+' = 1 pt)',g.cf[0]+' → +'+cp[0]+' pts',g.cf[1]+' → +'+cp[1]+' pts')+tr('TOTAL',fin[0],fin[1],'tot'):tr('Pancitos que te quedan',g.cf[0],g.cf[1]))+
+    '</tbody></table>'+(g.over?'':'<p class="muted">Los Pancitos que te sobren al final valen 1 punto cada '+CONS_DIV+'.</p>');
   if(!g.over){
     const left=ev.left[0],tot=left.reduce((x,y)=>x+y,0);
     h+='<h3>Ingredientes sobrantes</h3>';

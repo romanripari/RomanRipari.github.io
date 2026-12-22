@@ -342,6 +342,14 @@ h1{margin:0;font-size:22px;letter-spacing:.16em}
 .hand .card{aspect-ratio:1/1;border-radius:9px}
 .hand .card .n{font-size:46cqw}
 .hand .card .e .ic{width:42cqw;height:42cqw}
+/* cartas y casilleros de los duelos: cuadrados */
+.st .slot{aspect-ratio:1/1}
+.st .card.mc{aspect-ratio:1/1;border-radius:8px}
+.st .card.mc .n{font-size:50cqw}
+.st .card.mc .e .ic{width:46cqw;height:46cqw}
+/* el criterio va una sola vez, en el medio del puesto */
+.st .mid{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}
+.st .mid .toks{display:flex;gap:3px;justify-content:center;width:100%}
 </style></head><body><div id="app"></div>
 <script>
 // ============================================================================
@@ -924,9 +932,9 @@ function tileCell(t){
   const slot=(c,win,lose,pop)=>c?card(c,'mc'+(win?' win':'')+(lose?' lose':'')+(pop?' pop':'')):'<div class="slot"></div>';
   const justPlayed=ui.pop===i;
   return '<div class="'+cls.join(' ')+'" data-a="tile" data-v="'+i+'" aria-label="Puesto '+(t.type+1)+'">'+
-    '<div class="zn zt">'+glyphHtml(s1)+slot(c1,o!==null&&w1,o!==null&&!w1&&o!==-1,justPlayed)+'</div>'+
-    '<div class="toks">'+t.syms.map(y=>'<div class="tok" style="'+ing(y)+'">'+SYMSVG[y]+'</div>').join('')+'</div>'+
-    '<div class="zn zb">'+slot(c0,o!==null&&w0,o!==null&&!w0&&o!==-1,justPlayed)+glyphHtml(s0)+'</div>'+
+    '<div class="zn zt">'+slot(c1,o!==null&&w1,o!==null&&!w1&&o!==-1,justPlayed)+'</div>'+
+    '<div class="mid">'+glyphHtml(s0)+'<div class="toks">'+t.syms.map(y=>'<div class="tok" style="'+ing(y)+'">'+SYMSVG[y]+'</div>').join('')+'</div></div>'+
+    '<div class="zn zb">'+slot(c0,o!==null&&w0,o!==null&&!w0&&o!==-1,justPlayed)+'</div>'+
     '<span class="no">'+(t.type+1)+'</span></div>';
 }
 // puesto que se está mirando: el que tocaste, el elegido, el forzado o el último jugado

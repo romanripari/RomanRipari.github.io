@@ -337,6 +337,7 @@ h1{margin:0;font-size:22px;letter-spacing:.16em}
 .how .cy .ic:first-child{order:0}.how .cy .ic:last-child{order:2}
 .how .mercs{gap:6px 12px}
 .how .mercs .mi{display:inline-flex;align-items:center;gap:5px}
+.tally .cf{font-style:normal;font-weight:600;font-size:10.5px;color:var(--muted);margin-left:5px}
 </style></head><body><div id="app"></div>
 <script>
 // ============================================================================
@@ -349,7 +350,8 @@ const COMMON={
   PER_TILE:2,         // fichas de mercadería que trae cada puesto
   KEEP:3,             // fichas que se pueden guardar para la ronda siguiente
   NPUB:5,             // pedidos públicos por ronda
-  CONSUELO:1,         // puntos por cada duelo perdido
+  CONSUELO:1,         // fichitas de consuelo por cada duelo perdido
+  CONS_DIV:2,         // al final de la partida, 1 punto cada CONS_DIV fichitas de consuelo
   PEDIDO_SIZES:[3,4], // un pedido pide 3 o 4 fichas
   SOLO_UNO:false,     // true: solo pedidos que NO pueden juntar los dos jugadores en una misma ronda (con el reparto de fichas de SUPPLY)
   PTS:[2,3,5,7],      // puntos de cada nivel de dificultad, del más fácil al más difícil
@@ -361,7 +363,7 @@ const MODES={
     NUMS:5,             // cartas del 1 al NUMS en 3 colores (5 × 3 = 15 cartas)
     HAND:7,             // cartas por mano (se juegan NT)
     CENTER:4,           // (solo para "cerca/lejos del …", hoy no se usa)
-    ings:['queso','pan','vino'],
+    ings:['aceitunas','tomatitos','pepinillos'],
     SUPPLY:[6,4,2],     // fichas por ronda de cada ingrediente, en el orden de ings (suma = NT × PER_TILE)
     // Los pedidos se ordenan por facilidad (chance de juntar esas fichas en una ronda) y se reparten en niveles de puntos según TIER_REPARTO
     QUITAR_FACILES:5,   // se sacan los N pedidos más fáciles (de los 21 posibles quedan 16)
@@ -370,7 +372,7 @@ const MODES={
   },
   '8':{label:'PICADA COMPLETA',
     NT:8,NUMS:7,HAND:9,CENTER:4,
-    ings:['queso','salamín','pan','vino'],
+    ings:['queso','aceitunas','salamín','jamón'],
     SUPPLY:[6,4,4,2],
     QUITAR_FACILES:25,  // de los 50 posibles quedan 25
     TIER_REPARTO:[1,1,1,1],
@@ -382,6 +384,10 @@ const CFG={}; // la configuración activa (COMMON + el modo elegido); la arma ap
 
 // Mercaderías (ingredientes). Un modo usa los que nombra en ings, en ese orden.
 const INGREDIENTS=[
+  {n:'aceitunas',e:'🫒',c:'#2F6B3A',b:'#D3EBD6',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#26303C" stroke-width="4"><ellipse cx="36" cy="60" rx="21" ry="27" fill="#3F6B2A" transform="rotate(-22 36 60)"/><ellipse cx="65" cy="45" rx="20" ry="25" fill="#55873A" transform="rotate(28 65 45)"/></g><g stroke="#26303C" stroke-width="3"><circle cx="30" cy="68" r="7" fill="#E5412D"/><circle cx="72" cy="52" r="6.5" fill="#E5412D"/></g><path d="M25 46q4-9 11-11M60 28q5-5 11-4" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/></svg>'},
+  {n:'tomatitos',e:'🍅',c:'#D32F2F',b:'#FFD5D0',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#26303C" stroke-width="4"><circle cx="38" cy="62" r="25" fill="#E8453C"/><circle cx="68" cy="46" r="19" fill="#F25C4F"/></g><g fill="#3E9E3F" stroke="#26303C" stroke-width="3" stroke-linejoin="round"><path d="M38 37l-8 5 8-1 2 7 5-8 8 2-6-6 4-6z"/><path d="M68 28l-6 4 6-1 1 5 4-6 6 1-4-5 3-5z"/></g><path d="M22 60q2-9 10-12M60 46q2-5 7-7" fill="none" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/></svg>'},
+  {n:'pepinillos',e:'🥒',c:'#8BC12A',b:'#EAF7C0',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-35 50 50)"><rect x="9" y="30" width="82" height="40" rx="20" fill="#7CB518" stroke="#26303C" stroke-width="4"/><g fill="#5A8F0E"><circle cx="26" cy="42" r="3.2"/><circle cx="40" cy="58" r="3.2"/><circle cx="52" cy="40" r="3.2"/><circle cx="64" cy="58" r="3.2"/><circle cx="76" cy="44" r="3.2"/></g><path d="M20 38q24-6 56-2" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/></g></svg>'},
+  {n:'jamón',e:'🍖',c:'#EF6C00',b:'#FFE1C8',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-30 50 50)"><path d="M16 50c0-20 16-30 36-30s32 12 32 30-12 30-32 30c-8 0-12-4-16-4-10 0-20-6-20-26z" fill="#F0907A" stroke="#26303C" stroke-width="4" stroke-linejoin="round"/><path d="M30 38c10-8 28-8 40 2M30 58c12 6 28 6 40-2" fill="none" stroke="#FFC9BC" stroke-width="4" stroke-linecap="round"/><rect x="78" y="42" width="18" height="16" rx="4" fill="#FFFFFF" stroke="#26303C" stroke-width="4"/><circle cx="97" cy="42" r="6" fill="#FFFFFF" stroke="#26303C" stroke-width="3.5"/><circle cx="97" cy="58" r="6" fill="#FFFFFF" stroke="#26303C" stroke-width="3.5"/></g></svg>'},
   // n nombre · e emoji · c color fuerte (borde) · b fondo suave de la ficha · svg ilustración. Cada uno con su propio color, sin marrones.
   {n:'queso',e:'🧀',c:'#F2B705',b:'#FFF0A6',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><path d="M8 74 90 38Q96 36 96 42V76Q96 82 90 82H13Q5 82 8 74Z" fill="#FFD21F" stroke="#26303C" stroke-width="4" stroke-linejoin="round"/><path d="M10 72H96V82H12Q6 82 10 72Z" fill="#F2A900"/><circle cx="40" cy="66" r="6" fill="#F2A900"/><circle cx="64" cy="55" r="4.5" fill="#F2A900"/><circle cx="78" cy="68" r="4" fill="#F2A900"/></svg>'},
   {n:'salamín',e:'🌭',c:'#D81B60',b:'#FFC9DA',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-28 50 50)"><path d="M92 50h7M8 50H1" stroke="#26303C" stroke-width="4" stroke-linecap="round"/><rect x="8" y="31" width="84" height="38" rx="17" fill="#D81B60" stroke="#26303C" stroke-width="4"/><path d="M20 40h56" stroke="#F78FB3" stroke-width="4" stroke-linecap="round"/><circle cx="28" cy="54" r="3.3" fill="#FFE3EC"/><circle cx="44" cy="60" r="3.3" fill="#FFE3EC"/><circle cx="58" cy="50" r="3.3" fill="#FFE3EC"/><circle cx="72" cy="59" r="3.3" fill="#FFE3EC"/><circle cx="38" cy="47" r="2.6" fill="#FFE3EC"/><circle cx="66" cy="42" r="2.4" fill="#FFE3EC"/></g></svg>'},
@@ -430,7 +436,7 @@ function setRng(f){RNG=f}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(RNG()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
 
 // Constantes derivadas de la configuración: las rearma applyMode() cada vez que se elige un modo (6 u 8 puestos)
-let SYM,NS,NT,HAND,MAXR,NPUB,KEEP,SUPPLY,CONSUELO,CENTER,PER_TILE,NUMS,PTS,SYM_LIST,DECK,TYPES,CONTRACTS;
+let SYM,NS,NT,HAND,MAXR,NPUB,KEEP,SUPPLY,CONSUELO,CONS_DIV,CENTER,PER_TILE,NUMS,PTS,SYM_LIST,DECK,TYPES,CONTRACTS;
 const zeros=()=>new Array(NS).fill(0);
 const PED_CACHE={};
 let MODE_KEY=null;
@@ -439,7 +445,7 @@ function applyMode(key){
   for(const k in CFG)delete CFG[k];
   Object.assign(CFG,COMMON,MODES[key]);CFG.mode=key;MODE_KEY=key;
   SYM=CFG.ings.map(n=>INGREDIENTS.find(x=>x.n===n));NS=SYM.length;
-  NT=CFG.NT;HAND=CFG.HAND;MAXR=CFG.MAXR;NPUB=CFG.NPUB;KEEP=CFG.KEEP;SUPPLY=CFG.SUPPLY;CONSUELO=CFG.CONSUELO;CENTER=CFG.CENTER;PER_TILE=CFG.PER_TILE;NUMS=CFG.NUMS;PTS=CFG.PTS;
+  NT=CFG.NT;HAND=CFG.HAND;MAXR=CFG.MAXR;NPUB=CFG.NPUB;KEEP=CFG.KEEP;SUPPLY=CFG.SUPPLY;CONSUELO=CFG.CONSUELO;CONS_DIV=CFG.CONS_DIV;CENTER=CFG.CENTER;PER_TILE=CFG.PER_TILE;NUMS=CFG.NUMS;PTS=CFG.PTS;
   SYM_LIST=[];SUPPLY.forEach((n,i)=>{for(let j=0;j<n;j++)SYM_LIST.push(i)});
   if(SYM_LIST.length!==NT*PER_TILE)throw new Error('SUPPLY debe sumar NT × PER_TILE ('+(NT*PER_TILE)+')');
   // Cartas: 3 colores (azul, verde, roja) × números 1..NUMS
@@ -537,7 +543,7 @@ function genPedidos(){
 }
 function newGame(o){
   o=o||{};
-  const g={round:0,scores:[0,0],cnt:[0,0],first:Math.floor(RNG()*2),cdeck:shuffle(CONTRACTS),hist:[],r:null,over:false,keep:[zeros(),zeros()]};
+  const g={round:0,scores:[0,0],cf:[0,0],cnt:[0,0],first:Math.floor(RNG()*2),cdeck:shuffle(CONTRACTS),hist:[],r:null,over:false,keep:[zeros(),zeros()]};
   dealRound(g);
   return g;
 }
@@ -640,7 +646,7 @@ function closeRound(g,keepH){
             duel:[0,1].map(p=>r.tiles.filter(t=>t.owner===p).length)};
   ev.cons=ev.duel.map(w=>(NT-w)*CONSUELO);
   r.res=ev;
-  for(let p=0;p<2;p++){g.scores[p]+=ev.pts[p]+ev.cons[p];g.cnt[p]+=ev.n[p]}
+  for(let p=0;p<2;p++){g.scores[p]+=ev.pts[p];g.cf[p]+=ev.cons[p];g.cnt[p]+=ev.n[p]}
   g.hist.push(ev);
   if(g.round>=MAXR)g.over=true;
   return ev;
@@ -651,8 +657,12 @@ function setKeep(g,keepH){
   g.keep=[keepH?ok(keepH,r.stock[0]):autoKeep(r.stock[0]),autoKeep(r.stock[1])];
 }
 // Final: más puntos; si empatan, gana quien cumplió MENOS contratos; si sigue el empate, empate.
+// puntos por las fichitas de consuelo (se cuentan al final de la partida)
+const consPts=g=>g.cf.map(n=>Math.floor(n/CONS_DIV));
+function finalScores(g){const c=consPts(g);return[g.scores[0]+c[0],g.scores[1]+c[1]]}
 function winnerOf(g){
-  if(g.scores[0]!==g.scores[1])return{w:g.scores[0]>g.scores[1]?0:1,by:'puntos'};
+  const f=finalScores(g);
+  if(f[0]!==f[1])return{w:f[0]>f[1]?0:1,by:'puntos'};
   if(g.cnt[0]!==g.cnt[1])return{w:g.cnt[0]<g.cnt[1]?0:1,by:'contratos'};
   return{w:-1,by:'empate'};
 }
@@ -661,7 +671,7 @@ function winnerOf(g){
 // Política de cobro del bot: POL.thr[p] = puntos mínimos que tiene que valer un pedido para cobrarlo en pleno juego (en el cierre cobra lo que pueda).
 const POL={thr:[5,5],cons:[1,1]};
 let WGT=[]; // lo escasas que son las fichas (se arma en onMode)
-function onMode(){WGT=SUPPLY.map(n=>Math.max(...SUPPLY)/n);POL.thr=[CFG.BOT.thr,CFG.BOT.thr];POL.cons=[CFG.BOT.cons,CFG.BOT.cons]}
+function onMode(){WGT=SUPPLY.map(n=>Math.max(...SUPPLY)/n);POL.thr=[CFG.BOT.thr,CFG.BOT.thr];POL.cons=[CFG.BOT.cons/CONS_DIV,CFG.BOT.cons/CONS_DIV]}
 // De los pedidos sin cobrar que se pueden pagar con estas fichas, el conjunto que más puntos da (si empatan, el que gasta menos fichas valiosas)
 function bestPlan(av,stock){
   const n=av.length;let best=0,bs=0,bu=1e9;
@@ -763,7 +773,7 @@ function lsFinish(S){
     lsApply(S,L,m.t,m.c,fc);
   }
   closeSim(S);
-  return[S.pts[0]+CONSUELO*(NT-S.wins[0]),S.pts[1]+CONSUELO*(NT-S.wins[1])];
+  return[S.pts[0]+CONSUELO/CONS_DIV*(NT-S.wins[0]),S.pts[1]+CONSUELO/CONS_DIV*(NT-S.wins[1])];
 }
 // Elige la jugada del bot p. Devuelve {t,c} (al conducir) o {c} (al responder)
 function botChoose(g,p,K,noCon){
@@ -988,7 +998,7 @@ function startView(){
   '<div class="how"><h2>Cómo se juega</h2><ol>'+
   step(1,'<b>En tu turno</b> elegí un puesto y bajá una carta que cumpla su <b>cartel</b> (la figura de arriba y abajo del puesto). Lo que está apagado no se puede jugar.')+
   step(2,'<b>Gana</b> el color que le gana al otro; si son del mismo color, el número mayor.'+legendHtml()+'<span class="x">Pero el cartel puede cambiar la regla:</span>'+chipsReglas())+
-  step(3,'<b>Ganás</b> los '+PER_TILE+' ingredientes del puesto. Si perdés, +'+CONSUELO+' punto. Cada ronda salen:<div class="mercs in">'+ingTxt()+'</div>')+
+  step(3,'<b>Ganás</b> los '+PER_TILE+' ingredientes del puesto. Si perdés, te llevás una <b>fichita de consuelo</b> (cada '+CONS_DIV+' valen 1 punto al final). Cada ronda salen:<div class="mercs in">'+ingTxt()+'</div>')+
   step(4,'Con los ingredientes armás los <b>Platos</b> que están a la vista (valen de '+Math.min(...PTS)+' a '+Math.max(...PTS)+' puntos). <b>Apenas ganás un duelo</b> podés cobrar un Plato… o esperar y arriesgarte a que el vecino lo cobre antes.')+
   step(5,'<b>Al final de la ronda</b> cobrás los Platos que puedas y te guardás hasta '+KEEP+' ingredientes para la siguiente.')+
   step(6,'Son <b>'+MAXR+' rondas</b>. Cada una trae '+NPUB+' Platos nuevos y los puestos dan vuelta su cartel. Gana quien termine con más puntos.')+
@@ -1002,7 +1012,7 @@ function claimHint(){
 function playView(){
   const r=g.r,go=goState(),cm=claimMode();
   let h=topbar();
-  h+='<div class="status"><b>Ronda '+g.round+'/'+MAXR+' · '+(r.done?'Cobro de cierre':'Duelo '+Math.min(r.duel+1,NT)+'/'+NT)+'</b><div class="tally"><span class="h">Vos '+g.scores[0]+'</span><span class="r">Rival '+g.scores[1]+'</span></div></div>';
+  h+='<div class="status"><b>Ronda '+g.round+'/'+MAXR+' · '+(r.done?'Cobro de cierre':'Duelo '+Math.min(r.duel+1,NT)+'/'+NT)+'</b><div class="tally"><span class="h">Vos '+g.scores[0]+'<i class="cf">+'+g.cf[0]+' fich.</i></span><span class="r">Rival '+g.scores[1]+'<i class="cf">+'+g.cf[1]+' fich.</i></span></div></div>';
   h+='<div class="sec">Platos · el primero que arma uno lo cobra y gasta esos ingredientes</div><div class="cons two">'+r.pub.map(pcHtml).join('')+'</div>';
   h+='<div class="fichas"><span class="m"><b>Tus ingredientes</b> '+tokList(0)+'</span><span class="t"><b>Rival</b> '+tokList(1)+'</span></div>';
   h+='<div class="sec">Los '+NT+' puestos'+(g.round>1?' · los carteles se dieron vuelta ⟲':'')+'</div><div class="awn sm"></div><div class="row8">'+r.tiles.map(tileCell).join('')+'</div>'+detHtml();
@@ -1028,11 +1038,11 @@ function rulesView(){
   '<h3>1 · En tu turno</h3><p>Elegí un puesto y bajá una carta que cumpla su <b>cartel</b> (la figura de arriba y abajo del puesto): un color, números pares o impares, un rango… <b>Lo que está apagado no se puede jugar.</b> Después el otro responde en el mismo puesto. Conduce uno y después el otro, hasta completar los '+NT+' puestos. Con la primera ronda se sortea quién empieza y después se alterna.</p>'+
   '<p class="muted">Si no tenés ninguna carta posible, jugás una cualquiera y vale cero. Una carta ilegal pierde contra una legal; si las dos son ilegales, gana quien conducía.</p>'+
   '<h3>2 · Quién gana el duelo</h3>'+legendHtml()+'<p>Gana el color que le gana al otro. Con el mismo color, el número mayor. Pero el cartel del puesto puede <b>cambiar la regla</b>:</p>'+chipsReglas()+'<p class="muted">En MAYOR y MENOR decide primero el número y el color solo desempata.</p>'+
-  '<h3>3 · Qué te llevás</h3><p>Ganás los <b>'+PER_TILE+' ingredientes</b> del puesto. Quien pierde el duelo se lleva <b>+'+CONSUELO+' punto</b>. Cada ronda hay: '+ingTxt()+', repartidos al azar de a '+PER_TILE+' por puesto.</p>'+
+  '<h3>3 · Qué te llevás</h3><p>Ganás los <b>'+PER_TILE+' ingredientes</b> del puesto. Quien pierde el duelo se lleva una <b>fichita de consuelo</b>; al final de la partida, cada <b>'+CONS_DIV+' fichitas valen 1 punto</b>. Cada ronda hay: '+ingTxt()+', repartidos al azar de a '+PER_TILE+' por puesto.</p>'+
   '<h3>4 · Armá los Platos</h3><p>Siempre hay <b>'+NPUB+' Platos</b> a la vista, de '+Math.min(...PTS)+' a '+Math.max(...PTS)+' puntos según lo difícil que son. Por ejemplo, <b>'+symB(0)+symB(0)+symB(SYM.length-1)+'</b> pide 2 '+SYM[0].n+' y 1 '+SYM[SYM.length-1].n+'. Cuando tenés los ingredientes, <b>cobrás</b> el Plato: los ingredientes se gastan y ganás sus puntos. Lo cobra el primero que lo arma, aunque el otro también pudiera.</p>'+
   '<p><b>Apenas ganás un duelo</b> podés cobrar los Platos que alcances… o esperar para uno mejor, pero el otro puede cobrarlo antes. <b>Al final de la ronda</b> hay un cobro de cierre: empieza quien ganó el último duelo y se cobra de a uno, alternando; quien pasa queda afuera. Los Platos que nadie cobró se descartan.</p>'+
   '<h3>5 · Entre rondas</h3><p>Podés <b>guardarte hasta '+KEEP+' ingredientes</b> sin gastar; el resto se pierde. Los puestos <b>dan vuelta su cartel</b> (⟲) y cambia su criterio, se reparten ingredientes nuevos y salen '+NPUB+' Platos nuevos.</p>'+
-  '<h3>6 · Final</h3><p>Son <b>'+MAXR+' rondas</b>. Gana quien tenga más puntos. Si hay empate, gana quien cobró <b>menos</b> Platos.</p>'+
+  '<h3>6 · Final</h3><p>Son <b>'+MAXR+' rondas</b>. Gana quien tenga más puntos (los Platos cobrados más las fichitas de consuelo). Si hay empate, gana quien cobró <b>menos</b> Platos.</p>'+
   '<h3>Los '+NT+' puestos (cara A / cara B)</h3><div class="cats">'+cat+'</div>'+
   '<div class="row"><button class="btn primary" data-a="rules">Cerrar</button></div></div></div>';
 }
@@ -1049,7 +1059,8 @@ function sumView(){
   const rows=r.pub.map((k,i)=>{const o=r.cl[i];return '<div class="con '+(o!==null?'bien':'sigue')+'"><span class="pts">+'+k.pts+'</span><div class="cx"><span>'+winHtml(k,zeros())+'</span></div>'+(o!==null?'<span class="wt '+(o===0?'me':'rv')+'">'+(o===0?'Vos':'Rival')+'</span>':'<span class="sg">nadie</span>')+'</div>'}).join('');
   let h='<div class="modal" data-a="sum"><div class="sheet" data-a="noop"><h2>Fin de la ronda '+g.round+'</h2>';
   h+='<h3>Platos</h3><div class="res">'+rows+'</div>';
-  h+='<p class="muted">Duelos ganados: Vos '+ev.duel[0]+' · Rival '+ev.duel[1]+'. Consuelo por duelos perdidos (+1 c/u): Vos +'+ev.cons[0]+' · Rival +'+ev.cons[1]+'. Platos: Vos +'+ev.pts[0]+' · Rival +'+ev.pts[1]+'.</p><div class="big">Ronda: Vos +'+(ev.pts[0]+ev.cons[0])+' · Rival +'+(ev.pts[1]+ev.cons[1])+'</div><div class="big" style="font-size:16px;color:var(--muted)">Total: Vos '+g.scores[0]+' · Rival '+g.scores[1]+'</div>';
+  const fin=g.over?finalScores(g):null,cp=consPts(g);
+  h+='<p class="muted">Duelos ganados: Vos '+ev.duel[0]+' · Rival '+ev.duel[1]+'. Fichitas de consuelo (1 por duelo perdido): Vos +'+ev.cons[0]+' · Rival +'+ev.cons[1]+'. Platos: Vos +'+ev.pts[0]+' · Rival +'+ev.pts[1]+'.</p><div class="big">Ronda: Vos +'+ev.pts[0]+' · Rival +'+ev.pts[1]+'</div><div class="big" style="font-size:16px;color:var(--muted)">Puntos: Vos '+g.scores[0]+' · Rival '+g.scores[1]+'</div><p class="muted">Fichitas de consuelo juntadas: <b>Vos '+g.cf[0]+' · Rival '+g.cf[1]+'</b>. Al final de la partida, cada '+CONS_DIV+' fichitas valen 1 punto.</p>'+(g.over?'<div class="big">Con las fichitas: Vos +'+cp[0]+' · Rival +'+cp[1]+'<br>Final: Vos '+fin[0]+' · Rival '+fin[1]+'</div>':'');
   if(!g.over){
     const left=ev.left[0],tot=left.reduce((x,y)=>x+y,0);
     h+='<h3>Ingredientes sobrantes</h3>';

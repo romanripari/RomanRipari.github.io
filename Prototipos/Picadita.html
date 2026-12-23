@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>PICADITA · 6 u 8 puestos</title><meta name="author" content="Román Ripari"><meta name="mostrar" content="Sí"><meta name="description" content="Duelos para obtener ingredientes para hacer una picadita">
-<meta name="claude:search" content="PICADITA: juego de cartas de duelos en una feria para jugar contra un rival bot. Dos modos: PICADA VEGANA (6 puestos; aceitunas, tomatitos y pepinillos) y PICADA COMPLETA (8 puestos; aceitunas, tomatitos, queso y salamín). Carteles de dos caras que se dan vuelta de a mitades entre rondas, cartas de tres colores (azul, verde y roja) que se ganan entre sí, 2 ingredientes por puesto y cinco Platos por ronda que cobra el primero que junta los ingredientes (algunos piden además un Pancito, la fichita de consuelo que se gana al perder un duelo); se pueden guardar hasta 3 ingredientes para la ronda siguiente. Tres rondas, todo boca arriba, pensado para el celular.">
+<meta name="claude:search" content="PICADITA: juego de cartas de duelos en una feria para jugar contra un rival bot. Dos modos: PICADA VEGANA (6 puestos; aceitunas, tomatitos y pepinillos) y PICADA COMPLETA (8 puestos; aceitunas, tomatitos, queso y salamín). Cartas de tres colores (azul, verde y roja) con un ingrediente impreso; una cinta de limitantes (solo pares, solo azul o verde, solo 1 a 4…) pasa sobre los puestos y se corre un puesto por duelo; el ganador se lleva los 2 ingredientes del puesto más el de su carta y el perdedor un Pancito; Platos que se cobran de a uno por duelo y se reponen; hasta 5 ingredientes guardados entre rondas. Tres rondas, todo boca arriba, pensado para el celular."">
 <style>
 :root{--bg:#F1F4F8;--panel:#FFFFFF;--panel2:#E9EEF4;--ink:#1D2733;--muted:#5B6877;--accent:#F5B82E;--good:#1E9E55;--bad:#D93B2B;--line:#C5CEDA;--me:#0A8F80;--rv:#6A45D1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -392,6 +392,44 @@ html,body{height:100%;overflow:hidden}
 .pc.v .d.me.on{background:var(--me)}
 .pc.v .d.rv.on{background:var(--rv)}
 .pc.v .btn.small{padding:4px 3px;font-size:10.5px;white-space:nowrap}
+
+/* ===== PICADITA 9: ingrediente en las cartas + cinta de limitantes ===== */
+.card{position:relative}
+.card .n,.hand .card .n,.st .card.mc .n{position:absolute;left:8%;top:3%;font-size:38cqw;line-height:1}
+.card .e{position:absolute;right:7%;top:7%;display:flex}
+.card .e .ic,.hand .card .e .ic,.st .card.mc .e .ic{width:30cqw;height:30cqw}
+.card .ig{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:50cqw;height:50cqw;border-radius:50%;background:var(--b,#fff);border:max(1.5px,.04em) solid var(--c,#26303C);display:flex;align-items:center;justify-content:center;padding:6%;box-sizing:border-box}
+.card .ig svg{width:100%;height:100%;display:block}
+.hand .card .ig{width:54cqw;height:54cqw}
+.pn{font-size:9px;font-weight:900;color:var(--muted);line-height:1;text-align:center;margin-bottom:2px}
+.st .mid{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;min-height:36px}
+/* cinta de limitantes */
+.band{display:grid;grid-template-columns:repeat(var(--nt,6),minmax(0,1fr));gap:4px;margin:3px 0 4px}
+.piece{display:flex;min-width:0;border:2px solid #26303C;border-radius:9px;background:#FFF3C9;padding:2px;box-shadow:0 2px 0 rgba(30,40,55,.3)}
+.piece .gl2{height:34px;border-radius:6px}
+.piece.cl{border-left-style:dashed;border-top-left-radius:2px;border-bottom-left-radius:2px}
+.piece.cr2{border-right-style:dashed;border-top-right-radius:2px;border-bottom-right-radius:2px}
+.piece.dead{opacity:.35;box-shadow:none}
+.piece .gl2.el .sc{width:22px;height:22px}
+.nx{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:11px;color:var(--muted);margin:0 0 4px;line-height:1.2}
+.nx>span:first-child{flex:1 1 150px}
+.nxp{display:flex;width:50px;border:2px solid #8E9BAC;border-radius:7px;background:#FFF3C9;padding:1px;opacity:.85}
+.nxp .gl2{height:24px;border-radius:5px}
+.nxp .gl2 .sc{width:15px;height:15px}
+.nxp .gl2.el.n1 .sc{width:20px;height:20px}
+.nxp .gl2.nu b{font-size:11px}
+.nxp .gl2.nu.w b{font-size:8px}
+.det .lr{display:flex;align-items:center;gap:8px;margin-top:4px}
+.det .lr .lw{flex:0 0 96px;font-size:11px;font-weight:800;color:var(--muted)}
+.det .lr .lg{flex:0 0 76px;display:flex}
+.det .lr .lg .gl2{height:28px}
+.det .lr .lg .gl2 .sc{width:20px;height:20px}
+.det .lr .lx{font-size:12.5px;font-weight:700}
+.ct{border-collapse:collapse;margin:4px auto 10px}
+.ct th,.ct td{padding:3px 8px;text-align:center}
+.ct th .ic{width:24px;height:24px;vertical-align:middle}
+.ct th{font-size:13px}
+.ct .sy{margin:0;width:28px;height:28px}
 </style></head><body><div id="app"></div>
 <script>
 // ============================================================================
@@ -402,22 +440,23 @@ html,body{height:100%;overflow:hidden}
 const COMMON={
   MAXR:3,             // rondas
   PER_TILE:2,         // fichas de mercadería que trae cada puesto
-  KEEP:3,             // fichas que se pueden guardar para la ronda siguiente
+  KEEP:5,             // fichas que se pueden guardar para la ronda siguiente
   NPUB:5,             // pedidos públicos por ronda
   CONSUELO:1,         // fichitas de consuelo por cada duelo perdido
-  CONS_DIV:2,         // al final de la partida, 1 punto cada CONS_DIV Pancitos que sobran
+  CONS_DIV:1,         // al final de la partida, 1 punto cada CONS_DIV Pancitos que sobran (1 = cada Pancito vale 1 punto)
   PAN_PLATOS:0.5,     // fracción de los Platos que piden 1 Pancito (además de los ingredientes)
   PAN_EXTRA:1,        // puntos extra que vale un Plato que pide Pancito
   PEDIDO_SIZES:[3,4], // un pedido pide 3 o 4 fichas
   SOLO_UNO:false,     // true: solo pedidos que NO pueden juntar los dos jugadores en una misma ronda (con el reparto de fichas de SUPPLY)
   PTS:[2,3,5,7],      // puntos de cada nivel de dificultad, del más fácil al más difícil
-  BOT:{thr:5,cons:1,K:40} // thr: puntos mínimos para que el bot cobre en pleno juego (en el cierre cobra todo); K: muestras por jugada
+  BOT:{thr:3,cons:1,K:40} // thr: puntos mínimos para que el bot cobre en pleno juego (en el cierre cobra todo); K: muestras por jugada
 };
 const MODES={
   '6':{label:'PICADA VEGANA',
     NT:6,               // puestos = duelos por ronda
-    NUMS:5,             // cartas del 1 al NUMS en 3 colores (5 × 3 = 15 cartas)
-    HAND:7,             // cartas por mano (se juegan NT)
+    NUMS:6,             // cartas del 1 al NUMS en 3 colores (6 × 3 = 18 cartas, se reparten 14)
+    HAND:7,             // cartas por mano (se juegan NT); sobra 1
+    CARD_ING:[[0, 1, 0, 1, 2, 0], [1, 0, 2, 0, 1, 0], [0, 0, 1, 2, 0, 1]], // ingrediente impreso en cada carta: [color azul, verde, roja][número 1..6] (0 aceitunas, 1 tomatitos, 2 pepinillos)
     CENTER:4,           // número central de "más cerca / más lejos del 4" (el puesto 8 solo está en la Completa)
     ings:['aceitunas','tomatitos','pepinillos'],
     SUPPLY:[6,4,2],     // fichas por ronda de cada ingrediente, en el orden de ings (suma = NT × PER_TILE)
@@ -428,7 +467,8 @@ const MODES={
     PEDIDOS_A_MANO:[[[2,1,1],3,0],[[3,1,0],4,1],[[2,2,0],3,0],[[0,2,1],4,1],[[1,2,1],3,0],[[3,0,1],4,1],[[4,0,0],4,0],[[0,3,0],5,1],[[1,3,0],4,0],[[0,3,1],5,1],[[1,0,2],4,0],[[0,1,2],5,1],[[1,1,2],4,0],[[2,0,2],5,1],[[0,2,2],5,0],[[0,4,0],7,1],[[1,1,1],3,0],[[2,0,1],4,1],[[1,2,0],3,0],[[3,0,0],4,1]]
   },
   '8':{label:'PICADA COMPLETA',
-    NT:8,NUMS:7,HAND:9,CENTER:4,
+    NT:8,NUMS:8,HAND:9,CENTER:4,
+    CARD_ING:[[0, 1, 0, 2, 3, 0, 2, 1], [1, 0, 2, 0, 1, 3, 2, 0], [0, 2, 1, 3, 0, 1, 0, 2]], // 0 aceitunas, 1 tomatitos, 2 queso, 3 salamín
     ings:['aceitunas','tomatitos','queso','salamín'],
     SUPPLY:[6,4,4,2],
     QUITAR_FACILES:25,  // de los 50 posibles quedan 25
@@ -453,30 +493,8 @@ const INGREDIENTS=[
 ];
 
 
-// ---- Puestos (losetas). Cada puesto es un cartel con DOS CARAS; se dan vuelta entre rondas, de a mitades. ----
-// La cara que está arriba vale para los dos jugadores. Una cara dice qué se puede jugar
-// (colores su, números nu) o cómo se decide el duelo (x):
-//   HI mayor número · LO menor · NEAR más cerca del CENTER · FAR más lejos · INV Regla del Color al revés (mismo color: gana el número mayor, como siempre)
-// Cuando se decide por número y empatan, desempata el color. Colores: 0 azul, 1 verde, 2 roja (azul gana a roja, roja a verde, verde a azul).
-const side=o=>Object.assign({su:null,nu:null,x:null,lab:'',g:''},o);
-const HI=side({x:'hi'}),LO=side({x:'lo'}),NEAR=side({x:'near'}),FAR=side({x:'far'}),INV=side({x:'inv'});
-const ONLY=i=>side({su:[i]}),TWO=(i,j)=>side({su:[i,j]});
-const RANGE=(a,b)=>side({nu:Array.from({length:Math.max(0,Math.min(b,99)-a+1)},(_,i)=>a+i)}); // se recorta solo al mazo del modo
-const ODD=side({nu:[1,3,5,7,9],lab:'Impares',g:'IMPAR'}),EVEN=side({nu:[2,4,6,8],lab:'Pares',g:'PAR'});
-const TILES_6=[
-  [ODD,EVEN],                  // 1 impares / pares
-  [TWO(0,2),ONLY(1)],          // 2 azul o roja / verde
-  [TWO(0,1),ONLY(2)],          // 3 azul o verde / roja
-  [TWO(2,1),ONLY(0)],          // 4 roja o verde / azul
-  [RANGE(4,8),RANGE(1,5)],     // 5 solo 4 a 8 / solo 1 a 5 (se recortan al mazo: con cartas 1–5 queda 4–5 / todas)
-  [HI,LO]                      // 6 mayor primero / menor primero
-];
-MODES['6'].tiles=TILES_6.map((t,i)=>i===4?[RANGE(1,3),RANGE(3,5)]:t); // en la vegana (cartas 1–5) el puesto 5 es 1–3 / 3–5
-MODES['8'].tiles=TILES_6.concat([
-  [INV,INV],                   // 7 color invertido en las dos caras (siempre está)
-  [NEAR,FAR]                   // 8 más cerca del 4 / más lejos del 4
-]);
-// ============================================================================
+// ---- Puestos: son solo lugares que reciben PER_TILE ingredientes. Las restricciones (limitantes) viajan en una cinta que pasa por arriba: ver PIECES en logic_body.js ----
+for(const k in MODES){MODES[k].tiles=Array.from({length:MODES[k].NT},()=>[{},{}])}
 // ====== TRUEQUE · LÓGICA ======
 const ICON={
   0:'<svg class="ic i0" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41" fill="#3F8FDB" stroke="#1B3E63" stroke-width="5"/><circle cx="50" cy="50" r="30" fill="none" stroke="#A5D0F7" stroke-width="3.5"/><circle cx="50" cy="52" r="11" fill="#EAF4FF" stroke="#1B3E63" stroke-width="3"/><path d="M22 38A30 30 0 0 1 38 22" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/></svg>',
@@ -493,7 +511,7 @@ function setRng(f){RNG=f}
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(RNG()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
 
 // Constantes derivadas de la configuración: las rearma applyMode() cada vez que se elige un modo (6 u 8 puestos)
-let SYM,NS,NT,HAND,MAXR,NPUB,KEEP,SUPPLY,CONSUELO,CONS_DIV,CENTER,PER_TILE,NUMS,PTS,SYM_LIST,DECK,TYPES,CONTRACTS;
+let PIECES,STRIP,NOWT=0,SYM,NS,NT,HAND,MAXR,NPUB,KEEP,SUPPLY,CONSUELO,CONS_DIV,CENTER,PER_TILE,NUMS,PTS,SYM_LIST,DECK,CONTRACTS;
 const zeros=()=>new Array(NS).fill(0);
 const PED_CACHE={};
 let MODE_KEY=null;
@@ -505,11 +523,15 @@ function applyMode(key){
   NT=CFG.NT;HAND=CFG.HAND;MAXR=CFG.MAXR;NPUB=CFG.NPUB;KEEP=CFG.KEEP;SUPPLY=CFG.SUPPLY;CONSUELO=CFG.CONSUELO;CONS_DIV=CFG.CONS_DIV;CENTER=CFG.CENTER;PER_TILE=CFG.PER_TILE;NUMS=CFG.NUMS;PTS=CFG.PTS;
   SYM_LIST=[];SUPPLY.forEach((n,i)=>{for(let j=0;j<n;j++)SYM_LIST.push(i)});
   if(SYM_LIST.length!==NT*PER_TILE)throw new Error('SUPPLY debe sumar NT × PER_TILE ('+(NT*PER_TILE)+')');
-  // Cartas: 3 colores (azul, verde, roja) × números 1..NUMS
-  DECK=[];for(let c=0;c<3;c++)for(let n=1;n<=NUMS;n++)DECK.push({id:c*NUMS+n-1,s:c,n});
-  // Puestos: cada uno tiene 2 caras [A,B]; se guardan como 4 lados [A,B,A,B] (los dos jugadores ven la misma cara)
-  const clip=f=>f.nu?Object.assign({},f,{nu:f.nu.filter(n=>n<=NUMS)}):f;
-  TYPES=CFG.tiles.map((f,id)=>({id,sides:[clip(f[0]),clip(f[1]),clip(f[0]),clip(f[1])]}));
+  // Cartas: 3 colores (azul, verde, roja) × números 1..NUMS. Cada carta lleva impreso un ingrediente (CFG.CARD_ING)
+  DECK=[];for(let c=0;c<3;c++)for(let n=1;n<=NUMS;n++)DECK.push({id:c*NUMS+n-1,s:c,n,g:CFG.CARD_ING[c][n-1]});
+  // Cinta de limitantes: 5 piezas de dos caras (10 restricciones). Cada pieza cubre DOS puestos y la cinta se corre 1 puesto por duelo.
+  const ev=[],od=[],lo=[],hi=[];for(let n=1;n<=NUMS;n++){(n%2?od:ev).push(n);(n<=NUMS/2?lo:hi).push(n)}
+  PIECES=[[{nu:ev,lab:'Pares',g:'PAR'},{nu:od,lab:'Impares',g:'IMPAR'}],
+          [{nu:lo},{nu:hi}],
+          [{su:[0,1]},{su:[2]}],
+          [{su:[1,2]},{su:[0]}],
+          [{su:[0,2]},{su:[1]}]];
   if(!PED_CACHE[key])PED_CACHE[key]=genPedidos();
   CONTRACTS=PED_CACHE[key];
   if(typeof onMode==='function')onMode();
@@ -517,11 +539,13 @@ function applyMode(key){
 }
 const sortHand=h=>h.slice().sort((a,b)=>a.s-b.s||a.n-b.n);
 
-// Puestos: definidos en config.js (TILES_6 y MODES[..].tiles). Dos caras; se dan vuelta entre rondas.
-const SIDE_LETTER=['A','B','A','B'];
-// lado que mira al jugador p (0 = vos, abajo; 1 = Rival, arriba)
-function sideIdx(t,p){return (t.rot+(p===0?0:2))%4}
-function sideOf(t,p){return TYPES[t.type].sides[sideIdx(t,p)]}
+// Limitantes: una cinta circular de 5 piezas de dos caras. La pieza m de la cinta es la pieza (orden[m mod 5]) con la cara que le toca;
+// cada vez que da una vuelta entera la cinta, las piezas se dan vuelta. Cada pieza cubre 2 puestos y la cinta avanza 1 puesto por duelo
+// (NOWT = número de duelo desde el principio de la partida, sigue de una ronda a la otra).
+function limAt(m){const k=((m%5)+5)%5,pc=STRIP.order[k],w=Math.floor(m/5),f=(STRIP.face[pc]+(((w%2)+2)%2))%2;return PIECES[pc][f]}
+const pieceIdx=(i,now)=>Math.floor((i-now)/2);
+function sideAtT(i,now){return limAt(pieceIdx(i,now))}
+function sideOf(t,p){return limAt(pieceIdx(t.i,NOWT))}
 function sideTitle(s){
   if(s.x)return s.x==='hi'?'Mayor cantidad gana':s.x==='lo'?'Menor cantidad gana':s.x==='near'?'Más cerca del '+CENTER+' gana':s.x==='far'?'Más lejos del '+CENTER+' gana':'Color invertido';
   if(s.lab)return 'Solo '+s.lab.toLowerCase();
@@ -605,40 +629,36 @@ function genPedidos(){
 }
 function newGame(o){
   o=o||{};
+  STRIP={order:shuffle([0,1,2,3,4]),face:[0,1,2,3,4].map(()=>Math.floor(RNG()*2))};
   const g={round:0,scores:[0,0],cf:[0,0],cnt:[0,0],first:Math.floor(RNG()*2),cdeck:shuffle(CONTRACTS),hist:[],r:null,over:false,keep:[zeros(),zeros()]};
   dealRound(g);
   return g;
 }
-// Los puestos se mantienen de una ronda a otra y se dan vuelta DE A MITADES: al empezar la ronda 2 dan vuelta los de la primera mitad
-// (los de la izquierda) y al empezar la ronda 3 los de la segunda mitad.
-const flipsIn=(round,i)=>(round===2&&i<Math.ceil(NT/2))||(round===3&&i>=Math.ceil(NT/2));
-// Las 12 fichas (6 queso, 4 pan, 2 vino) se reparten de nuevo al azar, 2 por puesto, y salen 5 pedidos públicos nuevos.
-// Cada jugador arranca la ronda con las (hasta 3) fichas que guardó de la anterior.
+// Los puestos son lugares lisos; cada ronda se reparten de nuevo al azar los PER_TILE ingredientes de cada uno.
+// Los Platos que nadie cobró se quedan de una ronda a la otra (cada Plato cobrado se reemplaza por uno nuevo).
+// Cada jugador arranca la ronda con las (hasta KEEP) fichas que guardó de la anterior.
 // Conduce primero, en la ronda 1, quien sortea el azar; después el primer conductor alterna cada ronda.
 function dealRound(g){
   g.round++;
   const prev=g.r?g.r.tiles:null;
-  const d=shuffle(DECK),symb=shuffle(SYM_LIST),types=prev?null:shuffle(TYPES.map((_,i)=>i)).slice(0,NT);
+  const d=shuffle(DECK),symb=shuffle(SYM_LIST);
   const tiles=[];
-  for(let i=0;i<NT;i++){
-    const syms=symb.slice(PER_TILE*i,PER_TILE*(i+1)).sort((a,b)=>a-b);
-    if(prev){const q=prev[i],fl=flipsIn(g.round,i);tiles.push({i,type:q.type,rot:fl?(q.rot+1)%2:q.rot,spun:fl,syms,owner:null,cards:[null,null]})}
-    else tiles.push({i,type:types[i],rot:Math.floor(RNG()*2),spun:false,syms,owner:null,cards:[null,null]});
-  }
-  let pub=g.cdeck.splice(0,NPUB);
-  if(pub.length<NPUB){g.cdeck=shuffle(CONTRACTS.filter(k=>pub.indexOf(k)<0));pub=pub.concat(g.cdeck.splice(0,NPUB-pub.length))}
-  pub.sort((a,b)=>a.pts-b.pts||a.id-b.id);
-  g.r={hands:[sortHand(d.slice(0,HAND)),sortHand(d.slice(HAND,2*HAND))],tiles,pub,
+  for(let i=0;i<NT;i++)tiles.push({i,syms:symb.slice(PER_TILE*i,PER_TILE*(i+1)).sort((a,b)=>a-b),owner:null,cards:[null,null]});
+  let pub;
+  if(prev)pub=g.r.pub.slice();
+  else{pub=g.cdeck.splice(0,NPUB);pub.sort((a,b)=>a.pts-b.pts||a.id-b.id)}
+  g.r={deck:g.cdeck,hands:[sortHand(d.slice(0,HAND)),sortHand(d.slice(HAND,2*HAND))],tiles,pub,
        cl:pub.map(()=>null),pan0:[g.cf[0],g.cf[1]],spent:[0,0],stock:[g.keep[0].slice(),g.keep[1].slice()],carry:[g.keep[0].slice(),g.keep[1].slice()],
        pts:[0,0],n:[0,0],log:[],
        leader:(g.first+g.round-1)%2,duel:0,stage:'lead',tile:-1,lead:null,last:null,done:false,res:null,
-       closeTurn:-1,cp:[false,false],closed:false,lastW:-1};
+       closeTurn:-1,cp:[false,false],closed:false,lastW:-1,t0:(g.round-1)*NT};
   g.keep=[zeros(),zeros()];
   return g.r;
 }
 const pending=r=>r.tiles.filter(t=>t.owner===null);
-function legalHand(r,p,t){const h=r.hands[p];const l=h.filter(c=>legalCard(t,p,c));return l.length?l:h}
+function legalHand(r,p,t){NOWT=r.t0+r.duel;const h=r.hands[p];const l=h.filter(c=>legalCard(t,p,c));return l.length?l:h}
 function leadMoves(r,p){
+  NOWT=r.t0+r.duel;
   const mv=[];
   for(const t of pending(r))for(const c of legalHand(r,p,t))mv.push({t:t.i,c});
   return mv;
@@ -650,12 +670,13 @@ function playLead(r,p,ti,c){
   t.cards[p]=c;r.tile=ti;r.lead=c;r.stage='follow';
 }
 function playFollow(r,p,c){
+  NOWT=r.t0+r.duel;
   const t=r.tiles[r.tile];
   r.hands[p]=r.hands[p].filter(x=>x!==c);
-  t.cards[p]=c;
+  t.cards[p]=c;t.lim=sideOf(t,0);
   const res=resolveDuel(t,t.cards[0],t.cards[1],r.leader);
   t.owner=res.w;
-  if(res.w>=0)for(const s of t.syms)r.stock[res.w][s]++;
+  if(res.w>=0){for(const s of t.syms)r.stock[res.w][s]++;r.stock[res.w][t.cards[res.w].g]++}
   r.last={tile:t.i,res,c0:t.cards[0],c1:t.cards[1],claims:[]};
   r.duel++;r.stage='lead';r.tile=-1;r.lead=null;r.leader=1-r.leader;
   if(r.duel>=NT){
@@ -677,8 +698,10 @@ function claim(r,p,i){
   if(r.cl[i]!==null||!contractOk(k,r.stock[p],panNow(r,p)))return false;
   for(let s=0;s<NS;s++)r.stock[p][s]-=k.v[s];
   r.spent[p]+=k.pan||0;
-  r.cl[i]=p;r.pts[p]+=k.pts;r.n[p]++;
-  const e={p,i,when:r.done?'cierre':'duelo'};r.log.push(e);
+  r.pts[p]+=k.pts;r.n[p]++;
+  if(!r.deck.length){const rest=shuffle(CONTRACTS.filter(x=>r.pub.indexOf(x)<0));rest.forEach(x=>r.deck.push(x))}
+  r.pub[i]=r.deck.shift();r.cl[i]=null;
+  const e={p,i,k,when:r.done?'cierre':'duelo'};r.log.push(e);
   if(r.last&&!r.done)r.last.claims.push(e);
   return true;
 }
@@ -772,23 +795,24 @@ function lsFrom(r,hands,noCon){
   const own=r.tiles.map(t=>t.owner),stock=[r.stock[0].slice(),r.stock[1].slice()],pen=zeros(),wins=[0,0];
   r.tiles.forEach(t=>{if(t.owner===null)for(const s of t.syms)pen[s]++;else if(t.owner>=0)wins[t.owner]++});
   return{tiles:r.tiles,own,hand:[hands[0].slice(),hands[1].slice()],leader:r.leader,duel:r.duel,stock,pen,wins,pan:[panNow(r,0),panNow(r,1)],
-         av:noCon?[]:availOf(r),pts:r.pts.slice(),lastW:-1};
+         av:noCon?[]:availOf(r),pts:r.pts.slice(),lastW:-1,t0:r.t0};
 }
-function lsLegal(S,p,ti){const t=S.tiles[ti],h=S.hand[p],o=[];for(let i=0;i<h.length;i++)if(legalCard(t,p,h[i]))o.push(h[i]);return o.length?o:h}
+function lsLegal(S,p,ti){NOWT=S.t0+S.duel;const t=S.tiles[ti],h=S.hand[p],o=[];for(let i=0;i<h.length;i++)if(legalCard(t,p,h[i]))o.push(h[i]);return o.length?o:h}
 function lsClaim(S,p,it){
   for(let s=0;s<NS;s++)S.stock[p][s]-=it.k.v[s];
   S.pan[p]-=it.k.pan||0;S.pts[p]+=it.k.pts-(it.k.pan||0)/CONS_DIV;S.av=S.av.filter(x=>x!==it);
 }
 // resuelve el duelo en el puesto ti con S.leader conduciendo; después cobra el ganador (salvo en el último duelo)
 function lsResolve(S,ti,c0,c1){
+  NOWT=S.t0+S.duel;
   const t=S.tiles[ti],res=resolveDuel(t,c0,c1,S.leader);
   S.own[ti]=res.w;for(const s of t.syms)S.pen[s]--;
-  if(res.w>=0){for(const s of t.syms)S.stock[res.w][s]++;S.wins[res.w]++;S.pan[1-res.w]+=CONSUELO}
+  if(res.w>=0){for(const s of t.syms)S.stock[res.w][s]++;S.stock[res.w][(res.w===0?c0:c1).g]++;S.wins[res.w]++;S.pan[1-res.w]+=CONSUELO}
   S.duel++;S.leader=1-S.leader;
   if(S.duel>=NT)S.lastW=res.w>=0?res.w:S.leader;
   else if(res.w>=0){
     const w=res.w,pl=bestPlan(S.av.filter(x=>x.k.pts>=POL.thr[w]),S.stock[w],S.pan[w]);
-    for(const it of pl)lsClaim(S,w,it);
+    if(pl.length)lsClaim(S,w,pl.reduce((a,b)=>b.k.pts>a.k.pts?b:a));
   }
   return res;
 }
@@ -882,8 +906,8 @@ function botChoose(g,p,K,noCon){
 // Después de ganar un duelo (no el último): cobra lo que le conviene. Devuelve cuántos pedidos cobró.
 function botClaimNow(g,p){
   const r=g.r,pl=bestPlan(availOf(r).filter(x=>x.k.pts>=POL.thr[p]),r.stock[p],panNow(r,p));
-  pl.forEach(x=>claim(r,p,x.i));
-  return pl.length;
+  if(pl.length)claim(r,p,pl.reduce((a,b)=>b.k.pts>a.k.pts?b:a).i);
+  return Math.min(1,pl.length);
 }
 // Cobro de cierre: de a un pedido (el que más puntos da del mejor conjunto). -1 = pasa.
 function botCloseMove(g,p){
@@ -919,8 +943,9 @@ const PMAX=()=>Math.max(...CONTRACTS.map(k=>k.pts));
 const PMIN=()=>Math.min(...CONTRACTS.map(k=>k.pts));
 const ing=i=>'--c:'+SYM[i].c+';--b:'+SYM[i].b;
 const symB=i=>'<span class="sy" style="'+ing(i)+'">'+SYMSVG[i]+'</span>';
-function card(c,cls){return '<div class="card s'+c.s+(cls?' '+cls:'')+'"><span class="n">'+c.n+'</span><span class="e">'+SUITS[c.s].e+'</span></div>'}
-function cname(c){return SUITS[c.s].n+' ×'+c.n}
+function card(c,cls){return '<div class="card s'+c.s+(cls?' '+cls:'')+'"><span class="n">'+c.n+'</span><span class="e">'+SUITS[c.s].e+'</span><span class="ig" style="'+ing(c.g)+'">'+SYMSVG[c.g]+'</span></div>'}
+function cname(c){return SUITS[c.s].n+' ×'+c.n+' ('+SYM[c.g].n+')'}
+const pancitoTxt=()=>CONS_DIV===1?'cada Pancito que te sobre suma 1 punto':'cada '+CONS_DIV+' Pancitos que te sobren suman 1 punto';
 // Un lado, dibujado: título + (cargas permitidas | cantidades permitidas | criterio). Lo apagado no se puede jugar.
 function ruleHtml(s){
   let h='<div class="rl"><div class="rt">'+sideTitle(s)+'</div>';
@@ -994,16 +1019,34 @@ function tileCell(t){
     const c=r.hands[0].find(x=>x.id===ui.selC);
     if(c&&!legalCard(t,0,c)){cls.push(legalHand(r,0,t).indexOf(c)>=0?'zero':'bad')}
   }
-  const s0=sideOf(t,0),s1=sideOf(t,1);
   const w0=o===0,w1=o===1;
   const c1=t.cards[1],c0=t.cards[0];
   const slot=(c,win,lose,pop)=>c?card(c,'mc'+(win?' win':'')+(lose?' lose':'')+(pop?' pop':'')):'<div class="slot"></div>';
   const justPlayed=ui.pop===i;
-  return '<div class="'+cls.join(' ')+'" data-a="tile" data-v="'+i+'" aria-label="Puesto '+(t.type+1)+'">'+
+  return '<div class="'+cls.join(' ')+'" data-a="tile" data-v="'+i+'" aria-label="Puesto '+(i+1)+'">'+
     '<div class="zn zt">'+slot(c1,o!==null&&w1,o!==null&&!w1&&o!==-1,justPlayed)+'</div>'+
-    '<div class="mid">'+glyphHtml(s0)+'<div class="toks">'+t.syms.map(y=>'<div class="tok" style="'+ing(y)+'">'+SYMSVG[y]+'</div>').join('')+'</div></div>'+
+    '<div class="mid"><div class="pn">'+(i+1)+'</div><div class="toks">'+t.syms.map(y=>'<div class="tok" style="'+ing(y)+'">'+SYMSVG[y]+'</div>').join('')+'</div></div>'+
     '<div class="zn zb">'+slot(c0,o!==null&&w0,o!==null&&!w0&&o!==-1,justPlayed)+'</div>'+
     '</div>';
+}
+// La cinta de limitantes: cada pieza cubre 2 puestos y se corre 1 puesto por duelo
+function bandCells(now){
+  const cells=[];let i=0;
+  while(i<NT){const m=pieceIdx(i,now),end=Math.min(NT-1,2*m+now+1);cells.push({m,a:i,b:end,l:2*m+now<0,rr:2*m+now+1>NT-1});i=end+1}
+  return cells;
+}
+function bandHtml(){
+  const r=g.r,now=r.t0+r.duel;
+  const cells=bandCells(now);
+  let h='<div class="band">'+cells.map(c=>{
+    const dead=r.tiles.slice(c.a,c.b+1).every(t=>t.owner!==null);
+    return '<div class="piece'+(dead?' dead':'')+(c.l?' cl':'')+(c.rr?' cr2':'')+'" style="grid-column:'+(c.a+1)+' / '+(c.b+2)+'">'+glyphHtml(limAt(c.m))+'</div>';
+  }).join('')+'</div>';
+  if(!r.done){
+    const m0=pieceIdx(0,now);
+    h+='<div class="nx"><span>Después de este duelo la cinta se corre ➜ y entran por la izquierda:</span>'+[1,2,3].map(k=>'<span class="nxp">'+glyphHtml(limAt(m0-k))+'</span>').join('')+'</div>';
+  }
+  return h;
 }
 // puesto que se está mirando: el que tocaste, el elegido, el forzado o el último jugado
 function focusTile(){
@@ -1014,11 +1057,16 @@ function focusTile(){
   return r.last?r.last.tile:-1;
 }
 function detHtml(){
-  const f=focusTile();
-  if(f<0)return '<div class="det"><span class="muted">Tocá un puesto para ver sus condiciones completas.</span></div>';
-  const t=g.r.tiles[f];
-  return '<div class="det"><div class="dh"><b>Puesto '+(t.type+1)+'</b><span class="dsy">ingredientes '+t.syms.map(symB).join('')+'</span><button class="btn small" data-a="info" data-v="'+f+'">Ver las 2 caras</button></div>'+
-    '<div class="dg"><div class="dc"><div class="who">Para los dos · cara '+SIDE_LETTER[sideIdx(t,0)]+'</div>'+ruleHtml(sideOf(t,0))+'</div></div></div>';
+  const r=g.r,f=focusTile();
+  if(f<0)return '<div class="det"><span class="muted">Tocá un puesto para ver qué limitante lo cubre ahora y en los próximos duelos.</span></div>';
+  const t=r.tiles[f],now=r.t0+r.duel;
+  const row=(s,lab)=>'<div class="lr"><span class="lw">'+lab+'</span><span class="lg">'+glyphHtml(s)+'</span><span class="lx">'+sideText(s)+'</span></div>';
+  let body;
+  if(t.owner!==null)body=row(t.lim,'Se jugó con');
+  else{
+    body=row(sideAtT(t.i,now),'Este duelo')+row(sideAtT(t.i,now+1),'Dentro de 1 duelo')+row(sideAtT(t.i,now+2),'Dentro de 2 duelos');
+  }
+  return '<div class="det"><div class="dh"><b>Puesto '+(t.i+1)+'</b><span class="dsy">ingredientes '+t.syms.map(symB).join('')+'</span></div>'+body+'</div>';
 }
 function hintText(){
   const r=g.r;
@@ -1034,14 +1082,14 @@ function hintText(){
     return '';
   }
   const lc=r.lead,t=r.tiles[r.tile];
-  return 'El Rival jugó '+cname(lc)+' en el puesto '+(r.tiles[r.tile].type+1)+'. '+(legalNote()?'No tenés carta legal: jugá cualquiera (vale 0).':'Respondé.');
+  return 'El Rival jugó '+cname(lc)+' en el puesto '+(r.tile+1)+'. '+(legalNote()?'No tenés carta legal: jugá cualquiera (vale 0).':'Respondé.');
 }
 function goState(){
   const r=g.r;if(r.done||!isHumanTurn())return{ok:false,label:'Jugar carta'};
   const c=r.hands[0].find(x=>x.id===ui.selC);
   if(r.stage==='lead'){
     if(!c||ui.selT<0)return{ok:false,label:'Jugar carta'};
-    return{ok:isAllowed(r,0,r.tiles[ui.selT],c),label:'Jugar en puesto '+(r.tiles[ui.selT].type+1)};
+    return{ok:isAllowed(r,0,r.tiles[ui.selT],c),label:'Jugar en puesto '+(ui.selT+1)};
   }
   if(!c)return{ok:false,label:'Responder'};
   return{ok:isAllowed(r,0,r.tiles[r.tile],c),label:'Responder'};
@@ -1059,10 +1107,10 @@ function handHtml(){
   }).join('');
 }
 function topbar(){return '<div class="top"><h1>PICADITA</h1><div class="btns"><button class="btn small" data-a="rules">Reglas</button><button class="btn small" data-a="new">Nueva</button></div></div>'}
-function chipsReglas(){
-  const inv=TYPES.some(t=>t.sides.some(x=>x.x==='inv')),nf=TYPES.some(t=>t.sides.some(x=>x.x==='near'));
-  const c=(x,t,d)=>'<span class="rch"><span class="ga">'+ARR[x]+'</span><span><b>'+t+'</b> '+d+'</span></span>';
-  return '<div class="rchs">'+c('hi','MAYOR','gana el número mayor; si empatan, la Regla del Color')+c('lo','MENOR','gana el número menor; si empatan, la Regla del Color')+(inv?c('inv','AL REVÉS','la Regla del Color al revés (el número no cambia)'):'')+(nf?c('near','MÁS CERCA DEL '+CENTER,'gana la carta más cercana al '+CENTER+'; si empatan, la Regla del Color')+c('far','MÁS LEJOS DEL '+CENTER,'gana la carta más lejana al '+CENTER+'; si empatan, la Regla del Color'):'')+'</div>';
+function cardsTable(){
+  let h='<table class="ct"><thead><tr><th></th>'+[0,1,2].map(c=>'<th>'+ICON[c]+'</th>').join('')+'</tr></thead><tbody>';
+  for(let n=1;n<=NUMS;n++)h+='<tr><th>'+n+'</th>'+[0,1,2].map(c=>'<td>'+symB(CFG.CARD_ING[c][n-1])+'</td>').join('')+'</tr>';
+  return h+'</tbody></table>';
 }
 function legendHtml(){
   const cy=(a,v,b)=>'<div class="cy">'+ICON[a]+'<span>'+v+'</span>'+ICON[b]+'</div>';
@@ -1072,31 +1120,37 @@ const ingTxt=()=>SYM.map((y,i)=>'<span class="mi">'+symB(i)+' '+y.n+' ×'+SUPPLY
 function startView(){
   const step=(n,t)=>'<li><span class="num">'+n+'</span><div>'+t+'</div></li>';
   return topbar()+'<div class="start"><div class="awn big"></div>'+
-  '<p class="sub">Vas a la feria con tus monedas a juntar ingredientes para la picada… pero tu vecino viene por lo mismo. Cada puesto vende con sus propios criterios.</p>'+
+  '<p class="sub">Vas a la feria con tus monedas a juntar ingredientes para la picada… pero tu vecino viene por lo mismo. Cada puesto vende lo mismo, pero lo que se puede jugar cambia en cada duelo.</p>'+
   '<div class="modes">'+Object.keys(MODES).map(k=>'<button class="btn mb'+(k===ui.mode?' on':'')+'" data-a="mode" data-v="'+k+'">'+MODES[k].label+'<small>'+MODES[k].NT+' puestos · cartas 1–'+MODES[k].NUMS+'<br>'+MODES[k].ings.join(', ')+'</small></button>').join('')+'</div>'+
   '<button class="btn primary" data-a="start">Empezar</button><button class="btn" data-a="rules">Reglas completas</button>'+
   '<div class="how"><h2>Cómo se juega</h2><ol>'+
-  step(1,'<b>Cada duelo se juega en un puesto.</b> A veces elegís vos el puesto y bajás una carta; otras veces el rival elige y vos <b>respondés en ese mismo puesto</b>. Se van alternando hasta completar los '+NT+' puestos.')+
-  step(2,'<b>El cartel del puesto</b> (el símbolo del medio) dice qué cartas se pueden jugar. <b>Es obligatorio respetarlo:</b> si alguna carta de tu mano lo cumple, tenés que jugar una que lo cumpla. Si ninguna lo cumple, jugás cualquiera y vale 0.')+
-  step(3,'<b>Regla del Color:</b> gana el color que le gana al otro; con el mismo color, gana el número mayor.'+legendHtml()+'<span class="x">Algunos puestos cambian esta regla:</span>'+chipsReglas())+
-  step(4,'<b>El ganador</b> se lleva los '+PER_TILE+' ingredientes del puesto. <b>El perdedor</b> se lleva un <b>Pancito</b> '+panChip+'. Cada ronda hay:<div class="mercs in">'+ingTxt()+'</div>')+
-  step(5,'Con los ingredientes armás los <b>Platos</b> que están a la vista, pagando los íconos que piden. <b>Apenas ganás un duelo</b> podés cobrar un Plato… o esperar y arriesgarte a que el vecino lo cobre antes. Al final de la ronda cobrás lo que puedas y te guardás hasta '+KEEP+' ingredientes.')+
-  step(6,'<b>Puntos:</b> cada Plato cobrado suma lo que vale, y cada '+CONS_DIV+' Pancitos que te sobren suman 1. Son <b>'+MAXR+' rondas</b> con '+NPUB+' Platos nuevos cada una. Entre rondas dan vuelta su cartel los puestos de la izquierda (ronda 2) y los de la derecha (ronda 3). Gana quien termine con más puntos.')+
+  step(1,'<b>Cada duelo se juega en un puesto.</b> A veces elegís vos el puesto y bajás una carta; otras veces elige el rival y vos <b>respondés en ese mismo puesto</b>. Se alternan hasta completar los '+NT+' puestos.')+
+  step(2,'<b>La cinta de limitantes</b> pasa por encima de los puestos: cada pieza cubre 2 puestos y dice qué cartas se pueden jugar ahí (solo pares, solo azul o verde, solo 1 a '+Math.floor(NUMS/2)+'…). <b>Vale para los dos y es obligatorio:</b> si alguna carta de tu mano lo cumple, tenés que jugar una que lo cumpla; si ninguna, jugás cualquiera y vale 0. Después de cada duelo la cinta se corre un puesto.')+
+  step(3,'<b>Regla del Color:</b> gana el color que le gana al otro; con el mismo color, gana el número mayor.'+legendHtml())+
+  step(4,'<b>El ganador</b> se lleva los '+PER_TILE+' ingredientes del puesto <b>más el ingrediente impreso en su carta</b>. <b>El perdedor</b> se lleva un <b>Pancito</b> '+panChip+'. Cada ronda hay:<div class="mercs in">'+ingTxt()+'</div>')+
+  step(5,'Con los ingredientes armás los <b>Platos</b> a la vista. <b>Cuando ganás un duelo</b> podés cobrar <b>un</b> Plato… o esperar y arriesgarte a que el vecino lo cobre antes. Al final de la ronda cobran todo lo que puedan, alternando. Cada Plato cobrado se reemplaza por uno nuevo, y los que nadie cobró siguen en la mesa. Entre rondas te guardás hasta '+KEEP+' ingredientes.')+
+  step(6,'<b>Puntos:</b> cada Plato cobrado suma lo que vale y '+pancitoTxt()+' (los que gastaste en Platos no cuentan). Son <b>'+MAXR+' rondas</b>. Gana quien termine con más puntos.')+
   '</ol></div></div>';
 }
 function claimHint(){
   const r=g.r;
-  if(!r.done)return 'Ganaste el duelo: podés cobrar un Plato ya, gastando tus ingredientes. Tocá “Cobrar” o seguí.';
+  if(!r.done)return 'Ganaste el duelo: podés cobrar UN Plato ya, gastando tus ingredientes. Tocá “Cobrar” o seguí.';
   return 'Cierre de la ronda: cobrá los Platos que puedas, de a uno. '+(r.lastW===0?'Empezás vos, por haber ganado el último duelo.':'Empezó el Rival, por haber ganado el último duelo.')+' Después guardás hasta '+KEEP+' ingredientes.';
 }
 function playView(){
-  const r=g.r,go=goState(),cm=claimMode();
+  const r=g.r;NOWT=r.t0+r.duel;
+  const go=goState(),cm=claimMode();
   let h=topbar();
   h+='<div class="status"><b>Ronda '+g.round+'/'+MAXR+' · '+(r.done?'Cobro de cierre':'Duelo '+Math.min(r.duel+1,NT)+'/'+NT)+'</b><div class="tally"><span class="h">Vos '+g.scores[0]+'<i class="cf">'+PAN+panNow(r,0)+'</i></span><span class="r">Rival '+g.scores[1]+'<i class="cf">'+PAN+panNow(r,1)+'</i></span></div></div>';
-  h+='<div class="sec">Platos · el primero que arma uno lo cobra y gasta lo que pide</div><div class="cons five">'+r.pub.map(pcHtml).join('')+'</div>';
+  h+='<div class="sec">Platos · el primero que arma uno lo cobra (sale uno nuevo)</div><div class="cons five">'+r.pub.map(pcHtml).join('')+'</div>';
   h+='<div class="fichas"><span class="m"><b>Tus ingredientes</b> '+tokList(0)+'</span><span class="t"><b>Rival</b> '+tokList(1)+'</span></div>';
-  h+='<div class="sec">Los '+NT+' puestos'+(g.round===2?' · los '+Math.ceil(NT/2)+' de la izquierda dieron vuelta su cartel ⟲':g.round===3?' · los '+(NT-Math.ceil(NT/2))+' de la derecha dieron vuelta su cartel ⟲':'')+'</div><div class="awn sm"></div><div class="row8">'+r.tiles.map(tileCell).join('')+'</div>'+detHtml();
-  let last=r.last?'<b>Puesto '+(r.tiles[r.last.tile].type+1)+':</b> '+(r.last.res.w===0?'ganaste':'ganó el Rival')+'. '+whyText(r.last.res,r.last.c0,r.last.c1):'Cada puesto da '+PER_TILE+' ingredientes a quien gane el duelo.';
+  h+='<div class="sec">Los '+NT+' puestos · la cinta de limitantes cubre 2 puestos por pieza</div><div class="awn sm"></div>'+bandHtml()+'<div class="row8">'+r.tiles.map(tileCell).join('')+'</div>'+detHtml();
+  let last='Cada puesto da '+PER_TILE+' ingredientes, más el de la carta de quien gane el duelo.';
+  if(r.last){
+    const L=r.last,w=L.res.w,t=r.tiles[L.tile];
+    last='<b>Puesto '+(L.tile+1)+':</b> '+(w===0?'ganaste':w===1?'ganó el Rival':'nadie ganó')+'. '+whyText(L.res,L.c0,L.c1);
+    if(w>=0)last+=' '+(w===0?'Te llevás ':'El Rival se lleva ')+t.syms.map(symB).join('')+' + '+symB((w===0?L.c0:L.c1).g)+(w===0?'':' y vos un Pancito')+'.';
+  }
   if(ui.note)last+=' <b class="nt">'+ui.note+'</b>';
   if(ui.view==='roundEnd'){
     h+='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="row3" style="grid-template-columns:1fr 1fr"><button class="btn" data-a="sum">Ver resumen</button><button class="btn primary" data-a="next">'+(g.over?'Resultado final':'Siguiente ronda')+'</button></div></div></div>';
@@ -1111,38 +1165,29 @@ function playView(){
   return h;
 }
 function rulesView(){
-  const cell=(t,i)=>'<div class="cc"><span class="lt">'+SIDE_LETTER[i]+'</span>'+ruleHtml(t.sides[i])+'</div>';
-  const cat=TYPES.map(t=>'<div class="cat"><b>Puesto '+(t.id+1)+'</b><div class="pr">'+cell(t,0)+cell(t,1)+'</div></div>').join('');
-  const h2=Math.ceil(NT/2);
+  const cell=(s,l)=>'<div class="cc"><span class="lt">'+l+'</span>'+ruleHtml(s)+'</div>';
+  const cat=PIECES.map((p,i)=>'<div class="cat"><b>Pieza '+(i+1)+'</b><div class="pr">'+cell(p[0],'A')+cell(p[1],'B')+'</div></div>').join('');
   return '<div class="modal" data-a="rules"><div class="sheet" data-a="noop"><h2>Cómo se juega</h2>'+
-  '<p>Vas a la feria con tus monedas (cartas de 3 colores) a juntar los ingredientes de la picada. Tu vecino (el Rival) viene por lo mismo y cada puesto vende con sus propios criterios.</p>'+
-  '<h3>1 · Cada duelo</h3><p>Cada duelo se juega en un puesto. Quien conduce <b>elige el puesto y baja una carta</b>; el otro <b>responde en ese mismo puesto</b> con una carta de su mano. Después se invierten los roles: en un duelo elegís vos y en el siguiente respondés. Hay un duelo por puesto ('+NT+' por ronda). En la primera ronda se sortea quién empieza y después se alterna.</p>'+
-  '<h3>2 · El cartel del puesto</h3><p>Cada puesto tiene un <b>cartel</b> (el símbolo del medio) que dice qué cartas se pueden jugar: ciertos colores, números pares o impares, un rango… <b>Es obligatorio respetarlo:</b> si alguna carta de tu mano lo cumple, tenés que jugar una que lo cumpla. Solo si ninguna lo cumple jugás cualquiera, y vale 0.</p>'+
+  '<p>Vas a la feria con tus monedas (cartas de 3 colores) a juntar los ingredientes de la picada. Tu vecino (el Rival) viene por lo mismo. Hay <b>'+MAXR+' rondas</b> de '+NT+' duelos.</p>'+
+  '<h3>1 · Cada duelo</h3><p>Cada duelo se juega en un puesto. Quien conduce <b>elige el puesto y baja una carta</b>; el otro <b>responde en ese mismo puesto</b> con una carta de su mano. Después se invierten los roles. Hay un duelo por puesto ('+NT+' por ronda) y una carta de tu mano queda sin jugar. En la primera ronda se sortea quién empieza y después se alterna.</p>'+
+  '<h3>2 · La cinta de limitantes</h3><p>Los puestos son solo lugares. Por arriba pasa una <b>cinta de 5 piezas de dos caras</b> (10 limitantes): cada pieza cubre <b>2 puestos</b> y dice qué cartas se pueden jugar en ellos. <b>Vale para los dos jugadores y es obligatorio:</b> si alguna carta de tu mano lo cumple, tenés que jugar una que lo cumpla. Solo si ninguna lo cumple jugás cualquiera, y vale 0.</p>'+
+  '<p>Cada vez que se resuelve <b>un duelo</b>, la cinta se corre un puesto hacia la derecha: entra una pieza por la izquierda y las demás se empujan. Los duelos ya jugados se quedan donde estaban. La pieza que sale por la derecha vuelve a entrar por la izquierda <b>dada vuelta</b>. La cinta sigue corriendo de una ronda a la otra, y siempre podés ver qué viene.</p>'+
   '<p class="muted">Una carta que no cumple pierde contra una que sí. Si las dos no cumplen, gana quien conducía.</p>'+
-  '<h3>3 · Quién gana el duelo</h3><p><b>Regla del Color:</b> gana el color que le gana al otro. Con el mismo color, gana el número mayor.</p>'+legendHtml()+'<p>Algunos puestos <b>cambian esta regla</b>:</p>'+chipsReglas()+
-  '<h3>4 · Qué te llevás</h3><p><b>El ganador</b> se lleva los <b>'+PER_TILE+' ingredientes</b> del puesto. <b>El perdedor</b> se lleva un <b>Pancito</b> '+panChip+'. En cada ronda hay: '+ingTxt()+', repartidos al azar de a '+PER_TILE+' por puesto.</p>'+
-  '<h3>5 · Armá los Platos</h3><p>Siempre hay <b>'+NPUB+' Platos</b> a la vista, de '+PMIN()+' a '+PMAX()+' puntos según lo difícil que son. Por ejemplo, <b>'+symB(0)+symB(0)+symB(SYM.length-1)+'</b> pide 2 '+SYM[0].n+' y 1 '+SYM[SYM.length-1].n+'. Cuando tenés los íconos que pide, <b>cobrás</b> el Plato: los gastás y ganás sus puntos. Lo cobra el primero que lo arma, aunque el otro también pudiera.</p>'+
-  '<p><b>Apenas ganás un duelo</b> podés cobrar los Platos que alcances… o esperar para uno mejor, pero el otro puede cobrarlo antes. <b>Al final de la ronda</b> hay un cobro de cierre: empieza quien ganó el último duelo y se cobra de a uno, alternando; quien pasa queda afuera. Los Platos que nadie cobró se descartan.</p>'+
-  '<h3>6 · Entre rondas</h3><p>Podés <b>guardarte hasta '+KEEP+' ingredientes</b> sin gastar; el resto se pierde. Se reparten ingredientes nuevos y salen '+NPUB+' Platos nuevos. Los puestos dan vuelta su cartel <b>de a mitades</b>: al empezar la ronda 2 dan vuelta los '+h2+' de la izquierda (⟲) y al empezar la ronda 3, los '+(NT-h2)+' de la derecha.</p>'+
-  '<h3>7 · Puntos y final</h3><p>Cada <b>Plato cobrado</b> suma sus puntos. Además, cada <b>'+CONS_DIV+' Pancitos que te sobren</b> al final suman 1 punto (los Pancitos que gastaste en Platos ya no cuentan). Son <b>'+MAXR+' rondas</b>. Gana quien tenga más puntos; si hay empate, gana quien cobró <b>menos</b> Platos.</p>'+
-  '<h3>Los '+NT+' puestos (cara A / cara B)</h3><div class="cats">'+cat+'</div>'+
+  '<h3>3 · Quién gana el duelo</h3><p><b>Regla del Color:</b> gana el color que le gana al otro. Con el mismo color, gana el número mayor.</p>'+legendHtml()+
+  '<h3>4 · Qué te llevás</h3><p><b>El ganador</b> se lleva los <b>'+PER_TILE+' ingredientes</b> del puesto <b>más el ingrediente impreso en su carta</b> (3 en total). <b>El perdedor</b> se lleva un <b>Pancito</b> '+panChip+'. En cada ronda hay: '+ingTxt()+', repartidos al azar de a '+PER_TILE+' por puesto.</p>'+
+  '<p class="muted">Ingrediente impreso en cada carta:</p>'+cardsTable()+
+  '<h3>5 · Armá los Platos</h3><p>Siempre hay <b>'+NPUB+' Platos</b> a la vista, de '+PMIN()+' a '+PMAX()+' puntos. Algunos piden además un <b>Pancito</b>, que se gasta. <b>Cuando ganás un duelo</b> podés cobrar <b>un</b> Plato: gastás lo que pide y ganás sus puntos. Lo cobra el primero que lo arma. Cada Plato cobrado se <b>reemplaza por uno nuevo</b>; los que nadie cobró siguen en la mesa en la ronda siguiente.</p>'+
+  '<p><b>Al final de la ronda</b> hay un cobro de cierre: cobra primero quien ganó el último duelo y después se alterna de a un Plato, hasta que ninguno pueda o quiera cobrar más.</p>'+
+  '<h3>6 · Entre rondas</h3><p>Podés <b>guardarte hasta '+KEEP+' ingredientes</b> sin gastar; el resto se pierde. Se reparten ingredientes nuevos a los puestos.</p>'+
+  '<h3>7 · Puntos y final</h3><p>Cada <b>Plato cobrado</b> suma sus puntos. Además, '+pancitoTxt()+' (los Pancitos que gastaste en Platos ya no cuentan). Gana quien tenga más puntos; si hay empate, gana quien cobró <b>menos</b> Platos.</p>'+
+  '<h3>Las 5 piezas de la cinta (cara A / cara B)</h3><div class="cats">'+cat+'</div>'+
   '<div class="row"><button class="btn primary" data-a="rules">Cerrar</button></div></div></div>';
-}
-function infoView(){
-  const t=g.r.tiles[ui.info],ty=TYPES[t.type],fl=flipsIn(g.round+1,t.i);
-  const nt={type:t.type,rot:fl?(t.rot+1)%2:t.rot};
-  const row=(tt)=>'<div class="ir"><div class="who">Cara '+SIDE_LETTER[sideIdx(tt,0)]+'</div>'+ruleHtml(ty.sides[sideIdx(tt,0)])+'</div>';
-  const later=!fl&&g.round===1?'<p class="muted">Este puesto da vuelta su cartel al empezar la ronda 3.</p>':'';
-  return '<div class="modal" data-a="closeinfo"><div class="sheet" data-a="noop"><h2>Puesto '+(t.type+1)+' · ingredientes '+t.syms.map(symB).join('')+'</h2>'+
-  '<h3>Ahora (vale para los dos)</h3><div class="ip">'+row(t)+'</div>'+
-  (g.round<MAXR?'<h3>'+(fl?'<span class="spun">⟲</span> Ronda siguiente (se da vuelta)':'Ronda siguiente (queda igual)')+'</h3><div class="ip">'+row(nt)+'</div>'+later:'')+
-  '<div class="row"><button class="btn primary" data-a="closeinfo">Cerrar</button></div></div></div>';
 }
 function sumView(){
   const r=g.r,ev=r.res;if(!ev)return '';
-  const rows=r.pub.map((k,i)=>{const o=r.cl[i];return '<div class="con '+(o!==null?'bien':'sigue')+'"><span class="pts">+'+k.pts+'</span><div class="cx"><span>'+winHtml(k,zeros())+'</span></div>'+(o!==null?'<span class="wt '+(o===0?'me':'rv')+'">'+(o===0?'Vos':'Rival')+'</span>':'<span class="sg">nadie</span>')+'</div>'}).join('');
+  const rows=ev.claims.length?ev.claims.map(e=>'<div class="con bien"><span class="pts">+'+e.k.pts+'</span><div class="cx"><span>'+winHtml(e.k,zeros())+'</span></div><span class="wt '+(e.p===0?'me':'rv')+'">'+(e.p===0?'Vos':'Rival')+'</span></div>').join(''):'<p class="muted">Nadie cobró Platos en esta ronda.</p>';
   let h='<div class="modal" data-a="sum"><div class="sheet" data-a="noop"><h2>Fin de la ronda '+g.round+'</h2>';
-  h+='<h3>Platos</h3><div class="res">'+rows+'</div>';
+  h+='<h3>Platos cobrados</h3><div class="res">'+rows+'</div>';
   const fin=g.over?finalScores(g):null,cp=consPts(g);
   const tr=(lab,a,b,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><th>'+lab+'</th><td class="h">'+a+'</td><td class="r">'+b+'</td></tr>';
   h+='<table class="sc"><thead><tr><th></th><td class="h">Vos</td><td class="r">Rival</td></tr></thead><tbody>'+
@@ -1152,8 +1197,8 @@ function sumView(){
     (ev.spent[0]+ev.spent[1]?tr('Pancitos gastados en Platos',ev.spent[0]?'−'+ev.spent[0]:'0',ev.spent[1]?'−'+ev.spent[1]:'0'):'')+
     '<tr class="sec"><th colspan="3">'+(g.over?'Total de la partida':'Acumulado')+'</th></tr>'+
     tr('Puntos de Platos',g.scores[0],g.scores[1])+
-    (g.over?tr('Pancitos que sobran (cada '+CONS_DIV+' = 1 pt)',g.cf[0]+' → +'+cp[0]+' pts',g.cf[1]+' → +'+cp[1]+' pts')+tr('TOTAL',fin[0],fin[1],'tot'):tr('Pancitos que te quedan',g.cf[0],g.cf[1]))+
-    '</tbody></table>'+(g.over?'':'<p class="muted">Los Pancitos que te sobren al final valen 1 punto cada '+CONS_DIV+'.</p>');
+    (g.over?tr('Pancitos que sobran ('+(CONS_DIV===1?'1 pt cada uno':'cada '+CONS_DIV+' = 1 pt')+')',g.cf[0]+' → +'+cp[0]+' pts',g.cf[1]+' → +'+cp[1]+' pts')+tr('TOTAL',fin[0],fin[1],'tot'):tr('Pancitos que te quedan',g.cf[0],g.cf[1]))+
+    '</tbody></table>'+(g.over?'':'<p class="muted">Al final de la partida, '+pancitoTxt()+'.</p>');
   if(!g.over){
     const left=ev.left[0],tot=left.reduce((x,y)=>x+y,0);
     h+='<h3>Ingredientes sobrantes</h3>';
@@ -1170,7 +1215,7 @@ function sumView(){
     h+='<div class="big">'+(wn.by==='empate'?'Empate total':wn.w===0?'¡Ganaste la partida!':'Ganó el Rival')+'</div>';
     if(wn.by==='contratos')h+='<p class="muted">Empate en puntos: gana quien cobró menos Platos ('+g.cnt[0]+' vos, '+g.cnt[1]+' el Rival).</p>';
     if(wn.by==='empate')h+='<p class="muted">Mismos puntos y mismos Platos cobrados.</p>';
-  }else h+='<p class="muted"><b class="spun">⟲</b> Dan vuelta su cartel los '+(g.round===1?Math.ceil(NT/2)+' puestos de la izquierda':(NT-Math.ceil(NT/2))+' puestos de la derecha')+'. Se reparten '+NT*PER_TILE+' ingredientes nuevos y salen '+NPUB+' Platos nuevos.</p>';
+  }else h+='<p class="muted">Se reparten '+NT*PER_TILE+' ingredientes nuevos a los puestos. Los Platos que nadie cobró siguen en la mesa y la cinta de limitantes sigue corriendo.</p>';
   h+='<div class="row"><button class="btn" data-a="sum">Ver tablero</button><button class="btn primary" data-a="next">'+(g.over?'Nueva partida':'Siguiente ronda')+'</button></div></div></div>';
   return h;
 }
@@ -1178,13 +1223,12 @@ function render(){
   let h;
   if(ui.view==='start')h=startView();else h=playView();
   if(ui.rules)h+=rulesView();
-  if(ui.info>=0&&g)h+=infoView();
   app.innerHTML=h;ui.pop=null;ui.anim=false;
   const f=app.querySelector('.tile.forced');
   if(f){const rc=f.getBoundingClientRect();if(rc.top<0||rc.bottom>innerHeight-175)f.scrollIntoView({block:'center'})}
 }
 // ====== FLUJO ======
-const claimNote=es=>es.map(e=>(e.p===0?'Cobraste ':'El Rival cobró ')+symText(g.r.pub[e.i].v)+' (+'+g.r.pub[e.i].pts+').').join(' ');
+const claimNote=es=>es.map(e=>(e.p===0?'Cobraste ':'El Rival cobró ')+symText(e.k.v)+(e.k.pan?'+Pancito':'')+' (+'+e.k.pts+'). Sale un Plato nuevo.').join(' ');
 function afterResolution(res){
   const r=g.r;ui.look=-1;ui.pop=res.tile;ui.selC=null;ui.selT=-1;ui.note='';
   if(!r.done&&res.res.w===1){botClaimNow(g,1);ui.note=claimNote(res.claims)}
@@ -1228,8 +1272,6 @@ function botAct(){
 function act(a,v){
   if(a==='noop')return;
   if(a==='rules'){ui.rules=!ui.rules;render();return}
-  if(a==='info'){ui.info=+v;render();return}
-  if(a==='closeinfo'){ui.info=-1;render();return}
   if(a==='new'){ui.tick++;ui.view='start';g=null;ui.sum=false;ui.busy=false;ui.claimNow=false;ui.note='';render();return}
   if(a==='mode'){setupMode(v);render();return}
   if(a==='start'){ui.tick++;setupMode(ui.mode);g=newGame();ui.view='play';ui.sum=false;ui.selC=null;ui.selT=-1;ui.look=-1;ui.pop=null;ui.claimNow=false;ui.note='';render();schedule();return}
@@ -1250,7 +1292,7 @@ function act(a,v){
   if(a==='claim'&&claimMode()){
     const i=+v;
     if(r.done){closeClaim(r,0,i);ui.note=claimNote([r.log[r.log.length-1]]);render();schedule();return}
-    if(claim(r,0,i)){ui.note=claimNote([r.log[r.log.length-1]]);if(!claimable(r,0).length){ui.claimNow=false;render();schedule()}else render()}
+    if(claim(r,0,i)){ui.note=claimNote([r.log[r.log.length-1]]);ui.claimNow=false;render();schedule()}
     return;
   }
   if(a==='pass'&&claimMode()){

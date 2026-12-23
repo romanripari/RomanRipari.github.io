@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>PICADITA · 6 u 8 puestos</title><meta name="author" content="Román Ripari"><meta name="mostrar" content="Sí"><meta name="description" content="Duelos para obtener ingredientes para hacer una picadita">
-<meta name="claude:search" content="PICADITA: juego de cartas de duelos en una feria para jugar contra un rival bot. Dos modos, de 6 o de 8 puestos, con carteles de dos caras que se dan vuelta entre rondas, monedas de tres colores (azul, verde y roja) que se ganan entre sí, mercadería de picada (queso, pan, vino y, en el modo de 8, salamín) a razón de 2 fichas por puesto, y cinco pedidos del pueblo por ronda que cobra el primero que los cumple, gastando las fichas; se pueden guardar hasta 3 fichas para la ronda siguiente. Tres rondas, todo boca arriba, pensado para el celular.">
+<meta name="claude:search" content="PICADITA: juego de cartas de duelos en una feria para jugar contra un rival bot. Dos modos: PICADA VEGANA (6 puestos; aceitunas, tomatitos y pepinillos) y PICADA COMPLETA (8 puestos; aceitunas, tomatitos, queso y salamín). Carteles de dos caras que se dan vuelta de a mitades entre rondas, cartas de tres colores (azul, verde y roja) que se ganan entre sí, 2 ingredientes por puesto y cinco Platos por ronda que cobra el primero que junta los ingredientes (algunos piden además un Pancito, la fichita de consuelo que se gana al perder un duelo); se pueden guardar hasta 3 ingredientes para la ronda siguiente. Tres rondas, todo boca arriba, pensado para el celular.">
 <style>
 :root{--bg:#F1F4F8;--panel:#FFFFFF;--panel2:#E9EEF4;--ink:#1D2733;--muted:#5B6877;--accent:#F5B82E;--good:#1E9E55;--bad:#D93B2B;--line:#C5CEDA;--me:#0A8F80;--rv:#6A45D1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -378,6 +378,20 @@ html,body{height:100%;overflow:hidden}
 .tally .pan{width:18px;height:18px}.tally .pan svg{width:18px;height:18px;vertical-align:-4px}
 .tally span.pan{background:none;border:0;border-radius:0;padding:0;display:inline-flex;vertical-align:middle}
 .tally .cf{font-style:normal;display:inline-flex;align-items:center;gap:2px;margin-left:5px;font-weight:800}
+
+.cons.five{grid-template-columns:repeat(5,1fr);gap:5px}
+.pc.v{align-items:center;padding:6px 3px 6px;gap:5px;border-radius:10px}
+.pc.v .tp{display:flex;align-items:center;justify-content:center;min-height:26px}
+.pc.v .pts{font-size:13px}
+.pc.v .wt{margin:0;font-size:11px;text-align:center;line-height:1.1}
+.pc.v .sls{display:flex;flex-direction:column;gap:2px;align-items:center;min-height:138px}
+.pc.v.w0 .sls,.pc.v.w1 .sls{min-height:0}
+.pc.v .sl{display:flex;align-items:center;gap:2px}
+.pc.v .sl .sy{width:26px;height:26px;padding:2px;font-size:14px;margin:0}
+.pc.v .d{display:block;width:4px;height:20px;border-radius:3px;background:#E3E8EE;opacity:.9}
+.pc.v .d.me.on{background:var(--me)}
+.pc.v .d.rv.on{background:var(--rv)}
+.pc.v .btn.small{padding:4px 3px;font-size:10.5px;white-space:nowrap}
 </style></head><body><div id="app"></div>
 <script>
 // ============================================================================
@@ -404,21 +418,23 @@ const MODES={
     NT:6,               // puestos = duelos por ronda
     NUMS:5,             // cartas del 1 al NUMS en 3 colores (5 × 3 = 15 cartas)
     HAND:7,             // cartas por mano (se juegan NT)
-    CENTER:4,           // (solo para "cerca/lejos del …", hoy no se usa)
+    CENTER:4,           // número central de "más cerca / más lejos del 4" (el puesto 8 solo está en la Completa)
     ings:['aceitunas','tomatitos','pepinillos'],
     SUPPLY:[6,4,2],     // fichas por ronda de cada ingrediente, en el orden de ings (suma = NT × PER_TILE)
     // Los pedidos se ordenan por facilidad (chance de juntar esas fichas en una ronda) y se reparten en niveles de puntos según TIER_REPARTO
     QUITAR_FACILES:5,   // se sacan los N pedidos más fáciles (de los 21 posibles quedan 16)
     TIER_REPARTO:[1,1,1,1], // cuántos pedidos hay en cada nivel de PTS (2/3/5/7), en proporción: del más fácil al más difícil
-    PEDIDOS_A_MANO:null // para fijar vos los pedidos: [[[queso,pan,vino],puntos],…]
+    // Platos fijos, tal cual la planilla (VEG-01 a VEG-20): [[aceitunas,tomatitos,pepinillos], puntos, pide Pancito (0/1)]
+    PEDIDOS_A_MANO:[[[2,1,1],3,0],[[3,1,0],4,1],[[2,2,0],3,0],[[0,2,1],4,1],[[1,2,1],3,0],[[3,0,1],4,1],[[4,0,0],4,0],[[0,3,0],5,1],[[1,3,0],4,0],[[0,3,1],5,1],[[1,0,2],4,0],[[0,1,2],5,1],[[1,1,2],4,0],[[2,0,2],5,1],[[0,2,2],5,0],[[0,4,0],7,1],[[1,1,1],3,0],[[2,0,1],4,1],[[1,2,0],3,0],[[3,0,0],4,1]]
   },
   '8':{label:'PICADA COMPLETA',
     NT:8,NUMS:7,HAND:9,CENTER:4,
-    ings:['queso','aceitunas','salamín','jamón'],
+    ings:['aceitunas','tomatitos','queso','salamín'],
     SUPPLY:[6,4,4,2],
     QUITAR_FACILES:25,  // de los 50 posibles quedan 25
     TIER_REPARTO:[1,1,1,1],
-    PEDIDOS_A_MANO:null // [[[queso,salamín,pan,vino],puntos],…]
+    // Platos fijos, tal cual la planilla (COM-01 a COM-25): [[aceitunas,tomatitos,queso,salamín], puntos, pide Pancito (0/1)]
+    PEDIDOS_A_MANO:[[[1,2,0,1],3,0],[[3,0,0,1],4,1],[[0,1,2,1],3,0],[[0,2,1,1],4,1],[[0,2,2,0],3,0],[[4,0,0,0],5,1],[[0,0,3,0],4,0],[[0,3,0,0],5,1],[[1,0,3,0],4,0],[[1,3,0,0],5,1],[[0,1,3,0],4,0],[[0,3,1,0],5,1],[[0,0,3,1],4,0],[[0,3,0,1],5,1],[[1,0,0,2],4,0],[[0,0,1,2],5,1],[[0,1,0,2],4,0],[[1,1,0,2],5,1],[[1,0,1,2],4,0],[[2,0,0,2],5,1],[[0,1,1,2],4,0],[[0,0,2,2],6,1],[[0,2,0,2],5,0],[[0,0,4,0],7,1],[[0,4,0,0],6,0]]
   }
 };
 const DEFAULT_MODE='6';
@@ -429,7 +445,6 @@ const INGREDIENTS=[
   {n:'aceitunas',e:'🫒',c:'#2F6B3A',b:'#D3EBD6',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#26303C" stroke-width="4"><ellipse cx="36" cy="60" rx="21" ry="27" fill="#3F6B2A" transform="rotate(-22 36 60)"/><ellipse cx="65" cy="45" rx="20" ry="25" fill="#55873A" transform="rotate(28 65 45)"/></g><g stroke="#26303C" stroke-width="3"><circle cx="30" cy="68" r="7" fill="#E5412D"/><circle cx="72" cy="52" r="6.5" fill="#E5412D"/></g><path d="M25 46q4-9 11-11M60 28q5-5 11-4" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/></svg>'},
   {n:'tomatitos',e:'🍅',c:'#D32F2F',b:'#FFD5D0',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#26303C" stroke-width="4"><circle cx="38" cy="62" r="25" fill="#E8453C"/><circle cx="68" cy="46" r="19" fill="#F25C4F"/></g><g fill="#3E9E3F" stroke="#26303C" stroke-width="3" stroke-linejoin="round"><path d="M38 37l-8 5 8-1 2 7 5-8 8 2-6-6 4-6z"/><path d="M68 28l-6 4 6-1 1 5 4-6 6 1-4-5 3-5z"/></g><path d="M22 60q2-9 10-12M60 46q2-5 7-7" fill="none" stroke="#FFFFFF" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/></svg>'},
   {n:'pepinillos',e:'🥒',c:'#8BC12A',b:'#EAF7C0',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-35 50 50)"><rect x="9" y="30" width="82" height="40" rx="20" fill="#7CB518" stroke="#26303C" stroke-width="4"/><g fill="#5A8F0E"><circle cx="26" cy="42" r="3.2"/><circle cx="40" cy="58" r="3.2"/><circle cx="52" cy="40" r="3.2"/><circle cx="64" cy="58" r="3.2"/><circle cx="76" cy="44" r="3.2"/></g><path d="M20 38q24-6 56-2" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/></g></svg>'},
-  {n:'jamón',e:'🍖',c:'#EF6C00',b:'#FFE1C8',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-30 50 50)"><path d="M16 50c0-20 16-30 36-30s32 12 32 30-12 30-32 30c-8 0-12-4-16-4-10 0-20-6-20-26z" fill="#F0907A" stroke="#26303C" stroke-width="4" stroke-linejoin="round"/><path d="M30 38c10-8 28-8 40 2M30 58c12 6 28 6 40-2" fill="none" stroke="#FFC9BC" stroke-width="4" stroke-linecap="round"/><rect x="78" y="42" width="18" height="16" rx="4" fill="#FFFFFF" stroke="#26303C" stroke-width="4"/><circle cx="97" cy="42" r="6" fill="#FFFFFF" stroke="#26303C" stroke-width="3.5"/><circle cx="97" cy="58" r="6" fill="#FFFFFF" stroke="#26303C" stroke-width="3.5"/></g></svg>'},
   // n nombre · e emoji · c color fuerte (borde) · b fondo suave de la ficha · svg ilustración. Cada uno con su propio color, sin marrones.
   {n:'queso',e:'🧀',c:'#F2B705',b:'#FFF0A6',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><path d="M8 74 90 38Q96 36 96 42V76Q96 82 90 82H13Q5 82 8 74Z" fill="#FFD21F" stroke="#26303C" stroke-width="4" stroke-linejoin="round"/><path d="M10 72H96V82H12Q6 82 10 72Z" fill="#F2A900"/><circle cx="40" cy="66" r="6" fill="#F2A900"/><circle cx="64" cy="55" r="4.5" fill="#F2A900"/><circle cx="78" cy="68" r="4" fill="#F2A900"/></svg>'},
   {n:'salamín',e:'🌭',c:'#D81B60',b:'#FFC9DA',svg:'<svg class="ico" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-28 50 50)"><path d="M92 50h7M8 50H1" stroke="#26303C" stroke-width="4" stroke-linecap="round"/><rect x="8" y="31" width="84" height="38" rx="17" fill="#D81B60" stroke="#26303C" stroke-width="4"/><path d="M20 40h56" stroke="#F78FB3" stroke-width="4" stroke-linecap="round"/><circle cx="28" cy="54" r="3.3" fill="#FFE3EC"/><circle cx="44" cy="60" r="3.3" fill="#FFE3EC"/><circle cx="58" cy="50" r="3.3" fill="#FFE3EC"/><circle cx="72" cy="59" r="3.3" fill="#FFE3EC"/><circle cx="38" cy="47" r="2.6" fill="#FFE3EC"/><circle cx="66" cy="42" r="2.4" fill="#FFE3EC"/></g></svg>'},
@@ -458,8 +473,8 @@ const TILES_6=[
 ];
 MODES['6'].tiles=TILES_6.map((t,i)=>i===4?[RANGE(1,3),RANGE(3,5)]:t); // en la vegana (cartas 1–5) el puesto 5 es 1–3 / 3–5
 MODES['8'].tiles=TILES_6.concat([
-  [INV,RANGE(3,6)],            // 7 color invertido / solo 3 a 6
-  [HI,LO]                      // 8 mayor primero / menor primero
+  [INV,INV],                   // 7 color invertido en las dos caras (siempre está)
+  [NEAR,FAR]                   // 8 más cerca del 4 / más lejos del 4
 ]);
 // ============================================================================
 // ====== TRUEQUE · LÓGICA ======
@@ -566,7 +581,7 @@ function panNow(r,p){let l=0;for(const t of r.tiles)if(t.owner===1-p)l++;return 
 // Se generan TODAS las combinaciones de PEDIDO_SIZES fichas que se pueden armar con SUPPLY. Los puntos salen de la
 // chance de juntar esas fichas en una ronda (50% por duelo, simulada con semilla fija): se quitan los QUITAR_FACILES más fáciles y el resto se reparte en niveles (TIER_REPARTO y PTS).
 function genPedidos(){
-  if(CFG.PEDIDOS_A_MANO)return CFG.PEDIDOS_A_MANO.map(([v,pts],i)=>({id:i,v,pts,pan:0,tier:Math.max(0,CFG.PTS.indexOf(pts)),chance:0}));
+  if(CFG.PEDIDOS_A_MANO)return CFG.PEDIDOS_A_MANO.map(([v,pts,pan],i)=>({id:i,v,pts,pan:pan||0,tier:Math.max(0,CFG.PTS.indexOf(pts)),chance:0}));
   const all=[];
   const rec=(i,left,cur)=>{if(i===NS){if(left===0)all.push(cur.slice());return}for(let q=0;q<=Math.min(left,SUPPLY[i]);q++){cur[i]=q;rec(i+1,left-q,cur)}};
   for(const n of CFG.PEDIDO_SIZES)rec(0,n,[]);
@@ -900,7 +915,8 @@ setupMode(ui.mode);
 const PANW=INGREDIENTS.find(x=>x.n==='pan').svg.replace('#F9A03F','#E9EDF2').replace('#FFF3C9','#FFFFFF').replace('#F4D58A','#26303C');
 const PAN='<span class="pan">'+PANW+'</span>';
 const panChip='<span class="sy pn" title="Pancito">'+PANW+'</span>';
-const PMAX=()=>Math.max(...PTS)+(CFG.PAN_PLATOS>0?CFG.PAN_EXTRA:0);
+const PMAX=()=>Math.max(...CONTRACTS.map(k=>k.pts));
+const PMIN=()=>Math.min(...CONTRACTS.map(k=>k.pts));
 const ing=i=>'--c:'+SYM[i].c+';--b:'+SYM[i].b;
 const symB=i=>'<span class="sy" style="'+ing(i)+'">'+SYMSVG[i]+'</span>';
 function card(c,cls){return '<div class="card s'+c.s+(cls?' '+cls:'')+'"><span class="n">'+c.n+'</span><span class="e">'+SUITS[c.s].e+'</span></div>'}
@@ -943,12 +959,15 @@ function segs(k,tok,pan){
 function claimMode(){const r=g&&g.r;return !!r&&!ui.busy&&ui.view==='play'&&(ui.claimNow||(r.done&&!r.closed&&r.closeTurn===0))}
 function pcHtml(k,i){
   const r=g.r,owner=r.cl[i];
-  const row=(p,lab)=>{const ok=owner===null&&contractOk(k,r.stock[p],panNow(r,p));return '<span class="pl '+(p===0?'me':'rv')+(ok?' bien':'')+'"><b>'+lab+'</b><i class="seg">'+segs(k,r.stock[p],panNow(r,p))+'</i></span>'};
-  let cls='pc',tag='';
-  if(owner!==null){cls+=owner===0?' w0':' w1';tag='<em class="wt '+(owner===0?'me':'rv')+'">'+(owner===0?'Vos':'Rival')+'</em>'}
+  const slot=(sym,m,v)=>'<span class="sl"><i class="d me'+(m?' on':'')+'"></i>'+sym+'<i class="d rv'+(v?' on':'')+'"></i></span>';
+  let h='';
+  for(let ii=0;ii<NS;ii++)for(let j=0;j<k.v[ii];j++)h+=slot(symB(ii),r.stock[0][ii]>j,r.stock[1][ii]>j);
+  if(k.pan)h+=slot(panChip,panNow(r,0)>=k.pan,panNow(r,1)>=k.pan);
+  let cls='pc v',top='<span class="pts">+'+k.pts+'</span>';
+  if(owner!==null){cls+=owner===0?' w0':' w1';top='<em class="wt '+(owner===0?'me':'rv')+'">'+(owner===0?'Vos':'Rival')+' +'+k.pts+'</em>'}
   else if(r.closed)cls+=' wn';
-  if(claimMode()&&owner===null&&contractOk(k,r.stock[0],panNow(r,0))){cls+=' can';tag='<button class="btn small cobrar" data-a="claim" data-v="'+i+'">Cobrar</button>'}
-  return '<div class="'+cls+'"><div class="l1"><span class="pts">+'+k.pts+'</span><span class="rq">'+winHtml(k,zeros())+'</span>'+tag+'</div>'+(owner===null?'<div class="l2">'+row(0,'Vos')+row(1,'Rival')+'</div>':'')+'</div>';
+  if(claimMode()&&owner===null&&contractOk(k,r.stock[0],panNow(r,0))){cls+=' can';top='<button class="btn small cobrar" data-a="claim" data-v="'+i+'">Cobrar +'+k.pts+'</button>'}
+  return '<div class="'+cls+'"><div class="tp">'+top+'</div><div class="sls">'+(owner===null?h:'')+'</div></div>';
 }
 function tokList(p,tok){
   const t=tok||tokensOf(g.r,p);let h='';
@@ -1041,9 +1060,9 @@ function handHtml(){
 }
 function topbar(){return '<div class="top"><h1>PICADITA</h1><div class="btns"><button class="btn small" data-a="rules">Reglas</button><button class="btn small" data-a="new">Nueva</button></div></div>'}
 function chipsReglas(){
-  const inv=TYPES.some(t=>t.sides.some(x=>x.x==='inv'));
+  const inv=TYPES.some(t=>t.sides.some(x=>x.x==='inv')),nf=TYPES.some(t=>t.sides.some(x=>x.x==='near'));
   const c=(x,t,d)=>'<span class="rch"><span class="ga">'+ARR[x]+'</span><span><b>'+t+'</b> '+d+'</span></span>';
-  return '<div class="rchs">'+c('hi','MAYOR','gana el número mayor; si empatan, la Regla del Color')+c('lo','MENOR','gana el número menor; si empatan, la Regla del Color')+(inv?c('inv','AL REVÉS','la Regla del Color al revés (el número no cambia)'):'')+'</div>';
+  return '<div class="rchs">'+c('hi','MAYOR','gana el número mayor; si empatan, la Regla del Color')+c('lo','MENOR','gana el número menor; si empatan, la Regla del Color')+(inv?c('inv','AL REVÉS','la Regla del Color al revés (el número no cambia)'):'')+(nf?c('near','MÁS CERCA DEL '+CENTER,'gana la carta más cercana al '+CENTER+'; si empatan, la Regla del Color')+c('far','MÁS LEJOS DEL '+CENTER,'gana la carta más lejana al '+CENTER+'; si empatan, la Regla del Color'):'')+'</div>';
 }
 function legendHtml(){
   const cy=(a,v,b)=>'<div class="cy">'+ICON[a]+'<span>'+v+'</span>'+ICON[b]+'</div>';
@@ -1074,7 +1093,7 @@ function playView(){
   const r=g.r,go=goState(),cm=claimMode();
   let h=topbar();
   h+='<div class="status"><b>Ronda '+g.round+'/'+MAXR+' · '+(r.done?'Cobro de cierre':'Duelo '+Math.min(r.duel+1,NT)+'/'+NT)+'</b><div class="tally"><span class="h">Vos '+g.scores[0]+'<i class="cf">'+PAN+panNow(r,0)+'</i></span><span class="r">Rival '+g.scores[1]+'<i class="cf">'+PAN+panNow(r,1)+'</i></span></div></div>';
-  h+='<div class="sec">Platos · el primero que arma uno lo cobra y gasta lo que pide</div><div class="cons two">'+r.pub.map(pcHtml).join('')+'</div>';
+  h+='<div class="sec">Platos · el primero que arma uno lo cobra y gasta lo que pide</div><div class="cons five">'+r.pub.map(pcHtml).join('')+'</div>';
   h+='<div class="fichas"><span class="m"><b>Tus ingredientes</b> '+tokList(0)+'</span><span class="t"><b>Rival</b> '+tokList(1)+'</span></div>';
   h+='<div class="sec">Los '+NT+' puestos'+(g.round===2?' · los '+Math.ceil(NT/2)+' de la izquierda dieron vuelta su cartel ⟲':g.round===3?' · los '+(NT-Math.ceil(NT/2))+' de la derecha dieron vuelta su cartel ⟲':'')+'</div><div class="awn sm"></div><div class="row8">'+r.tiles.map(tileCell).join('')+'</div>'+detHtml();
   let last=r.last?'<b>Puesto '+(r.tiles[r.last.tile].type+1)+':</b> '+(r.last.res.w===0?'ganaste':'ganó el Rival')+'. '+whyText(r.last.res,r.last.c0,r.last.c1):'Cada puesto da '+PER_TILE+' ingredientes a quien gane el duelo.';
@@ -1102,7 +1121,7 @@ function rulesView(){
   '<p class="muted">Una carta que no cumple pierde contra una que sí. Si las dos no cumplen, gana quien conducía.</p>'+
   '<h3>3 · Quién gana el duelo</h3><p><b>Regla del Color:</b> gana el color que le gana al otro. Con el mismo color, gana el número mayor.</p>'+legendHtml()+'<p>Algunos puestos <b>cambian esta regla</b>:</p>'+chipsReglas()+
   '<h3>4 · Qué te llevás</h3><p><b>El ganador</b> se lleva los <b>'+PER_TILE+' ingredientes</b> del puesto. <b>El perdedor</b> se lleva un <b>Pancito</b> '+panChip+'. En cada ronda hay: '+ingTxt()+', repartidos al azar de a '+PER_TILE+' por puesto.</p>'+
-  '<h3>5 · Armá los Platos</h3><p>Siempre hay <b>'+NPUB+' Platos</b> a la vista, de '+Math.min(...PTS)+' a '+PMAX()+' puntos según lo difícil que son. Por ejemplo, <b>'+symB(0)+symB(0)+symB(SYM.length-1)+'</b> pide 2 '+SYM[0].n+' y 1 '+SYM[SYM.length-1].n+'. Cuando tenés los íconos que pide, <b>cobrás</b> el Plato: los gastás y ganás sus puntos. Lo cobra el primero que lo arma, aunque el otro también pudiera.</p>'+
+  '<h3>5 · Armá los Platos</h3><p>Siempre hay <b>'+NPUB+' Platos</b> a la vista, de '+PMIN()+' a '+PMAX()+' puntos según lo difícil que son. Por ejemplo, <b>'+symB(0)+symB(0)+symB(SYM.length-1)+'</b> pide 2 '+SYM[0].n+' y 1 '+SYM[SYM.length-1].n+'. Cuando tenés los íconos que pide, <b>cobrás</b> el Plato: los gastás y ganás sus puntos. Lo cobra el primero que lo arma, aunque el otro también pudiera.</p>'+
   '<p><b>Apenas ganás un duelo</b> podés cobrar los Platos que alcances… o esperar para uno mejor, pero el otro puede cobrarlo antes. <b>Al final de la ronda</b> hay un cobro de cierre: empieza quien ganó el último duelo y se cobra de a uno, alternando; quien pasa queda afuera. Los Platos que nadie cobró se descartan.</p>'+
   '<h3>6 · Entre rondas</h3><p>Podés <b>guardarte hasta '+KEEP+' ingredientes</b> sin gastar; el resto se pierde. Se reparten ingredientes nuevos y salen '+NPUB+' Platos nuevos. Los puestos dan vuelta su cartel <b>de a mitades</b>: al empezar la ronda 2 dan vuelta los '+h2+' de la izquierda (⟲) y al empezar la ronda 3, los '+(NT-h2)+' de la derecha.</p>'+
   '<h3>7 · Puntos y final</h3><p>Cada <b>Plato cobrado</b> suma sus puntos. Además, cada <b>'+CONS_DIV+' Pancitos que te sobren</b> al final suman 1 punto (los Pancitos que gastaste en Platos ya no cuentan). Son <b>'+MAXR+' rondas</b>. Gana quien tenga más puntos; si hay empate, gana quien cobró <b>menos</b> Platos.</p>'+

@@ -643,9 +643,9 @@ function applyMode(key){
   const ev=[],od=[],lo=[],hi=[];for(let n=1;n<=NUMS;n++){(n%2?od:ev).push(n);(n<=NUMS/2?lo:hi).push(n)}
   PIECES=[[{nu:ev,lab:'Pares',g:'PAR'},{nu:od,lab:'Impares',g:'IMPAR'}],
           [{nu:lo},{nu:hi}],
-          [{su:[0,1]},{su:[2]}],
-          [{su:[1,2]},{su:[0]}],
-          [{su:[0,2]},{su:[1]}]];
+          [{su:[0,1]},{su:[0]}],
+          [{su:[1,2]},{su:[1]}],
+          [{su:[0,2]},{su:[2]}]];
   if(!PED_CACHE[key])PED_CACHE[key]=genPedidos();
   CONTRACTS=PED_CACHE[key];
   if(typeof onMode==='function')onMode();

@@ -468,13 +468,14 @@ html,body{height:100%;overflow:hidden}
 .pc.v.wn{opacity:1;border:0}
 .pc.v .bd{position:relative;width:100%;aspect-ratio:473/739;background:var(--board) center/100% 100% no-repeat;transition:filter .2s,opacity .2s}
 .pc.v .stp{position:absolute;left:60.75%;top:1.3%;width:37.9%;aspect-ratio:179/194;background-size:contain;background-repeat:no-repeat}
-.pc.v .ic{position:absolute;width:41.9%;aspect-ratio:1;transform:translate(-50%,-50%);transition:opacity .15s}
-.pc.v .ic .fi{width:100%;height:100%}
-.pc.v .ic.no{opacity:1}
-.pc.v .ic .d{position:absolute;bottom:-3px;width:11px;height:11px;border-radius:50%;border:2px solid #fff;display:none;box-sizing:border-box;box-shadow:0 0 0 1px rgba(32,41,53,.5)}
+.pc.v .ic{position:absolute;width:31%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);transition:opacity .15s}
+.pc.v .ic .fi{width:100%;height:auto;aspect-ratio:1}
+.pc.v .ic.no .fi{opacity:.55}
+.pc.v .ic .d{position:absolute;top:-8%;bottom:-8%;height:auto;opacity:1;display:none;box-sizing:border-box;border:3px solid transparent;pointer-events:none}
 .pc.v .ic .d.on{display:block}
-.pc.v .ic .d.me{left:-3px;background:var(--me)}
-.pc.v .ic .d.rv{right:-3px;background:var(--rv)}
+.pc.v .ic .d.me.on,.pc.v .ic .d.rv.on{background:none}
+.pc.v .ic .d.me{left:-8%;border-color:var(--me);border-right:0;border-radius:999px 0 0 999px;width:58%;filter:drop-shadow(0 0 2px rgba(255,255,255,.9))}
+.pc.v .ic .d.rv{right:-8%;border-color:var(--rv);border-left:0;border-radius:0 999px 999px 0;width:58%;filter:drop-shadow(0 0 2px rgba(255,255,255,.9))}
 .pc.v.w0 .bd,.pc.v.w1 .bd{opacity:.28;filter:grayscale(.7)}
 .pc.v.wn .bd{opacity:.6}
 .pc.v.can .bd{filter:drop-shadow(0 0 5px var(--accent)) drop-shadow(0 0 2px var(--accent))}
@@ -1110,7 +1111,7 @@ function pcHtml(k,i){
     let m,v,sym;
     if(a[0]<0){m=panNow(r,0)>=k.pan;v=panNow(r,1)>=k.pan;sym=PANW}
     else{const j=cnt[a[0]]++;m=r.stock[0][a[0]]>j;v=r.stock[1][a[0]]>j;sym=SYMSVG[a[0]]}
-    ic+='<span class="ic'+(m?'':' no')+'" style="left:'+a[1]+'%;top:'+a[2]+'%">'+sym+'<i class="d me'+(m?' on':'')+'"></i><i class="d rv'+(v?' on':'')+'"></i></span>';
+    ic+='<span class="ic'+(m||v?'':' no')+'" style="left:'+a[1]+'%;top:'+a[2]+'%">'+sym+'<i class="d me'+(m?' on':'')+'"></i><i class="d rv'+(v?' on':'')+'"></i></span>';
   });
   let cls='pc v',tp='';
   if(owner!==null){cls+=owner===0?' w0':' w1';tp='<em class="wt '+(owner===0?'me':'rv')+'">'+(owner===0?'Vos':'Rival')+' +'+k.pts+'</em>'}

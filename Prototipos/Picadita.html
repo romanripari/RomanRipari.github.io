@@ -470,7 +470,7 @@ html,body{height:100%;overflow:hidden}
 .pc.v .stp{position:absolute;left:60.75%;top:1.3%;width:37.9%;aspect-ratio:179/194;background-size:contain;background-repeat:no-repeat}
 .pc.v .ic{position:absolute;width:31%;height:auto;aspect-ratio:1;transform:translate(-50%,-50%);transition:opacity .15s}
 .pc.v .ic .fi{width:100%;height:auto;aspect-ratio:1}
-.pc.v .ic.no .fi{opacity:.55}
+.pc.v .ic.no .fi{opacity:.4}
 .pc.v .ic .d{position:absolute;top:-8%;bottom:-8%;height:auto;opacity:1;display:none;box-sizing:border-box;border:3px solid transparent;pointer-events:none}
 .pc.v .ic .d.on{display:block}
 .pc.v .ic .d.me.on,.pc.v .ic .d.rv.on{background:none}
@@ -602,6 +602,26 @@ html,body{height:100%;overflow:hidden}
 .levels .lb{flex:1;max-width:170px;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.6;font-weight:900}
 .levels .lb small{font-weight:600;font-size:11px;color:var(--muted)}
 .levels .lb.on{opacity:1;border-color:var(--accent);box-shadow:0 0 0 2px rgba(242,184,75,.35)}
+
+.trbox{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:8px 0 2px;padding:7px 10px 8px;background:#fff;border:1.5px solid #cfd6e4;border-radius:12px;width:max-content;max-width:100%}
+.trbox .trh{font-size:12.5px;font-weight:700;color:#5b6577}.trbox .trh b{color:var(--me);font-size:13px}
+.trbox .trrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.trbox .trar{font-size:12px;font-weight:800;color:#5b6577;margin:1px 0 0 2px}
+.trbox .tbtn{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:2px 9px 2px 4px;border:2px solid #dfe4ee;border-radius:999px;background:#f7f9fc;font-size:13px;color:inherit}
+.trbox .tbtn b{color:var(--me)}
+.trbox .tbtn.zero{opacity:.4}
+.trbox .tbtn.pn2{border-color:transparent;background:none;padding-left:2px}
+.trbox button.tbtn:not(:disabled){border-color:#26303C;background:#fff;cursor:pointer}
+.trbox .tbtn.sel{background:#ffe9a8;border-color:#d99a1c;box-shadow:0 0 0 2px rgba(242,184,75,.5)}
+.trbox .tbtn.get{padding:2px 4px}.trbox .tbtn.get:disabled{opacity:.4}
+.trbox .sy{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:26px;height:26px;min-height:0;padding:2px;gap:0;border-radius:7px;background:var(--b,#fff);border:2px solid var(--c,#26303C);margin:0}
+
+
+.trbox .sy{flex:none}
+.trbox .tbtn u{text-decoration:none;font-weight:900;font-size:12px;color:#fff;background:#d9534f;border-radius:999px;padding:0 6px;margin-left:2px}
+.trbox .trh small{font-weight:600}
+/* violeta del Rival más radiante */
+.pc.v .ic .d.rv.on{border-color:#8f5bff;border-width:4px;filter:drop-shadow(0 0 3px #b99bff) drop-shadow(0 0 6px rgba(143,91,255,.85))}
 </style></head><body><div id="app"></div>
 <script>
 // ============================================================================
@@ -1161,7 +1181,7 @@ const PLATO_LAYOUT={"6":{"1":[[-1,28.2,39.2],[0,70.3,43.9],[1,23.7,66.2],[0,79.2
 
 // ====== INTERFAZ ======
 let g=null;
-const ui={view:'start',rules:false,info:-1,look:-1,selC:null,selT:-1,busy:false,msg:'',sum:false,tick:0,pop:null,anim:false,enter:-1,hold:null,claimNow:false,keepSel:zeros(),note:'',mode:DEFAULT_MODE};
+const ui={view:'start',rules:false,info:-1,look:-1,selC:null,selT:-1,busy:false,msg:'',sum:false,tick:0,pop:null,anim:false,enter:-1,hold:null,claimNow:false,keepSel:zeros(),note:'',mode:DEFAULT_MODE,give:-1};
 const app=document.getElementById('app');
 let SYMSVG=[];
 // se llama al elegir el modo (6 u 8 puestos): rearma la config y las medidas de la pantalla
@@ -1228,7 +1248,7 @@ function pcHtml(k,i){
     let m,v,sym;
     if(a[0]<0){m=panV(0)>=k.pan;v=panV(1)>=k.pan;sym=PANW}
     else{const j=cnt[a[0]]++;m=stockV(0)[a[0]]>j;v=stockV(1)[a[0]]>j;sym=SYMSVG[a[0]]}
-    ic+='<span class="ic'+(m||v?'':' no')+'" style="left:'+a[1]+'%;top:'+a[2]+'%">'+sym+'<i class="d me'+(m?' on':'')+'"></i><i class="d rv'+(v?' on':'')+'"></i></span>';
+    ic+='<span class="ic'+(m?'':' no')+'" style="left:'+a[1]+'%;top:'+a[2]+'%">'+sym+'<i class="d me'+(m?' on':'')+'"></i><i class="d rv'+(v?' on':'')+'"></i></span>';
   });
   let cls='pc v'+(ui.enter===i?' enter':''),tp='';
   if(owner!==null){cls+=owner===0?' w0':' w1';tp='<em class="wt '+(owner===0?'me':'rv')+'">'+(owner===0?'Vos':'Rival')+' +'+k.pts+'</em>'}
@@ -1384,14 +1404,15 @@ function startView(){
 }
 // ---- Cambio 3x1 (solo en turno de cobro) ----
 function tradeHtml(){
-  const r=g.r;if(!claimMode())return '';
-  let h='';
-  for(let f=0;f<NS;f++)if(r.stock[0][f]>=3){
-    h+='<div class="trd"><span class="tl">Cambiar 3'+symB(f)+'por</span>';
-    for(let t=0;t<NS;t++)if(t!==f)h+='<button class="btn small tb" data-a="trade" data-v="'+f+','+t+'">'+symB(t)+'</button>';
-    h+='</div>';
-  }
-  return h?'<div class="trades">'+h+'</div>':'';
+  const r=g.r,cm=claimMode();if(!cm)ui.give=-1;
+  const give=ui.give,st=stockV(0);
+  const can3=cm&&st.some(n=>n>=3);
+  let h='<div class="trbox"><div class="trh"><b>Tus ingredientes</b>'+(can3?' · tocá uno para cambiar 3':'')+'</div><div class="trrow m">';
+  for(let f=0;f<NS;f++){const n=st[f],ok=cm&&n>=3;h+='<button class="tbtn'+(give===f?' sel':'')+(n?'':' zero')+'" data-a="tgive" data-v="'+f+'"'+(ok?'':' disabled')+'>'+symB(f)+'<b>×'+n+'</b>'+(give===f?'<u>−3</u>':'')+'</button>'}
+  if(panV(0)>0)h+='<span class="tbtn pn2">'+panChip+'<b>×'+panV(0)+'</b></span>';
+  h+='</div><div class="trar">cambiar por ↓</div><div class="trrow">';
+  for(let t=0;t<NS;t++)h+='<button class="tbtn get" data-a="trade" data-v="'+t+'"'+(cm&&give>=0&&give!==t?'':' disabled')+'>'+symB(t)+'</button>';
+  return h+'</div></div>';
 }
 const tradeNote=(r,n0)=>(r.tr||[]).slice(n0).map(t=>(t.p===0?'Cambiaste ':'El Rival cambió ')+'3'+symB(t.from)+' por 1'+symB(t.to)+'. ').join('');
 function claimHint(){
@@ -1404,8 +1425,8 @@ function playView(){
   const go=goState(),cm=claimMode();
   let h=topbar();
   h+='<div class="status"><b>Ronda '+g.round+'/'+MAXR+' · '+(r.done?'Cobro de cierre':'Duelo '+Math.min(r.duel+1,NT)+'/'+NT)+'</b><div class="tally"><span class="h">Vos '+g.scores[0]+'<i class="cf">'+PAN+panV(0)+'</i></span><span class="r">Rival '+g.scores[1]+'<i class="cf">'+PAN+panV(1)+'</i></span></div></div>';
-  h+='<div class="sec">Platos · el primero que arma uno lo cobra (sale uno nuevo)</div><div class="cons five">'+r.pub.map(pcHtml).join('')+'</div>';
-  h+='<div class="fichas"><span class="m"><b>Tus ingredientes</b> '+tokList(0)+'</span><span class="t"><b>Rival</b> '+tokList(1)+'</span></div>';
+  h+='<div class="sec">Platos · el primero que arma uno lo cobra (sale uno nuevo)</div><div class="cons five">'+r.pub.map(pcHtml).join('')+'</div>'+tradeHtml();
+  h+='<div class="fichas"><span class="t"><b>Rival</b> '+tokList(1)+'</span></div>';
   h+='<div class="sec">Los '+NT+' puestos · la cinta de limitantes cubre 2 puestos por pieza</div><div class="awn sm"></div>'+boardHtml()+nxHtml();
   let last='Cada puesto da '+PER_TILE+' ingredientes, más el de la carta de quien gane el duelo.';
   if(r.last&&ui.hold&&!ui.hold.rev)last='Las dos cartas están en el puesto '+(r.last.tile+1)+'…';
@@ -1418,7 +1439,7 @@ function playView(){
   if(ui.view==='roundEnd'){
     h+='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="row3" style="grid-template-columns:1fr 1fr"><button class="btn" data-a="sum">Ver resumen</button><button class="btn primary" data-a="next">'+(g.over?'Resultado final':'Siguiente ronda')+'</button></div></div></div>';
   }else if(cm){
-    h+='<div class="tray"><div class="in"><div class="last">'+last+'</div>'+tradeHtml()+'<div class="hintrow"><div class="hint">'+claimHint()+'</div><button class="btn primary go" data-a="pass">'+(r.done?'Listo':'Seguir')+'</button></div></div></div>';
+    h+='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="hintrow"><div class="hint">'+claimHint()+'</div><button class="btn primary go" data-a="pass">'+(r.done?'Listo':'Seguir')+'</button></div></div></div>';
   }else if(r.done){
     h+='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="hintrow"><div class="hint">'+hintText()+'</div><button class="btn primary go" disabled>Esperá…</button></div></div></div>';
   }else{
@@ -1525,7 +1546,7 @@ async function cardIn(ti,who,from){
 // los ingredientes del puesto y el de la carta viajan a las fichas del ganador; el Pancito, al marcador del que perdió
 async function lootFx(ti,w,res){
   const tile=q1('.tile[data-v="'+ti+'"]');if(!tile)return;
-  const tgt=rc(q1('.fichas '+(w===0?'.m':'.t')));if(!tgt)return;
+  const tgt=rc(q1(w===0?'.trbox .m':'.fichas .t'));if(!tgt)return;
   const dest={left:tgt.left+14,top:tgt.top+tgt.height/2-13,width:26,height:26};
   const jobs=[];let k=0;
   tile.querySelectorAll('.pb .tk').forEach((tk,j)=>{
@@ -1565,7 +1586,7 @@ async function duelFx(res,who,snap){
   }else await sleep(FX.reveal);
   if(tk!==ui.tick)return;
   ui.hold=null;ui.fx=false;render();
-  for(const p of [0,1]){const e=q1('.fichas '+(p===0?'.m':'.t'));if(e&&w===p){e.classList.add('bump')}}
+  for(const p of [0,1]){const e=q1(p===0?'.trbox .m':'.fichas .t');if(e&&w===p){e.classList.add('bump')}}
   if(w===1){const e=q1('.tally .h');if(e)e.classList.add('bump')}
   await sleep(250);if(tk!==ui.tick)return;
   afterResolution(res);
@@ -1636,9 +1657,10 @@ function act(a,v){
     ui.sum=false;ui.selC=null;ui.selT=-1;ui.look=-1;ui.pop=null;ui.claimNow=false;ui.note='';render();schedule();return;
   }
   const r=g.r;
-  if(a==='trade'&&claimMode()){
-    const [f,t]=v.split(',').map(Number),n0=(r.tr||[]).length;
-    if(trade(r,0,f,t)){ui.note=tradeNote(r,n0);render();const e=q1('.fichas .m');if(e){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}}
+  if(a==='tgive'&&claimMode()){const f=+v;ui.give=ui.give===f?-1:f;render();return}
+  if(a==='trade'&&claimMode()&&ui.give>=0){
+    const f=ui.give,t=+v,n0=(r.tr||[]).length;ui.give=-1;
+    if(trade(r,0,f,t)){ui.note=tradeNote(r,n0);render();const e=q1('.trbox .m');if(e){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}}else render();
     return;
   }
   if(a==='claim'&&claimMode()){

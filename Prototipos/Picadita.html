@@ -590,6 +590,18 @@ html,body{height:100%;overflow:hidden}
 .row8.dealt .tile:nth-child(2) .tk{animation-delay:.07s}.row8.dealt .tile:nth-child(3) .tk{animation-delay:.14s}.row8.dealt .tile:nth-child(4) .tk{animation-delay:.21s}
 @keyframes tokIn{from{opacity:0;scale:.4;translate:0 -14px}to{opacity:1;scale:1;translate:0 0}}
 .hintrow .go{position:relative;z-index:6}
+
+.trades{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px}
+.trd{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;flex-wrap:wrap}
+.trd .tl{display:inline-flex;align-items:center;gap:4px}
+.trd .tl .sy,.trd .tb .sy{width:22px;height:22px}
+.trd .tb{padding:3px 9px;min-width:44px;display:inline-flex;justify-content:center}
+
+.lvh{text-align:center;margin:0 0 6px}
+.levels{display:flex;gap:8px;justify-content:center;margin:0 0 12px}
+.levels .lb{flex:1;max-width:170px;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.6;font-weight:900}
+.levels .lb small{font-weight:600;font-size:11px;color:var(--muted)}
+.levels .lb.on{opacity:1;border-color:var(--accent);box-shadow:0 0 0 2px rgba(242,184,75,.35)}
 </style></head><body><div id="app"></div>
 <script>
 // ============================================================================
@@ -609,7 +621,9 @@ const COMMON={
   PEDIDO_SIZES:[3,4], // un pedido pide 3 o 4 fichas
   SOLO_UNO:false,     // true: solo pedidos que NO pueden juntar los dos jugadores en una misma ronda (con el reparto de fichas de SUPPLY)
   PTS:[2,3,5,7],      // puntos de cada nivel de dificultad, del más fácil al más difícil
-  BOT:{thr:3,cons:1,K:40} // thr: puntos mínimos para que el bot cobre en pleno juego (en el cierre cobra todo); K: muestras por jugada
+  BOT:{thr:3,cons:1,K:60},
+  // niveles del bot: K = partidas imaginadas por jugada (1 = casi a ciegas), eps = chance de jugar una carta legal al azar
+  LEVELS:{experto:{K:60,eps:0}} // thr: puntos mínimos para que el bot cobre en pleno juego (en el cierre cobra todo); K: muestras por jugada
 };
 const MODES={
   '6':{label:'PICADA VEGANA',
@@ -825,14 +839,22 @@ function leadMoves(r,p){
   return mv;
 }
 function isAllowed(r,p,t,c){return legalHand(r,p,t).indexOf(c)>=0}
+// Información pública: si alguien jugó una carta que no cumplía la limitante, es que no tenía NINGUNA que la cumpliera.
+// Se anota qué cartas del mazo habrían sido legales: ese jugador no las tenía en la mano en esta ronda.
+function noteIllegal(r,p,t,c){
+  NOWT=r.t0+r.duel;
+  if(legalCard(t,p,c))return;
+  r.ex=r.ex||[[],[]];
+  for(const d of DECK)if(legalCard(t,p,d)&&r.ex[p].indexOf(d.id)<0)r.ex[p].push(d.id);
+}
 function playLead(r,p,ti,c){
-  const t=r.tiles[ti];
+  const t=r.tiles[ti];noteIllegal(r,p,t,c);
   r.hands[p]=r.hands[p].filter(x=>x!==c);
   t.cards[p]=c;r.tile=ti;r.lead=c;r.stage='follow';
 }
 function playFollow(r,p,c){
   NOWT=r.t0+r.duel;
-  const t=r.tiles[r.tile];
+  const t=r.tiles[r.tile];noteIllegal(r,p,t,c);
   r.hands[p]=r.hands[p].filter(x=>x!==c);
   t.cards[p]=c;t.lim=sideOf(t,0);
   const res=resolveDuel(t,t.cards[0],t.cards[1],r.leader);
@@ -854,6 +876,30 @@ function pendingSyms(r){const t=zeros();for(const x of r.tiles)if(x.owner===null
 // ====== COBRO ======
 // Un pedido lo cobra el primero que junta las fichas que pide y quiere gastarlas. Las fichas gastadas se descartan.
 function claimable(r,p){const o=[];r.pub.forEach((k,i)=>{if(r.cl[i]===null&&contractOk(k,r.stock[p],panNow(r,p)))o.push(i)});return o}
+// ---- CAMBIO 3x1: en tu turno de cobro, 3 ingredientes iguales se cambian por 1 distinto a elección (sin límite) ----
+function canTrade(r,p,from){return r.stock[p][from]>=3}
+function trade(r,p,from,to){
+  if(from===to||!(r.stock[p][from]>=3))return false;
+  r.stock[p][from]-=3;r.stock[p][to]++;(r.tr=r.tr||[]).push({p,from,to});return true;
+}
+// Secuencia más corta de cambios (hasta 3) que deja cobrar algún Plato que hoy no se puede pagar. null si no hay.
+function tradePlan(r,p,minPts){
+  minPts=minPts||0;const pan=panNow(r,p);
+  const pick=st=>{let b=-1,bp=-1;r.pub.forEach((k,i)=>{if(r.cl[i]===null&&k.pts>=minPts&&contractOk(k,st,pan)&&k.pts>bp){bp=k.pts;b=i}});return b};
+  let level=[{st:r.stock[p].slice(),seq:[]}];
+  for(let d=1;d<=3;d++){
+    const nx=[];let best=null;
+    for(const n of level)for(let f=0;f<NS;f++)if(n.st[f]>=3)for(let t=0;t<NS;t++)if(t!==f){
+      const st=n.st.slice();st[f]-=3;st[t]++;const seq=n.seq.concat([{from:f,to:t}]),i=pick(st);
+      if(i>=0&&(!best||r.pub[i].pts>r.pub[best.i].pts))best={seq,i};
+      nx.push({st,seq});
+    }
+    if(best)return best;
+    level=nx;
+  }
+  return null;
+}
+function claimableT(r,p){return claimable(r,p).length>0||tradePlan(r,p)!==null}
 function claim(r,p,i){
   const k=r.pub[i];
   if(r.cl[i]!==null||!contractOk(k,r.stock[p],panNow(r,p)))return false;
@@ -870,7 +916,7 @@ function claim(r,p,i){
 function closeNext(r,last){
   for(const p of [1-last,last]){
     if(!r.cp[p]){
-      if(claimable(r,p).length){r.closeTurn=p;return}
+      if(claimableT(r,p)){r.closeTurn=p;return}
       r.cp[p]=true;
     }
   }
@@ -1047,8 +1093,12 @@ function botChoose(g,p,K,noCon){
   r.tiles.forEach(t=>{for(let q=0;q<2;q++)if(t.cards[q])seen[t.cards[q].id]=1});
   const unseen=DECK.filter(c=>!seen[c.id]);
   const oSize=HAND-r.tiles.filter(t=>t.cards[o]).length;
+  // lo que se sabe del rival: las cartas que no pudo tener (jugó una ilegal cuando había una limitante) se descartan del muestreo
+  const ex=(CFG.BOT.inf!==false&&r.ex&&r.ex[o])||[];
+  const pool=ex.length?unseen.filter(c=>ex.indexOf(c.id)<0):unseen;
+  const rest=pool===unseen?[]:unseen.filter(c=>ex.indexOf(c.id)>=0);
   const samples=[];
-  for(let s=0;s<K;s++)samples.push({h:shuffle(unseen).slice(0,oSize)});
+  for(let s=0;s<K;s++)samples.push({h:shuffle(pool).concat(rest).slice(0,oSize)});
   const lead=r.stage==='lead';
   const cands=lead?leadMoves(r,p):legalHand(r,p,r.tiles[r.tile]).map(c=>({t:r.tile,c}));
   if(cands.length===1)return cands[0];
@@ -1079,12 +1129,21 @@ function botChoose(g,p,K,noCon){
 function botClaimNow(g,p){
   const r=g.r,pl=bestPlan(availOf(r).filter(x=>x.k.pts>=POL.thr[p]),r.stock[p],panNow(r,p),p);
   if(pl.length)claim(r,p,pl.reduce((a,b)=>b.k.pts>a.k.pts?b:a).i);
+  else{const tp=tradePlan(r,p,POL.thr[p]);if(tp){for(const t of tp.seq)trade(r,p,t.from,t.to);if(claim(r,p,tp.i))return 1}}
   return Math.min(1,pl.length);
 }
 // Cobro de cierre: de a un pedido (el que más puntos da del mejor conjunto). -1 = pasa.
 function botCloseMove(g,p){
   const r=g.r,pl=bestPlan(availOf(r),r.stock[p],panNow(r,p),p);
-  return pl.length?pl.reduce((a,b)=>b.k.pts>a.k.pts?b:a).i:-1;
+  if(pl.length)return pl.reduce((a,b)=>b.k.pts>a.k.pts?b:a).i;
+  const tp=tradePlan(r,p);if(tp){for(const t of tp.seq)trade(r,p,t.from,t.to);return tp.i}
+  return -1;
+}
+// Jugada del bot según su nivel (CFG.LEVELS): básico = poca búsqueda y a veces al azar; muy bueno = búsqueda completa
+function botMove(g,p,lv){
+  const r=g.r;lv=lv||CFG.LEVELS.experto;
+  if(lv.eps&&RNG()<lv.eps){const m=r.stage==='lead'?leadMoves(r,p):legalHand(r,p,r.tiles[r.tile]).map(c=>({t:r.tile,c}));return m[Math.floor(RNG()*m.length)]}
+  return botChoose(g,p,lv.K);
 }
 // Jugador "al azar" (para comparar en simulaciones)
 function randomChoose(g,p){
@@ -1323,6 +1382,18 @@ function startView(){
   step(6,'<b>Puntos:</b> cada Plato cobrado suma lo que vale y '+pancitoTxt()+' (los que gastaste en Platos no cuentan). Son <b>'+MAXR+' rondas</b>. Gana quien termine con más puntos.')+
   '</ol></div></div>';
 }
+// ---- Cambio 3x1 (solo en turno de cobro) ----
+function tradeHtml(){
+  const r=g.r;if(!claimMode())return '';
+  let h='';
+  for(let f=0;f<NS;f++)if(r.stock[0][f]>=3){
+    h+='<div class="trd"><span class="tl">Cambiar 3'+symB(f)+'por</span>';
+    for(let t=0;t<NS;t++)if(t!==f)h+='<button class="btn small tb" data-a="trade" data-v="'+f+','+t+'">'+symB(t)+'</button>';
+    h+='</div>';
+  }
+  return h?'<div class="trades">'+h+'</div>':'';
+}
+const tradeNote=(r,n0)=>(r.tr||[]).slice(n0).map(t=>(t.p===0?'Cambiaste ':'El Rival cambió ')+'3'+symB(t.from)+' por 1'+symB(t.to)+'. ').join('');
 function claimHint(){
   const r=g.r;
   if(!r.done)return 'Ganaste el duelo: podés cobrar UN Plato ya, gastando tus ingredientes. Tocá “Cobrar” o seguí.';
@@ -1347,7 +1418,7 @@ function playView(){
   if(ui.view==='roundEnd'){
     h+='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="row3" style="grid-template-columns:1fr 1fr"><button class="btn" data-a="sum">Ver resumen</button><button class="btn primary" data-a="next">'+(g.over?'Resultado final':'Siguiente ronda')+'</button></div></div></div>';
   }else if(cm){
-    h+='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="hintrow"><div class="hint">'+claimHint()+'</div><button class="btn primary go" data-a="pass">'+(r.done?'Listo':'Seguir')+'</button></div></div></div>';
+    h+='<div class="tray"><div class="in"><div class="last">'+last+'</div>'+tradeHtml()+'<div class="hintrow"><div class="hint">'+claimHint()+'</div><button class="btn primary go" data-a="pass">'+(r.done?'Listo':'Seguir')+'</button></div></div></div>';
   }else if(r.done){
     h+='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="hintrow"><div class="hint">'+hintText()+'</div><button class="btn primary go" disabled>Esperá…</button></div></div></div>';
   }else{
@@ -1504,10 +1575,10 @@ const claimNote=es=>es.map(e=>(e.p===0?'Cobraste ':'El Rival cobró ')+symText(e
 async function afterResolution(res){
   const r=g.r,tk=ui.tick;ui.look=-1;ui.pop=null;ui.selC=null;ui.selT=-1;ui.note='';
   if(!r.done&&res.res.w===1){
-    const sn=platoSnap();botClaimNow(g,1);
-    if(res.claims.length){const e=res.claims[0];ui.note=claimNote(res.claims);ui.enter=e.i;render();await platoFx(sn[e.i],1,e.k.pts);if(tk!==ui.tick)return;await sleep(200)}
+    const sn=platoSnap(),n0=(r.tr||[]).length;botClaimNow(g,1);
+    if(res.claims.length){const e=res.claims[0];ui.note=tradeNote(r,n0)+claimNote(res.claims);ui.enter=e.i;render();await platoFx(sn[e.i],1,e.k.pts);if(tk!==ui.tick)return;await sleep(200)}
   }
-  if(!r.done&&res.res.w===0&&claimable(r,0).length){ui.claimNow=true;ui.busy=false;render();return}
+  if(!r.done&&res.res.w===0&&claimableT(r,0)){ui.claimNow=true;ui.busy=false;render();return}
   render();schedule();
 }
 function finishRound(){
@@ -1533,15 +1604,15 @@ function schedule(){
 function botClose(){
   if(ui.view!=='play'||!g)return;
   const r=g.r;if(!r.done||r.closed||r.closeTurn!==1)return;
-  const i=botCloseMove(g,1),sn=platoSnap(),tk=ui.tick;
-  if(i>=0){closeClaim(r,1,i);const e=r.log[r.log.length-1];ui.note=claimNote([e]);ui.enter=e.i;render();platoFx(sn[e.i],1,e.k.pts);setTimeout(()=>{if(tk===ui.tick)schedule()},900);return}
+  const n0=(r.tr||[]).length,i=botCloseMove(g,1),sn=platoSnap(),tk=ui.tick;
+  if(i>=0){closeClaim(r,1,i);const e=r.log[r.log.length-1];ui.note=tradeNote(r,n0)+claimNote([e]);ui.enter=e.i;render();platoFx(sn[e.i],1,e.k.pts);setTimeout(()=>{if(tk===ui.tick)schedule()},900);return}
   closeClaim(r,1,-1);ui.note='El Rival no cobra más.';
   render();schedule();
 }
 function botAct(){
   if(ui.view!=='play'||!g)return;
   const r=g.r;if(r.done||isHumanTurn())return;
-  const p=1,m=botChoose(g,p,CFG.BOT.K);
+  const p=1,m=botMove(g,p,CFG.LEVELS.experto);
   if(r.stage==='lead'){playLead(r,p,m.t,m.c);ui.look=-1;ui.pop=null;ui.fx=true;render();ui.fx=false;cardIn(m.t,1,null);schedule()}
   else{const snap={stock:[r.stock[0].slice(),r.stock[1].slice()],pan:[panNow(r,0),panNow(r,1)],from:null};duelFx(playFollow(r,p,m.c),1,snap)}
 }
@@ -1565,6 +1636,11 @@ function act(a,v){
     ui.sum=false;ui.selC=null;ui.selT=-1;ui.look=-1;ui.pop=null;ui.claimNow=false;ui.note='';render();schedule();return;
   }
   const r=g.r;
+  if(a==='trade'&&claimMode()){
+    const [f,t]=v.split(',').map(Number),n0=(r.tr||[]).length;
+    if(trade(r,0,f,t)){ui.note=tradeNote(r,n0);render();const e=q1('.fichas .m');if(e){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}}
+    return;
+  }
   if(a==='claim'&&claimMode()){
     const i=+v;
     const sn=platoSnap();

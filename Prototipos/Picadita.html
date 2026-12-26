@@ -1335,7 +1335,7 @@ function playView(){
   h+='<div class="status"><b>Ronda '+g.round+'/'+MAXR+' · '+(r.done?'Cobro de cierre':'Duelo '+Math.min(r.duel+1,NT)+'/'+NT)+'</b><div class="tally"><span class="h">Vos '+g.scores[0]+'<i class="cf">'+PAN+panV(0)+'</i></span><span class="r">Rival '+g.scores[1]+'<i class="cf">'+PAN+panV(1)+'</i></span></div></div>';
   h+='<div class="sec">Platos · el primero que arma uno lo cobra (sale uno nuevo)</div><div class="cons five">'+r.pub.map(pcHtml).join('')+'</div>';
   h+='<div class="fichas"><span class="m"><b>Tus ingredientes</b> '+tokList(0)+'</span><span class="t"><b>Rival</b> '+tokList(1)+'</span></div>';
-  h+='<div class="sec">Los '+NT+' puestos · la cinta de limitantes cubre 2 puestos por pieza</div><div class="awn sm"></div>'+boardHtml()+nxHtml()+detHtml();
+  h+='<div class="sec">Los '+NT+' puestos · la cinta de limitantes cubre 2 puestos por pieza</div><div class="awn sm"></div>'+boardHtml()+nxHtml();
   let last='Cada puesto da '+PER_TILE+' ingredientes, más el de la carta de quien gane el duelo.';
   if(r.last&&ui.hold&&!ui.hold.rev)last='Las dos cartas están en el puesto '+(r.last.tile+1)+'…';
   else if(r.last){

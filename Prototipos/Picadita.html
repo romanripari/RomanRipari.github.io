@@ -654,6 +654,7 @@ const MODES={
     CARD_ING:[[0, 1, 0, 1, 2, 0], [1, 0, 2, 0, 1, 0], [0, 0, 1, 2, 0, 1]], // ingrediente impreso en cada carta: [color azul, verde, roja][número 1..6] (0 aceitunas, 1 tomatitos, 2 pepinillos)
     CENTER:4,           // número central de "más cerca / más lejos del 4" (el puesto 8 solo está en la Completa)
     ings:['aceitunas','tomatitos','pepinillos'],
+    PUESTOS:[[0,2],[0,0],[1,1],[1,2],[0,1],[0,0]], // ingredientes fijos de cada puesto, en orden (0 aceitunas, 1 tomatitos, 2 pepinillos); iguales todas las rondas
     SUPPLY:[6,4,2],     // fichas por ronda de cada ingrediente, en el orden de ings (suma = NT × PER_TILE)
     // Los pedidos se ordenan por facilidad (chance de juntar esas fichas en una ronda) y se reparten en niveles de puntos según TIER_REPARTO
     QUITAR_FACILES:5,   // se sacan los N pedidos más fáciles (de los 21 posibles quedan 16)
@@ -664,6 +665,7 @@ const MODES={
   '8':{label:'PICADA COMPLETA',
     NT:8,NUMS:8,HAND:9,CENTER:4,
     CARD_ING:[[0, 1, 0, 2, 3, 0, 2, 1], [1, 0, 2, 0, 1, 3, 2, 0], [0, 2, 1, 3, 0, 1, 0, 2]], // 0 aceitunas, 1 tomatitos, 2 queso, 3 salamín
+    PUESTOS:[[1,3],[0,0],[2,2],[0,1],[2,3],[1,1],[0,0],[0,2]], // ingredientes fijos de cada puesto, en orden (0 aceitunas, 1 tomatitos, 2 queso, 3 salamín); iguales todas las rondas
     ings:['aceitunas','tomatitos','queso','salamín'],
     SUPPLY:[6,4,4,2],
     QUITAR_FACILES:25,  // de los 50 posibles quedan 25
@@ -839,7 +841,7 @@ function dealRound(g){
   const prev=g.r?g.r.tiles:null;
   const d=shuffle(DECK),symb=shuffle(SYM_LIST);
   const tiles=[];
-  for(let i=0;i<NT;i++)tiles.push({i,syms:symb.slice(PER_TILE*i,PER_TILE*(i+1)).sort((a,b)=>a-b),owner:null,cards:[null,null]});
+  for(let i=0;i<NT;i++)tiles.push({i,syms:(CFG.PUESTOS?CFG.PUESTOS[i].slice():symb.slice(PER_TILE*i,PER_TILE*(i+1))).sort((a,b)=>a-b),owner:null,cards:[null,null]});
   let pub;
   if(prev)pub=g.r.pub.slice();
   else{pub=g.cdeck.splice(0,NPUB);pub.sort((a,b)=>a.pts-b.pts||a.id-b.id)}
@@ -1464,7 +1466,7 @@ function rulesView(){
   '<p class="muted">Ingrediente impreso en cada carta:</p>'+cardsTable()+
   '<h3>5 · Armá los Platos</h3><p>Siempre hay <b>'+NPUB+' Platos</b> a la vista, de '+PMIN()+' a '+PMAX()+' puntos. Algunos piden además un <b>Pancito</b>, que se gasta. <b>Cuando ganás un duelo</b> podés cobrar <b>un</b> Plato: gastás lo que pide y ganás sus puntos. Lo cobra el primero que lo arma. Cada Plato cobrado se <b>reemplaza por uno nuevo</b>; los que nadie cobró siguen en la mesa en la ronda siguiente.</p>'+
   '<p><b>Al final de la ronda</b> hay un cobro de cierre: cobra primero quien ganó el último duelo y después se alterna de a un Plato, hasta que ninguno pueda o quiera cobrar más.</p>'+
-  '<h3>6 · Entre rondas</h3><p>Podés <b>guardarte hasta '+KEEP+' ingredientes</b> sin gastar; el resto se pierde. Se reparten ingredientes nuevos a los puestos.</p>'+
+  '<h3>6 · Entre rondas</h3><p>Podés <b>guardarte hasta '+KEEP+' ingredientes</b> sin gastar; el resto se pierde. Los puestos se vuelven a llenar: tienen siempre los mismos ingredientes.</p>'+
   '<h3>7 · Puntos y final</h3><p>Cada <b>Plato cobrado</b> suma sus puntos. Además, '+pancitoTxt()+' (los Pancitos que gastaste en Platos ya no cuentan). Gana quien tenga más puntos; si hay empate, gana quien cobró <b>menos</b> Platos.</p>'+
   '<h3>Las '+PIECES.length+' piezas de la cinta (cara A / cara B)</h3><div class="cats">'+cat+'</div>'+
   '<div class="row"><button class="btn primary" data-a="rules">Cerrar</button></div></div></div>';
@@ -1501,7 +1503,7 @@ function sumView(){
     h+='<div class="big">'+(wn.by==='empate'?'Empate total':wn.w===0?'¡Ganaste la partida!':'Ganó el Rival')+'</div>';
     if(wn.by==='contratos')h+='<p class="muted">Empate en puntos: gana quien cobró menos Platos ('+g.cnt[0]+' vos, '+g.cnt[1]+' el Rival).</p>';
     if(wn.by==='empate')h+='<p class="muted">Mismos puntos y mismos Platos cobrados.</p>';
-  }else h+='<p class="muted">Se reparten '+NT*PER_TILE+' ingredientes nuevos a los puestos. Los Platos que nadie cobró siguen en la mesa y la cinta de limitantes sigue corriendo.</p>';
+  }else h+='<p class="muted">Los puestos se vuelven a llenar con los mismos ingredientes. Los Platos que nadie cobró siguen en la mesa y la cinta de limitantes sigue corriendo.</p>';
   h+='<div class="row"><button class="btn" data-a="sum">Ver tablero</button><button class="btn primary" data-a="next">'+(g.over?'Nueva partida':'Siguiente ronda')+'</button></div></div></div>';
   return h;
 }

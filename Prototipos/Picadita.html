@@ -432,10 +432,8 @@ html,body{height:100%;overflow:hidden}
 .ct .sy{margin:0;width:28px;height:28px}
 
 /* ===== horizontal: solo los puestos van en una fila ===== */
-#rotmsg{display:none}
-body.rot #rotmsg{display:flex;position:fixed;inset:0;z-index:99;background:#1D2733;color:#fff;align-items:center;justify-content:center;text-align:center}
-#rotmsg .ri{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:15px}
-#rotmsg .ri b{font-size:22px}
+.rothint{font-size:11px;color:#6b7a8c;text-align:center;padding:2px 0 4px}
+.hintrow .go{margin:0 auto}
 #app.wide{max-width:none}
 #app.wide .narrow{max-width:520px;margin:0 auto}
 #app.wide{--tx:clamp(90px,calc(98px + (100vh - 720px)*.5),150px)}
@@ -1458,13 +1456,13 @@ function playView(){
   if(ui.view==='roundEnd'){
     tr='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="row3" style="grid-template-columns:1fr 1fr"><button class="btn" data-a="sum">Ver resumen</button><button class="btn primary" data-a="next">'+(g.over?'Resultado final':'Siguiente ronda')+'</button></div></div></div>';
   }else if(cm){
-    tr='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="hintrow"><div class="hint">'+claimHint()+'</div><button class="btn primary go" data-a="pass">'+(r.done?'Listo':'Seguir')+'</button></div></div></div>';
+    tr='<div class="tray"><div class="in"><div class="hintrow"><button class="btn primary go" data-a="pass">'+(r.done?'Listo':'Seguir')+'</button></div></div></div>';
   }else if(r.done){
-    tr='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="hintrow"><div class="hint">'+hintText()+'</div><button class="btn primary go" disabled>Esperá…</button></div></div></div>';
+    tr='<div class="tray"><div class="in"><div class="hintrow"><button class="btn primary go" disabled>Esperá…</button></div></div></div>';
   }else{
-    tr='<div class="tray"><div class="in"><div class="last">'+last+'</div><div class="hintrow"><div class="hint">'+hintText()+'</div><button class="btn primary go" data-a="go" '+(go.ok?'':'disabled')+'>'+go.label+'</button></div><div class="hand'+(ui.anim?' deal':'')+'"'+'>'+handHtml()+'</div></div></div>';
+    tr='<div class="tray"><div class="in"><div class="hintrow"><button class="btn primary go" data-a="go" '+(go.ok?'':'disabled')+'>'+go.label+'</button></div><div class="hand'+(ui.anim?' deal':'')+'"'+'>'+handHtml()+'</div></div></div>';
   }
-  h='<div class="narrow">'+(wide?'<div class="hdr">'+hSt+hTop+'</div><div class="pl2"><div>'+hPl+'</div><div>'+hTr+hFi+'</div></div>':hTop+hSt+hPl+hTr+hFi)+'</div><div class="boardw"'+(wide?' style="--cols:'+NT+'"':'')+'>'+hBd+'</div>'+tr;
+  h=(needRotate()?'<div class="rothint">↻ Se juega mejor con el celu en horizontal</div>':'')+'<div class="narrow">'+(wide?'<div class="hdr">'+hSt+hTop+'</div><div class="pl2"><div>'+hPl+'</div><div>'+hTr+hFi+'</div></div>':hTop+hSt+hPl+hTr+hFi)+'</div><div class="boardw"'+(wide?' style="--cols:'+NT+'"':'')+'>'+hBd+'</div>'+tr;
   if(ui.sum)h+=sumView();
   return h;
 }
@@ -1529,7 +1527,8 @@ function sumView(){
 const isTouch=()=>matchMedia('(pointer:coarse)').matches;
 function isWide(){return ui.view!=='start'&&innerWidth>innerHeight&&innerWidth>=640}
 function needRotate(){return isTouch()&&innerHeight>innerWidth&&ui.view!=='start'}
-function fitStage(){document.body.classList.toggle('rot',needRotate())}
+let wasRot=null;
+function fitStage(){}
 let wasWide=null;
 addEventListener('resize',()=>{const w=isWide();if(wasWide!==null&&w!==wasWide&&!ui.busy)render();else fitStage()});
 addEventListener('orientationchange',()=>setTimeout(()=>{if(isWide()!==wasWide&&!ui.busy)render();else fitStage()},250));
@@ -1722,5 +1721,4 @@ function act(a,v){
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&app.contains(el))act(el.dataset.a,el.dataset.v)});
 render();
 
-document.body.insertAdjacentHTML('beforeend','<div id="rotmsg"><div class="ri"><svg viewBox="0 0 64 64" width="64" height="64"><rect x="20" y="6" width="24" height="40" rx="4" fill="none" stroke="#fff" stroke-width="3"/><path d="M10 50h30M34 42l8 8-8 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Girá el celular</b><span>PICADITA se juega en horizontal</span></div></div>');fitStage();
 </script></body></html>

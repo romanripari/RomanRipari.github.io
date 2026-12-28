@@ -438,9 +438,10 @@ body.rot #rotmsg{display:flex;position:fixed;inset:0;z-index:99;background:#1D27
 #rotmsg .ri b{font-size:22px}
 #app.wide{max-width:none}
 #app.wide .narrow{max-width:520px;margin:0 auto}
-#app.wide .boardw{max-width:calc(var(--nt,8)*98px);margin:0 auto}
+#app.wide{--tx:clamp(90px,calc(98px + (100vh - 720px)*.5),150px)}
+#app.wide .boardw{max-width:calc(var(--nt,8)*var(--tx));margin:0 auto}
 #app.wide .boardw .band,#app.wide .boardw .row8{max-width:none}
-#app.wide .narrow{max-width:calc(var(--nt,8)*98px)}
+#app.wide .narrow{max-width:max(800px,calc(var(--nt,8)*var(--tx)))}
 #app.wide .hdr{display:flex;align-items:center;justify-content:space-between;gap:16px}
 #app.wide .hdr .top,#app.wide .hdr .status{margin:0}
 #app.wide .pl2{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:16px;align-items:start}
